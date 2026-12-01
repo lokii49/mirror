@@ -35,9 +35,8 @@ enum DisplayMode: String, Codable {
     /// Stored as encoded Data, not a native array — matches Entry.swift's
     /// pattern of avoiding raw array attributes for CloudKit-synced models.
     /// Badges are one-time unlock events (can't always be re-derived from
-    /// current entries, e.g. "wrote after midnight"), so unlike XP/level
-    /// they're genuinely stateful and belong here. See GamificationEngine
-    /// for why XP/level are computed live instead of stored.
+    /// current entries, e.g. "wrote after midnight"), so they're genuinely
+    /// stateful and belong here.
     private var badgesStorage: Data? = nil
 
     var badges: [String] {
