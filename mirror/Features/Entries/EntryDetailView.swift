@@ -1070,8 +1070,8 @@ private struct InlineEntryContent: View {
         }
 
         let paragraphEnd = paragraphStart + ns.length
-        let highlightColors = HighlightPalette.colors(for: displayMode)
-        let textColors = TextColorPalette.colors(for: displayMode)
+        let highlightColors = HighlightPalette.colors
+        let textColors = TextColorPalette.colors
 
         for range in inlineRanges {
             let start = max(range.location, paragraphStart)

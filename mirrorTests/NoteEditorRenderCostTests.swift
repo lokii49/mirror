@@ -48,7 +48,6 @@ struct NoteEditorRenderCostTests {
             canRedo: .constant(false),
             fontChoiceRaw: .constant(WritingFontChoice.system.rawValue),
             panelState: FormattingPanelState(),
-            displayMode: .classic,
             onPhotoTapped: nil
         )
         let coordinator = NoteEditorTextView.Coordinator(parent: view)

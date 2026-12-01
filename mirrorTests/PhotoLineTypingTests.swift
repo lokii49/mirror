@@ -30,8 +30,7 @@ struct PhotoLineTypingTests {
             command: .constant(nil), commandRevision: .constant(0), isFocused: .constant(false),
             activeParagraphStyle: .constant(.body), activeInlineStyles: .constant(InlineStyleSet()),
             showFormattingPanel: .constant(false), canUndo: .constant(false), canRedo: .constant(false),
-            fontChoiceRaw: .constant(WritingFontChoice.system.rawValue), panelState: FormattingPanelState(),
-            displayMode: .classic
+            fontChoiceRaw: .constant(WritingFontChoice.system.rawValue), panelState: FormattingPanelState()
         )
         let coordinator = editor.makeCoordinator()
         let textView = UITextView(frame: CGRect(x: 0, y: 0, width: 390, height: 800))

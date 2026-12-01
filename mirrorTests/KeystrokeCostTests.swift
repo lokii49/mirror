@@ -105,8 +105,7 @@ struct KeystrokeCostTests {
             canUndo: Binding(get: { canUndo }, set: { canUndo = $0 }),
             canRedo: Binding(get: { canRedo }, set: { canRedo = $0 }),
             fontChoiceRaw: Binding(get: { font }, set: { font = $0 }),
-            panelState: FormattingPanelState(),
-            displayMode: .classic
+            panelState: FormattingPanelState()
         )
         let coordinator = editor.makeCoordinator()
         let textView = UITextView(frame: CGRect(x: 0, y: 0, width: 390, height: 800))

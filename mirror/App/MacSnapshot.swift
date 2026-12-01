@@ -986,7 +986,6 @@ enum MacEditorSelfTest {
             canRedo: Binding(get: { box.canRedo }, set: { box.canRedo = $0 }),
             fontChoiceRaw: .constant(WritingFontChoice.system.rawValue),
             panelState: FormattingPanelState(),
-            displayMode: .classic,
             onPhotoTapped: nil
         )
         let coordinator = NoteEditorTextView.Coordinator(parent: view)

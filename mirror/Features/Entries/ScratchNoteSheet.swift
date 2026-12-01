@@ -78,7 +78,6 @@ struct ScratchNoteSheet: View {
                     canRedo: $canRedo,
                     fontChoiceRaw: $fontChoiceRaw,
                     panelState: panelState,
-                    displayMode: displayMode,
                     placeholder: String(localized: "Lists, numbers, reminders…")
                 )
                 .padding(.horizontal, 12)

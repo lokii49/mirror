@@ -11,13 +11,11 @@ import AppKit
 /// with no dark counterpart, so highlighted text read washed-out / low
 /// contrast in dark mode (audit 3.2).
 enum HighlightPalette {
-    static func colors(for displayMode: DisplayMode) -> [Color] {
-        classic
-    }
+    static var colors: [Color] { classic }
 
     /// VoiceOver label for swatch `index` — the swatches carry no visible
     /// text, so without this every one reads as just "button" (audit 3.1).
-    static func name(for index: Int, displayMode: DisplayMode) -> String {
+    static func name(for index: Int) -> String {
         let names = [String(localized: "Pink"), String(localized: "Purple"), String(localized: "Orange"), String(localized: "Mint"), String(localized: "Blue")]
         guard names.indices.contains(index) else { return String(localized: "Highlight") }
         return names[index]
@@ -39,11 +37,9 @@ enum HighlightPalette {
 /// `HighlightPalette` but tuned as legible foreground ink rather than a
 /// background wash — a highlight's pastel would fail contrast as text color.
 enum TextColorPalette {
-    static func colors(for displayMode: DisplayMode) -> [Color] {
-        classic
-    }
+    static var colors: [Color] { classic }
 
-    static func name(for index: Int, displayMode: DisplayMode) -> String {
+    static func name(for index: Int) -> String {
         let names = [String(localized: "Red"), String(localized: "Orange"), String(localized: "Green"), String(localized: "Blue"), String(localized: "Purple")]
         guard names.indices.contains(index) else { return String(localized: "Text color") }
         return names[index]
@@ -362,7 +358,7 @@ struct FormattingPanelView: View {
 
     /// Shows the highlight color the pen applies; opens the swatches.
     private var colorDotButton: some View {
-        let palette = HighlightPalette.colors(for: displayMode)
+        let palette = HighlightPalette.colors
         let dot = palette.indices.contains(state.lastHighlightIndex) ? palette[state.lastHighlightIndex] : accent
         return Button {
             showingColors = true
@@ -390,7 +386,7 @@ struct FormattingPanelView: View {
                     Image(systemName: "nosign").font(.system(size: 15 * typeScale, weight: .medium))
                 }
                 .accessibilityIdentifier("xmark")
-                ForEach(0..<HighlightPalette.colors(for: displayMode).count, id: \.self) { idx in
+                ForEach(0..<HighlightPalette.colors.count, id: \.self) { idx in
                     highlightSwatch(index: idx)
                 }
             }
@@ -400,7 +396,7 @@ struct FormattingPanelView: View {
                 } label: {
                     Text("A").font(.system(size: 15 * typeScale, weight: .bold))
                 }
-                ForEach(0..<TextColorPalette.colors(for: displayMode).count, id: \.self) { idx in
+                ForEach(0..<TextColorPalette.colors.count, id: \.self) { idx in
                     textColorSwatch(index: idx)
                 }
             }
@@ -447,7 +443,7 @@ struct FormattingPanelView: View {
                 .font(.system(size: 15 * typeScale, weight: .heavy))
                 .foregroundStyle(Color.primary)
                 .frame(width: swatchSize, height: swatchSize)
-                .background(Circle().fill(HighlightPalette.colors(for: displayMode)[index]))
+                .background(Circle().fill(HighlightPalette.colors[index]))
                 .overlay(Circle().stroke(Color.primary.opacity(0.12), lineWidth: 1))
                 .overlay(Circle().stroke(isActive ? accent : Color.clear, lineWidth: 2).padding(-3))
                 .padding(3)
@@ -456,7 +452,7 @@ struct FormattingPanelView: View {
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
         // Both rows share color names, so the label says which row ("Purple, Highlight").
-        .accessibilityLabel(Text(verbatim: HighlightPalette.name(for: index, displayMode: displayMode) + ", ") + Text("Highlight"))
+        .accessibilityLabel(Text(verbatim: HighlightPalette.name(for: index) + ", ") + Text("Highlight"))
         .accessibilityIdentifier("highlight-\(index)")
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }
@@ -464,7 +460,7 @@ struct FormattingPanelView: View {
     /// An "A" in the text color, so it previews the result.
     private func textColorSwatch(index: Int) -> some View {
         let isActive = state.activeTextColorIndex == index
-        let color = TextColorPalette.colors(for: displayMode)[index]
+        let color = TextColorPalette.colors[index]
         return Button {
             let newIndex = isActive ? nil : index
             DispatchQueue.main.async { state.onCommand?(.textColor(index: newIndex)) }
@@ -480,7 +476,7 @@ struct FormattingPanelView: View {
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity)
-        .accessibilityLabel(Text(verbatim: TextColorPalette.name(for: index, displayMode: displayMode) + ", ") + Text("Text color"))
+        .accessibilityLabel(Text(verbatim: TextColorPalette.name(for: index) + ", ") + Text("Text color"))
         .accessibilityIdentifier("textColor-\(index)")
         .accessibilityAddTraits(isActive ? .isSelected : [])
     }

@@ -91,7 +91,7 @@ enum MacEditorStyle {
         model: NoteEditorCodec.ParagraphModel,
         bold: Bool, italic: Bool,
         highlightIndex: Int?, textColorIndex: Int?,
-        entryFont: WritingFontChoice, displayMode: DisplayMode
+        entryFont: WritingFontChoice
     ) -> [NSAttributedString.Key: Any] {
         let choice = model.fontChoice ?? entryFont
         var attrs: [NSAttributedString.Key: Any] = [
@@ -100,11 +100,11 @@ enum MacEditorStyle {
             .paragraphStyle: paragraphStyle(for: model),
         ]
         if let idx = textColorIndex {
-            let colors = TextColorPalette.colors(for: displayMode)
+            let colors = TextColorPalette.colors
             if colors.indices.contains(idx) { attrs[.foregroundColor] = NSColor(colors[idx]) }
         }
         if let idx = highlightIndex {
-            let colors = HighlightPalette.colors(for: displayMode)
+            let colors = HighlightPalette.colors
             if colors.indices.contains(idx) { attrs[.backgroundColor] = NSColor(colors[idx]) }
         }
         return attrs
@@ -122,7 +122,7 @@ enum MacEditorStyle {
 
     /// Recomputes fonts, colors, paragraph styles and highlights for `range` from the model
     /// attributes. Call after any edit; it never changes the model attributes themselves.
-    static func restyle(_ storage: NSMutableAttributedString, in range: NSRange, entryFont: WritingFontChoice, displayMode: DisplayMode) {
+    static func restyle(_ storage: NSMutableAttributedString, in range: NSRange, entryFont: WritingFontChoice) {
         let full = NSRange(location: 0, length: storage.length)
         let target = NSIntersectionRange(range, full)
         guard target.length > 0 else { return }
@@ -136,7 +136,7 @@ enum MacEditorStyle {
                 italic: attrs[NoteEditorCodec.italicKey] as? Bool ?? false,
                 highlightIndex: highlight,
                 textColorIndex: attrs[NoteEditorCodec.textColorIndexKey] as? Int,
-                entryFont: entryFont, displayMode: displayMode
+                entryFont: entryFont
             )
             updates.append((run, visual, highlight == nil))
         }
@@ -430,7 +430,6 @@ struct NoteEditorTextView: NSViewRepresentable {
     @Binding var canRedo: Bool
     @Binding var fontChoiceRaw: String
     var panelState: FormattingPanelState
-    var displayMode: DisplayMode
     /// Shared with iOS's call site; the Mac always shows the popover.
     var panelAsPopover = true
     var onPhotoTapped: ((Int) -> Void)?
@@ -582,7 +581,6 @@ struct NoteEditorTextView: NSViewRepresentable {
         init(parent: NoteEditorTextView) { self.parent = parent }
 
         private var entryFont: WritingFontChoice { WritingFontChoice(rawValue: parent.fontChoiceRaw) ?? .system }
-        private var displayMode: DisplayMode { parent.displayMode }
         private var layout: MirrorLayoutManager? { textView?.layoutManager as? MirrorLayoutManager }
 
         func clamped(_ range: NSRange, in textView: NSTextView) -> NSRange {
@@ -615,7 +613,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                 inlineStyleData: parent.inlineStyleData, entryFont: entryFont
             )
             MacEditorStyle.restyle(rendered.attributed, in: NSRange(location: 0, length: rendered.attributed.length),
-                                   entryFont: entryFont, displayMode: displayMode)
+                                   entryFont: entryFont)
             attachPhotoTiles(to: rendered.attributed)
             isApplying = true
             if undoable {
@@ -780,7 +778,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                 textStorage.removeAttribute(NoteEditorCodec.indentLevelKey, range: one)
                 textStorage.removeAttribute(NoteEditorCodec.fontChoiceKey, range: one)
                 textStorage.addAttributes(model.attributes, range: one)
-                MacEditorStyle.restyle(textStorage, in: one, entryFont: entryFont, displayMode: displayMode)
+                MacEditorStyle.restyle(textStorage, in: one, entryFont: entryFont)
                 cursor = max(NSMaxRange(one), cursor + 1)
             }
         }
@@ -815,7 +813,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                 let range = text.paragraphRange(for: NSIntersectionRange(composed, NSRange(location: 0, length: text.length)))
                 if range.length > 0 {
                     storage.beginEditing()
-                    MacEditorStyle.restyle(storage, in: range, entryFont: entryFont, displayMode: displayMode)
+                    MacEditorStyle.restyle(storage, in: range, entryFont: entryFont)
                     storage.endEditing()
                 }
             }
@@ -916,7 +914,7 @@ struct NoteEditorTextView: NSViewRepresentable {
             let (model, _) = caretModel(in: textView)
             var attrs = MacEditorStyle.visualAttributes(
                 model: model, bold: false, italic: false, highlightIndex: nil, textColorIndex: nil,
-                entryFont: entryFont, displayMode: displayMode
+                entryFont: entryFont
             )
             for (key, value) in model.attributes { attrs[key] = value }
             textView.typingAttributes = attrs
@@ -1140,7 +1138,7 @@ struct NoteEditorTextView: NSViewRepresentable {
             guard let storage = textView.textStorage, textView.shouldChangeText(in: range, replacementString: nil) else { return }
             storage.beginEditing()
             change(storage)
-            MacEditorStyle.restyle(storage, in: range, entryFont: entryFont, displayMode: displayMode)
+            MacEditorStyle.restyle(storage, in: range, entryFont: entryFont)
             storage.endEditing()
             textView.didChangeText()
         }
@@ -1244,7 +1242,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                     italic: typing[NoteEditorCodec.italicKey] as? Bool ?? false,
                     highlightIndex: typing[NoteEditorCodec.highlightIndexKey] as? Int,
                     textColorIndex: typing[NoteEditorCodec.textColorIndexKey] as? Int,
-                    entryFont: entryFont, displayMode: displayMode)
+                    entryFont: entryFont)
                 for (k, v) in visual { typing[k] = v }
                 textView.typingAttributes = typing
                 publishActiveState(in: textView)

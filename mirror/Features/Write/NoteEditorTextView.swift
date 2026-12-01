@@ -29,7 +29,6 @@ struct NoteEditorTextView: UIViewRepresentable {
     // re-invoke updateUIView when it changes.
     @Binding var fontChoiceRaw: String
     var panelState: FormattingPanelState
-    var displayMode: DisplayMode
     /// WriteView's `usesPopoverPanel`: a popover off the Aa button where there's room,
     /// otherwise the panel replaces the keyboard.
     var panelAsPopover = false
@@ -3009,12 +3008,12 @@ struct NoteEditorTextView: UIViewRepresentable {
             var typing = textView.typingAttributes
             var changed = false
             if typing[Self.highlightIndexAttribute] == nil, let idx = previous.highlightIndex,
-               typingColor(typing[.backgroundColor], matches: HighlightPalette.colors(for: parent.displayMode), at: idx, traits: textView.traitCollection) {
+               typingColor(typing[.backgroundColor], matches: HighlightPalette.colors, at: idx, traits: textView.traitCollection) {
                 typing[Self.highlightIndexAttribute] = idx
                 changed = true
             }
             if typing[Self.textColorIndexAttribute] == nil, let idx = previous.textColorIndex,
-               typingColor(typing[.foregroundColor], matches: TextColorPalette.colors(for: parent.displayMode), at: idx, traits: textView.traitCollection) {
+               typingColor(typing[.foregroundColor], matches: TextColorPalette.colors, at: idx, traits: textView.traitCollection) {
                 typing[Self.textColorIndexAttribute] = idx
                 changed = true
             }
@@ -3069,12 +3068,12 @@ struct NoteEditorTextView: UIViewRepresentable {
             }
             if inline.underline { typing[.underlineStyle] = NSUnderlineStyle.single.rawValue }
             if inline.strikethrough { typing[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-            let highlights = HighlightPalette.colors(for: parent.displayMode)
+            let highlights = HighlightPalette.colors
             if let index = inline.highlightIndex, highlights.indices.contains(index) {
                 typing[.backgroundColor] = UIColor(highlights[index])
                 typing[Self.highlightIndexAttribute] = index
             }
-            let textColors = TextColorPalette.colors(for: parent.displayMode)
+            let textColors = TextColorPalette.colors
             if let index = inline.textColorIndex, textColors.indices.contains(index) {
                 typing[.foregroundColor] = UIColor(textColors[index])
                 typing[Self.textColorIndexAttribute] = index
@@ -3832,7 +3831,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 mutable.removeAttribute(Self.highlightIndexAttribute, range: applyRange)
                 mutable.removeAttribute(.backgroundColor, range: applyRange)
                 if let idx = index {
-                    let uiColor = UIColor(HighlightPalette.colors(for: parent.displayMode)[idx])
+                    let uiColor = UIColor(HighlightPalette.colors[idx])
                     mutable.addAttribute(.backgroundColor, value: uiColor, range: applyRange)
                     mutable.addAttribute(Self.highlightIndexAttribute, value: idx, range: applyRange)
                 }
@@ -3845,7 +3844,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 typing.removeValue(forKey: Self.highlightIndexAttribute)
                 typing.removeValue(forKey: .backgroundColor)
                 if let idx = index {
-                    typing[.backgroundColor] = UIColor(HighlightPalette.colors(for: parent.displayMode)[idx])
+                    typing[.backgroundColor] = UIColor(HighlightPalette.colors[idx])
                     typing[Self.highlightIndexAttribute] = idx
                 }
                 textView.typingAttributes = typing
@@ -3882,7 +3881,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 let applyRange = bounded(selRange, in: mutable.string)
                 mutable.removeAttribute(Self.textColorIndexAttribute, range: applyRange)
                 if let idx = index {
-                    let uiColor = UIColor(TextColorPalette.colors(for: parent.displayMode)[idx])
+                    let uiColor = UIColor(TextColorPalette.colors[idx])
                     mutable.addAttribute(.foregroundColor, value: uiColor, range: applyRange)
                     mutable.addAttribute(Self.textColorIndexAttribute, value: idx, range: applyRange)
                 } else {
@@ -3906,7 +3905,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 var typing = textView.typingAttributes
                 typing.removeValue(forKey: Self.textColorIndexAttribute)
                 if let idx = index {
-                    typing[.foregroundColor] = UIColor(TextColorPalette.colors(for: parent.displayMode)[idx])
+                    typing[.foregroundColor] = UIColor(TextColorPalette.colors[idx])
                     typing[Self.textColorIndexAttribute] = idx
                 } else {
                     let cursorLoc = min(textView.selectedRange.location, max(0, attributed.length - 1))
@@ -4532,8 +4531,8 @@ struct NoteEditorTextView: UIViewRepresentable {
                   !doc.ranges.isEmpty else { return }
 
             let logicalOffsets = buildLogicalOffsetMap(from: attributed)
-            let highlightColors = HighlightPalette.colors(for: parent.displayMode)
-            let textColors = TextColorPalette.colors(for: parent.displayMode)
+            let highlightColors = HighlightPalette.colors
+            let textColors = TextColorPalette.colors
 
             for styleRange in doc.ranges {
                 let displayStart = logicalToDisplay(logical: styleRange.location, map: logicalOffsets)
@@ -4816,7 +4815,6 @@ struct NoteEditorTextView: UIViewRepresentable {
                     let hc = UIHostingController(rootView: AnyView(
                         FormattingPanelView(state: parent.panelState, presentation: .sheet,
                                             onClose: { [weak self] in self?.parent.showFormattingPanel = false })
-                            .environment(\.appDisplayMode, parent.displayMode)
                     ))
                     hc.view.backgroundColor = .clear
                     // The card sits 8pt above the screen edge like Notes' does, over the home

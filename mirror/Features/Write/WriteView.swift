@@ -398,7 +398,6 @@ struct WriteView: View {
                             canRedo: $canRedo,
                             fontChoiceRaw: $entryFontChoiceRaw,
                             panelState: panelState,
-                            displayMode: displayMode,
                             panelAsPopover: usesPopoverPanel,
                             onPhotoTapped: { idx in fullscreenPhotoIndex = idx },
                             onDropPhotos: { photos, paragraph in

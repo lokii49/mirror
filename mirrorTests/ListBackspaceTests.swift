@@ -43,8 +43,7 @@ private func makeListHarness(
         canUndo: Binding(get: { canUndo }, set: { canUndo = $0 }),
         canRedo: Binding(get: { canRedo }, set: { canRedo = $0 }),
         fontChoiceRaw: Binding(get: { fontChoiceRawValue }, set: { fontChoiceRawValue = $0 }),
-        panelState: panelState,
-        displayMode: .classic
+        panelState: panelState
     )
     let coordinator = editor.makeCoordinator()
     let textView = UITextView()
