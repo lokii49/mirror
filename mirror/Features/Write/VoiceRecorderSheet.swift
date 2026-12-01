@@ -372,7 +372,7 @@ struct VoiceRecorderSheet: View {
                     .scaledFont(18, weight: .semibold)
                     .foregroundStyle(Color.primary)
                     .frame(width: 48, height: 48)
-                    .recorderCircle(isSentinel: false, fill: nil)
+                    .recorderCircle(fill: nil)
             }
             #if os(macOS)
             // The Mac draws a menu as a pop-up button with its own frame and chevron.
@@ -393,7 +393,7 @@ struct VoiceRecorderSheet: View {
                     .scaledFont(20, weight: .semibold)
                     .foregroundStyle(recorder.hasAudio ? Color.white : Color.secondary)
                     .frame(width: 48, height: 48)
-                    .recorderCircle(isSentinel: false, fill: recorder.hasAudio ? accent : nil)
+                    .recorderCircle(fill: recorder.hasAudio ? accent : nil)
             }
             .disabled(isSaving || recorder.isMerging)
             #if os(macOS)
@@ -579,7 +579,7 @@ struct VoiceRecorderSheet: View {
 
 private extension View {
     @ViewBuilder
-    func recorderCircle(isSentinel: Bool, fill: Color?) -> some View {
+    func recorderCircle(fill: Color?) -> some View {
         if let fill {
             self.background(Circle().fill(fill))
         } else if #available(iOS 26, macOS 26, *) {

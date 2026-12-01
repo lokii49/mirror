@@ -23,7 +23,7 @@ extension WriteView {
                 showDatePicker = true
             } label: {
                 // The date as the page's title (option A, owner 2026-11-06).
-                WriteDateTitle(date: noteDate, isSentinel: false)
+                WriteDateTitle(date: noteDate)
                     .contentShape(Rectangle())
             }
             .accessibilityHint("Changes the entry's date and time")
@@ -141,7 +141,6 @@ extension WriteView {
             hasDraftContent: hasDraftContent,
             takesSavedDrafts: takesSavedDrafts,
             saveGlyphBounces: saveGlyphBounces,
-            isSentinel: false,
             delete: { startDeleteWithUndo() },
             save: { if entry != nil { saveAndDismiss() } else { saveDraft() } },
             saveToDrafts: { saveToDrafts() },

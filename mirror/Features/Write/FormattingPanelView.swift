@@ -123,7 +123,7 @@ struct FormattingPanelView: View {
             // inset card left that backdrop showing as a grey frame.
             ScrollView { panelContent }
                 .scrollBounceBehavior(.basedOnSize)
-                .panelCard(isSentinel: false)
+                .panelCard()
         } else {
             panelContent
         }
@@ -176,7 +176,7 @@ struct FormattingPanelView: View {
                         .font(.system(size: 17 * typeScale, weight: .medium))
                         .foregroundStyle(Color.primary)
                         .frame(width: 44 * typeScale, height: 44 * typeScale)
-                        .closeButtonSurface(isSentinel: false)
+                        .closeButtonSurface()
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("closeFormatPanel")
@@ -522,7 +522,7 @@ private let panelCardFill = Color(uiColor: UIColor { $0.userInterfaceStyle == .d
 
 private extension View {
     /// The card that replaces the keyboard: an opaque sheet with a hairline top edge.
-    func panelCard(isSentinel: Bool) -> some View {
+    func panelCard() -> some View {
         // Square-topped and full width. iOS draws a rectangular, translucent keyboard backdrop
         // behind any custom inputView, so rounded top corners left grey wedges of it showing
         // (owner screenshot, 2026-10-16). The bottom corners sit on the display's own.
@@ -533,7 +533,7 @@ private extension View {
             }
     }
 
-    func closeButtonSurface(isSentinel: Bool) -> some View {
+    func closeButtonSurface() -> some View {
         self
             .background(Circle().fill(panelCardFill))
             .overlay(Circle().stroke(Color.primary.opacity(0.1), lineWidth: 0.5))

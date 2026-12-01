@@ -81,7 +81,7 @@ extension WriteView {
         // The row is wider than a phone, so it fades at the capsule's ends instead of cutting a
         // button in half; that reads as "scrolls", not as cropped. Masks the row, not the glass.
         .horizontalEdgeFade(14)
-        .barSurface(isSentinel: false)
+        .barSurface()
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .animation(.easeInOut(duration: 0.15), value: panelState.activeParagraphStyle)
@@ -290,7 +290,7 @@ private struct BarGlyph: View {
 private extension View {
     /// Liquid Glass on iOS 26, a material capsule before it.
     @ViewBuilder
-    func barSurface(isSentinel: Bool) -> some View {
+    func barSurface() -> some View {
         if #available(iOS 26, *) {
             self
                 .clipShape(Capsule())

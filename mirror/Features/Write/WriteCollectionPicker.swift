@@ -136,7 +136,6 @@ struct WriteHeaderTextLabel: View {
     /// The user's own text (a collection name), shown as typed.
     var verbatim: String? = nil
     var tint: Color? = nil
-    var isSentinel = false
 
     var body: some View {
         HStack(spacing: 5) {

@@ -17,7 +17,6 @@ struct WriteToolbar: ToolbarContent {
     let hasDraftContent: Bool
     let takesSavedDrafts: Bool
     let saveGlyphBounces: Int
-    let isSentinel: Bool
     let delete: () -> Void
     /// saveAndDismiss for an existing entry, saveDraft for a new one.
     let save: () -> Void
@@ -60,7 +59,6 @@ struct WriteToolbar: ToolbarContent {
             WriteMoreMenu(isExistingEntry: isExistingEntry,
                           canDiscard: isExistingEntry || hasDraftContent || pendingDelete,
                           pendingDelete: pendingDelete,
-                          isSentinel: isSentinel,
                           toggleFocus: toggleFocus,
                           delete: delete)
                 .sheet(isPresented: entryLinkPicker) {
@@ -70,7 +68,7 @@ struct WriteToolbar: ToolbarContent {
         .preferringVerticalBar()
 
         ToolbarItem(placement: .topBarTrailing) {
-            WriteSaveButton(enabled: (isExistingEntry || hasDraftContent) && !isAddingAttachment, isSentinel: isSentinel, save: save)
+            WriteSaveButton(enabled: (isExistingEntry || hasDraftContent) && !isAddingAttachment, save: save)
         }
         .preferringVerticalBar()
     }
@@ -104,7 +102,6 @@ struct WriteMoreMenu: View {
     let isExistingEntry: Bool
     let canDiscard: Bool
     let pendingDelete: Bool
-    let isSentinel: Bool
     let toggleFocus: () -> Void
     let delete: () -> Void
 
@@ -137,7 +134,6 @@ struct WriteMoreMenu: View {
 /// disabled look otherwise (enough contrast in both appearances).
 struct WriteSaveButton: View {
     let enabled: Bool
-    let isSentinel: Bool
     let save: () -> Void
 
     var body: some View {
