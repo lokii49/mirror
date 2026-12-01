@@ -541,7 +541,7 @@ import UIKit
 /// Navigation bar titles (Paper & Ink, owner 2026-11-07): the default theme sets screen titles in
 /// the reflection's serif, inline and large, growing with the reader's text size.
 enum MirrorNavigationAppearance {
-    static func apply(_ mode: DisplayMode) {
+    static func apply() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.shadowColor = UIColor(MirrorTheme.inkBorder)

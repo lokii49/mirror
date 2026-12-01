@@ -103,8 +103,8 @@ enum WidgetBridge {
         if changed { WidgetCenter.shared.reloadTimelines(ofKind: "MirrorMonthlyReportWidget") }
     }
 
-    /// Every app-group key holding journal-derived content. Not `widget.tier` or
-    /// `widget.displayMode`, which are settings.
+    /// Every app-group key holding journal-derived content. Not `widget.tier`, which is a
+    /// setting.
     static let journalDerivedKeys = insightTextKeys + [
         "widget.entries.heatmap", "widget.mood.heatmap", "widget.streak", "widget.wrote.today",
         StillOpenWidgetData.snapshotKey, StillOpenWidgetData.ticksKey,

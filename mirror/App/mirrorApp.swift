@@ -199,27 +199,18 @@ struct mirrorApp: App {
         if ProcessInfo.processInfo.arguments.contains("--clearRichInlineStylesSample") {
             SampleData.clearRichInlineStylesSample(from: sharedModelContainer.mainContext)
         }
-        // Recovery/verification tool: a UI test run that taps the Classic/Sentinel picker
-        // mutates real UserProfile.displayMode, same as a real user tap -- there's no simctl
-        // "undo" for that once the test exits, and screenshot passes need both modes on
-        // demand without a manual tap round-trip. Opt-in via launch arg
-        // (--forceDisplayMode=classic or --forceDisplayMode=sentinel), DEBUG only.
-        if let modeArg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--forceDisplayMode=") }),
-           let mode = DisplayMode(rawValue: String(modeArg.dropFirst("--forceDisplayMode=".count))) {
+        // `--forceDisplayMode=<anything>` (DEBUG): UI tests and capture scripts pass it so a fresh
+        // simulator or test copy starts onboarded. It once chose Classic or Sentinel; since
+        // Sentinel's retirement (3.1.8) it only creates the onboarded profile when there is none.
+        // An existing profile is never touched (onboardingComplete is the first-run gate).
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--forceDisplayMode=") }) {
             let context = sharedModelContainer.mainContext
-            if let profile = try? context.fetch(FetchDescriptor<UserProfile>()).first {
-                // Existing profile: only touch the theme, never onboardingComplete —
-                // that's the first-run gate and this arg could be passed on a real device.
-                profile.displayMode = mode
-            } else {
-                // Fresh/erased sim has no profile — make one so this arg also
-                // skips onboarding for screenshot passes, not just sets the theme.
+            if (try? context.fetch(FetchDescriptor<UserProfile>()).first) == nil {
                 let p = UserProfile()
                 p.onboardingComplete = true
-                p.displayMode = mode
                 context.insert(p)
+                try? context.save()
             }
-            try? context.save()
         }
         // Screenshot passes need light/dark on demand without a Settings round-trip.
         // Writes the same AppStorage key the Appearance setting uses. DEBUG only.
@@ -268,8 +259,7 @@ struct mirrorApp: App {
 
     private func configureNavigationBarAppearance() {
         #if os(iOS)
-        let mode = (try? sharedModelContainer.mainContext.fetch(FetchDescriptor<UserProfile>()).first?.displayMode) ?? .classic
-        MirrorNavigationAppearance.apply(mode)
+        MirrorNavigationAppearance.apply()
         #endif
     }
 

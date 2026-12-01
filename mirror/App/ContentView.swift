@@ -173,14 +173,6 @@ struct ContentView: View {
         #endif
     }
 
-    /// Widgets run in a separate process with no SwiftUI environment of their
-    /// own, so appDisplayMode never reaches them directly — mirrors the
-    /// existing widget.tier pattern (SubscriptionService writes, widgets read)
-    /// to hand them just enough to pick their own Sentinel/Classic chrome.
-    private func syncWidgetDisplayMode() {
-        UserDefaults(suiteName: "group.com.lokesh.mirror")?.set(displayMode.rawValue, forKey: "widget.displayMode")
-    }
-
     /// Set once the user taps Get started, cleared when they finish. A profile synced from iCloud
     /// (already onboarded on another device) used to close the flow on whatever screen it reached,
     /// skipping the mode choice and dropping a typed first entry; while this is set the flow stays
@@ -308,15 +300,15 @@ struct ContentView: View {
         .environment(\.appDisplayMode, displayMode)
         #if os(iOS)
         // Bars made after a theme switch take its title font (open screens keep theirs until reopened).
-        .onChange(of: displayMode, initial: true) { _, mode in
-            MirrorNavigationAppearance.apply(mode)
+        .onChange(of: displayMode, initial: true) { _, _ in
+            MirrorNavigationAppearance.apply()
             // Sentinel was retired in 3.1.8: remember whether this device had it on, so What's New
             // explains the change only to those people.
             if profiles.contains(where: \.hadChosenSentinel),
                !UserDefaults.standard.bool(forKey: DeviceFeature.usedSentinelKey) {
                 UserDefaults.standard.set(true, forKey: DeviceFeature.usedSentinelKey)
-                // Sentinel forced Appearance to Dark, and leaving it set it back to System (the
-                // displayMode onChange below, which can't fire now). Once, on the first launch
+                // Sentinel forced Appearance to Dark, and leaving it set it back to System (a
+                // handler removed in 3.1.10, which couldn't fire any more). Once, on the first launch
                 // that finds Sentinel retired, so Paper & Ink opens as the person's system does.
                 if appearanceMode == "dark" {
                     appearanceMode = "system"
@@ -339,14 +331,8 @@ struct ContentView: View {
         .onAppear {
             PerfSignpost.endLaunchIfNeeded()
             applyColorScheme(appearanceMode)
-            syncWidgetDisplayMode()
         }
         .onChange(of: appearanceMode) { _, new in applyColorScheme(new) }
-        .onChange(of: displayMode) { _, _ in
-            appearanceMode = "system"
-            applyColorScheme(appearanceMode)
-            syncWidgetDisplayMode()
-        }
         .fullScreenCover(isPresented: .constant(!onboardingComplete && !isUITesting)) {
             OnboardingFlow(
                 onBegin: { onboardingInProgress = true },
