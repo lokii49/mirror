@@ -131,14 +131,16 @@ The app has grown past what the rest of this doc describes. Not exhaustive, but 
 
 ## Staged Onboarding (Critical)
 
-Claude gets good with 7+ entries. Showing a weak nudge on Day 2 causes churn.
+Gated on entries, not days: a weak reflection before there's real writing causes churn.
 
 ```
-Day 0:   3 onboarding questions + write first sample entry
-Day 1-3: No AI. Show "mirror is learning — 3 more entries to first insight"
-Day 4-7: First Daily Nudge unlocks
-         → Show paywall AFTER first nudge ("this is what you get every day with Core")
-Week 2+: Full experience, weekly digest on Sunday
+Entry 1:    3 onboarding questions + write first entry
+Entry 1-2:  No AI. Insights card: "First reflection unlocks after 3 entries" + "N more entries to go"
+Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entries, on any days
+            (InsightViewModel.resolvedNudgeState + runDailyNudgeIfNeeded)
+            → Show paywall AFTER first reflection ("this is what you get every day with Core")
+7+ entries: Ask (AskState.minimumEntries = 7); weekly digest on Sundays once the week has 3 entries;
+            monthly report in a month's last 7 days once it has 10
 ```
 
 Paywall conversion is highest right after the user feels the value. Never before.
