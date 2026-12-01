@@ -174,7 +174,7 @@ private struct StillOpenLocked: View {
                 .foregroundStyle(.white.opacity(0.7))
             HStack(spacing: 4) {
                 Image(systemName: "lock.fill").font(.system(size: 9))
-                WidgetShared.lockedTierLabel(sentinel: false)
+                WidgetShared.lockedTierLabel()
                     .font(.system(size: 11, weight: .medium))
             }
             .foregroundStyle(WidgetTheme.violetLight)
