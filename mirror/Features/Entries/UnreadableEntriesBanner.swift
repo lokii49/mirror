@@ -5,7 +5,6 @@ import SwiftUI
 struct NoticeBanner<Actions: View>: View {
     let systemImage: String
     let title: Text
-    let sentinelTitle: Text
     let message: Text
     var onDismiss: (() -> Void)? = nil
     @ViewBuilder var actions: () -> Actions
@@ -49,8 +48,8 @@ struct NoticeBanner<Actions: View>: View {
 }
 
 extension NoticeBanner where Actions == EmptyView {
-    init(systemImage: String, title: Text, sentinelTitle: Text, message: Text, onDismiss: (() -> Void)? = nil) {
-        self.init(systemImage: systemImage, title: title, sentinelTitle: sentinelTitle, message: message, onDismiss: onDismiss) { EmptyView() }
+    init(systemImage: String, title: Text, message: Text, onDismiss: (() -> Void)? = nil) {
+        self.init(systemImage: systemImage, title: title, message: message, onDismiss: onDismiss) { EmptyView() }
     }
 }
 
@@ -80,7 +79,6 @@ struct UnreadableEntriesBanner: View {
         NoticeBanner(
             systemImage: "key.slash",
             title: Text("^[\(unreadableCount) entry](inflect: true) can't be read on this device"),
-            sentinelTitle: Text("^[\(unreadableCount) LOG ENTRY](inflect: true) LOCKED ON THIS DEVICE"),
             message: Text(guidance),
             onDismiss: onDismiss
         )

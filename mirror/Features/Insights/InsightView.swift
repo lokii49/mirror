@@ -848,7 +848,6 @@ struct InsightView: View {
                 isExpanded: digestExpanded,
                 showSourceButton: showGenerationDetails,
                 note: "Last week's digest — write 3 entries this week for a fresh one.",
-                sentinelNote: "LAST WEEK'S BRIEFING — 3 SIGNALS THIS WEEK FOR A NEW ONE",
                 onToggleExpanded: {
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                         digestExpanded.toggle()
@@ -1623,7 +1622,6 @@ private struct InsightTextView: View {
             if let onToggleExpanded, overflows {
                 InsightCardAction(
                     title: isExpanded ? "Show Less" : "Read Full Reflection",
-                    sentinelTitle: isExpanded ? "SHOW LESS" : "FULL BRIEFING",
                     systemImage: isExpanded ? "chevron.up" : "chevron.down",
                     action: onToggleExpanded
                 )

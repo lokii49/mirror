@@ -103,7 +103,6 @@ struct InsightCardStamp: View {
 /// Less"). Tinted, full width, 40pt.
 struct InsightCardAction: View {
     let title: LocalizedStringKey
-    let sentinelTitle: LocalizedStringKey
     var systemImage: String? = nil
     let action: () -> Void
 

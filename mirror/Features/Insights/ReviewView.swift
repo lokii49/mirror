@@ -58,7 +58,7 @@ struct ReviewView: View {
             if SubscriptionService.unlocksPatternsAndReview(for: subscription.tier) {
                 content
             } else {
-                DeepLockCard(icon: "calendar.badge.checkmark", title: "Year in Review", sentinelTitle: "ANNUAL DEBRIEF",
+                DeepLockCard(icon: "calendar.badge.checkmark", title: "Year in Review",
                              message: "Your year in numbers: entries, words, streaks, the moods and tags that came up most. Year in Review is part of Deep.") {
                     showPaywall = true
                 }

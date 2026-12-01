@@ -28,7 +28,7 @@ struct PatternsView: View {
             if SubscriptionService.unlocksPatternsAndReview(for: subscription.tier) {
                 content
             } else {
-                DeepLockCard(icon: "square.grid.3x3.topleft.filled", title: "Patterns", sentinelTitle: "PATTERNS",
+                DeepLockCard(icon: "square.grid.3x3.topleft.filled", title: "Patterns",
                              message: "See which moods come with which days, times, tags and collections. Patterns are part of Deep.") {
                     showPaywall = true
                 }
@@ -213,7 +213,6 @@ private struct PatternsEmptyCard: View {
 struct DeepLockCard: View {
     let icon: String
     let title: LocalizedStringKey
-    let sentinelTitle: LocalizedStringKey
     let message: LocalizedStringKey
     let unlock: () -> Void
 
