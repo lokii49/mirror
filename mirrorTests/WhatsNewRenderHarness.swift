@@ -4,7 +4,7 @@ import SwiftUI
 import UIKit
 @testable import mirror
 
-/// Renders each What's New walkthrough page (light, Sentinel; en, de, ja; demo at its last frame) as
+/// Renders each What's New walkthrough page (light and dark; en, de, ja; demo at its last frame) as
 /// test attachments for review. Export with `xcresulttool export attachments`.
 @MainActor
 final class WhatsNewRenderHarness: XCTestCase {
@@ -31,7 +31,7 @@ final class WhatsNewRenderHarness: XCTestCase {
         defer { WhatsNewWalkthrough.snapshotPhase = nil }
         let write = try XCTUnwrap(FeatureCardRegistry.all.first { $0.id == "write-318" })
         for (name, style) in [("light", UIUserInterfaceStyle.light), ("dark", .dark)] {
-            let image = try render(AnyView(WhatsNewWalkthrough(cards: [write]) {}), mode: .classic, style: style)
+            let image = try render(AnyView(WhatsNewWalkthrough(cards: [write]) {}), style: style)
             let attachment = XCTAttachment(image: image)
             attachment.name = "wn318-suggestions-\(name)"
             attachment.lifetime = .keepAlways
@@ -44,15 +44,14 @@ final class WhatsNewRenderHarness: XCTestCase {
         let ordered = cards.filter { !WhatsNewWalkthrough.demoIDs.contains($0.id) } + cards.filter { WhatsNewWalkthrough.demoIDs.contains($0.id) }
         WhatsNewWalkthrough.snapshotPhase = 3
         defer { WhatsNewWalkthrough.snapshotPhase = nil }
-        let looks: [(String, UIUserInterfaceStyle, DisplayMode, String)] = [("light-en", .light, .classic, "en"), ("sentinel-en", .dark, .sentinel, "en"),
-                                                                             ("dark-de", .dark, .classic, "de"), ("light-ja", .light, .classic, "ja")]
+        let looks: [(String, UIUserInterfaceStyle, String)] = [("light-en", .light, "en"), ("dark-de", .dark, "de"), ("light-ja", .light, "ja")]
         // Warm-up: the first window rendered in a run came out cut short, so it is thrown away.
-        _ = try render(AnyView(WhatsNewWalkthrough(cards: ordered) {}), mode: .classic, style: .light)
-        for (name, style, mode, locale) in looks where only?.contains(name) ?? true {
+        _ = try render(AnyView(WhatsNewWalkthrough(cards: ordered) {}), style: .light)
+        for (name, style, locale) in looks where only?.contains(name) ?? true {
             for i in ordered.indices {
                 let view = AnyView(WhatsNewWalkthrough(cards: ordered, startIndex: i) {}
                     .environment(\.locale, Locale(identifier: locale)))
-                let image = try render(view, mode: mode, style: style)
+                let image = try render(view, style: style)
                 let attachment = XCTAttachment(image: image, quality: .medium)
                 attachment.name = "wn\(version)-\(name)-\(i)"
                 attachment.lifetime = .keepAlways
@@ -61,8 +60,8 @@ final class WhatsNewRenderHarness: XCTestCase {
         }
     }
 
-    private func render(_ view: AnyView, mode: DisplayMode, style: UIUserInterfaceStyle) throws -> UIImage {
-        let host = UIHostingController(rootView: view.environment(\.appDisplayMode, mode))
+    private func render(_ view: AnyView, style: UIUserInterfaceStyle) throws -> UIImage {
+        let host = UIHostingController(rootView: view)
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let window = UIWindow(windowScene: scene)
         window.frame = CGRect(x: 0, y: 0, width: 393, height: 760)

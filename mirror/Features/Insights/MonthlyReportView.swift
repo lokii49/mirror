@@ -4,7 +4,6 @@ import SwiftData
 struct MonthlyReportView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var hSizeClass
-    @Environment(\.appDisplayMode) private var displayMode
     @AppStorage(GenerationDetails.key) private var showGenerationDetails = false
     /// The whole journal. Read `entries`, which leaves out collections kept out of insights.
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
@@ -112,7 +111,7 @@ struct MonthlyReportView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
         .task {
             await viewModel.loadMonthlyReport(entries: entries, insights: insights, context: modelContext)
         }

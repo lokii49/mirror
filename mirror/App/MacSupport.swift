@@ -250,7 +250,6 @@ struct MacNewEntryWindow: View {
         WriteView(autoFocus: true) {
             NSApp.keyWindow?.close()
         }
-        .environment(\.appDisplayMode, .classic)
         .environment(\.macStandaloneWindow, true)
         .background(MacWindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
@@ -295,7 +294,6 @@ struct MacEntryWindow: View {
                 ContentUnavailableView("Entry not found", systemImage: "book.closed")
             }
         }
-        .environment(\.appDisplayMode, .classic)
         .background(MacWindowConfigurator())
         .frame(minWidth: 560, minHeight: 480)
     }

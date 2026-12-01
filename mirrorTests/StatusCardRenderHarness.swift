@@ -4,8 +4,8 @@ import SwiftUI
 import UIKit
 @testable import mirror
 
-/// Renders the Insights status cards (loading, upgrade, couldn't-confirm, error) in Classic light,
-/// Classic dark and Sentinel to PNGs for design review (backlog A18). Skipped unless
+/// Renders the Insights status cards (loading, upgrade, couldn't-confirm, error) in light and
+/// dark to PNGs for design review (backlog A18). Skipped unless
 /// HARNESS_DUMP_DIR is set; "tmp" writes to the app's tmp/status-cards (pull it with
 /// `devicectl device copy from --domain-type appDataContainer`).
 @MainActor
@@ -14,8 +14,8 @@ final class StatusCardRenderHarness: XCTestCase {
         guard let setting = ProcessInfo.processInfo.environment["HARNESS_DUMP_DIR"] else { throw XCTSkip("Set HARNESS_DUMP_DIR") }
         let dir = setting == "tmp" ? NSTemporaryDirectory() + "status-cards" : setting
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        let cases: [(String, UIUserInterfaceStyle, DisplayMode)] = [("light", .light, .classic), ("dark", .dark, .classic), ("sentinel", .dark, .sentinel)]
-        for (name, style, mode) in cases {
+        let cases: [(String, UIUserInterfaceStyle)] = [("light", .light), ("dark", .dark)]
+        for (name, style) in cases {
             let view = ScrollView {
                 VStack(spacing: 14) {
                     LoadingInsightCard(label: "Reflecting on your entries", sublabel: "This runs on your device.", icon: "sparkles")
@@ -26,7 +26,6 @@ final class StatusCardRenderHarness: XCTestCase {
                 .padding(16)
             }
             .background(MirrorTheme.bgBase)
-            .environment(\.appDisplayMode, mode)
             let host = UIHostingController(rootView: view)
             let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             let window = UIWindow(windowScene: scene)

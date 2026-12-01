@@ -1,19 +1,6 @@
 import SwiftUI
 import SwiftData
 
-/// Exposes the user's display mode down the view
-/// tree. Root-level so any screen can branch without re-querying UserProfile.
-private struct DisplayModeKey: EnvironmentKey {
-    static let defaultValue: DisplayMode = .classic
-}
-
-extension EnvironmentValues {
-    var appDisplayMode: DisplayMode {
-        get { self[DisplayModeKey.self] }
-        set { self[DisplayModeKey.self] = newValue }
-    }
-}
-
 private enum AppSidebarItem: String, CaseIterable, Hashable {
     case entries, write, insights, settings
 
@@ -227,14 +214,6 @@ struct ContentView: View {
             && onboardingComplete
     }
 
-    private var displayMode: DisplayMode {
-        #if os(macOS)
-        return .classic
-        #else
-        return UserProfile.canonical(in: profiles)?.displayMode ?? .classic
-        #endif
-    }
-
     /// Runs on every foreground. Sets `MoodCheckInPresenter.pending` — which the
     /// existing modal-gated flow turns into a presentation — when the user is
     /// past their preferred time today and no mood (check-in or entry) is on the
@@ -294,13 +273,10 @@ struct ContentView: View {
             }
             #endif
         }
-        // Undo after a delete (it goes to Recently Deleted without asking first). Inside the
-        // display-mode environment below, so the toast follows the theme.
+        // Undo after a delete (it goes to Recently Deleted without asking first).
         .modifier(TrashUndoToast())
-        .environment(\.appDisplayMode, displayMode)
         #if os(iOS)
-        // Bars made after a theme switch take its title font (open screens keep theirs until reopened).
-        .onChange(of: displayMode, initial: true) { _, _ in
+        .onAppear {
             MirrorNavigationAppearance.apply()
             // Sentinel was retired in 3.1.8: remember whether this device had it on, so What's New
             // explains the change only to those people.
@@ -322,7 +298,6 @@ struct ContentView: View {
         .overlay {
             if appLock.hidesContent {
                 AppLockScreen(interactive: false)
-                    .environment(\.appDisplayMode, displayMode)
             }
         }
         #if os(iOS)
@@ -341,11 +316,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView()
-                .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(mode: .whatsNew)
-                .environment(\.appDisplayMode, displayMode)
         }
         #if os(iOS)
         // Write focuses its editor on launch, and these sheets open over it a moment later: put the
@@ -359,12 +332,10 @@ struct ContentView: View {
         .sheet(isPresented: $showRatePrompt) {
             // Neither UI tests nor the DEBUG --showRatePrompt launch may spend the real prompt.
             RateUsPromptSheet(consumesMilestone: !isUITesting && !Self.isRatePromptLaunch)
-                .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showScratchNote) {
             if scratchSheetShowsStillOpen {
                 LibrarySheet(page: .stillOpen)
-                    .environment(\.appDisplayMode, displayMode)
                     // Tapping an item's words: close this sheet and open its entry in Entries.
                     .onReceive(NotificationCenter.default.publisher(for: .mirrorOpenEntryFromLibrary)) { note in
                         showScratchNote = false
@@ -372,7 +343,6 @@ struct ContentView: View {
                     }
             } else {
                 ScratchNoteSheet()
-                    .environment(\.appDisplayMode, displayMode)
             }
         }
         .onChange(of: canPresentScratchNote, initial: true) { _, canPresent in
@@ -384,7 +354,6 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showMoodCheckIn) {
             MoodCheckInView()
-                .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showWriteFromWidgetPrompt) {
             NavigationStack {
@@ -392,7 +361,6 @@ struct ContentView: View {
                     showWriteFromWidgetPrompt = false
                 }
             }
-            .environment(\.appDisplayMode, displayMode)
         }
         .onChange(of: canPresentRatePrompt) { _, canPresent in
             // UI tests and synthetic runs must not consume the once-per-install prompt.

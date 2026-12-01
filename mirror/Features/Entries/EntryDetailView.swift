@@ -953,7 +953,6 @@ private struct InlineEntryContent: View {
     private var monospacedSize: CGFloat { sizes.monospaced }
     private var markerScale: CGFloat { sizes.marker / 24 }
     #endif
-    @Environment(\.appDisplayMode) private var displayMode
 
     private var paragraphStyles: [NoteParagraphTextStyle] {
         guard let textStyleData,

@@ -25,7 +25,6 @@ extension WriteView {
                     FormattingPanelView(state: panelState, presentation: .popover)
                         .frame(minWidth: 340, idealWidth: 370, maxWidth: 390)
                         .presentationCompactAdaptation(.popover)
-                        .environment(\.appDisplayMode, displayMode)
                 }
 
                 checklistButton

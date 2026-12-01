@@ -11,7 +11,6 @@ struct AskView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var hSizeClass
-    @Environment(\.appDisplayMode) private var displayMode
     /// The whole journal. Read `entries`, which leaves out collections kept out of insights.
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
     @Query private var scopeCollections: [JournalCollection]
@@ -174,7 +173,7 @@ struct AskView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
         .onAppear {
             viewModel.loadAskState(entries: entries)
             #if os(macOS)

@@ -11,7 +11,6 @@ struct MacNotesFormatPopover: View {
     @Bindable var state: FormattingPanelState
     /// Closes the popover (the link editor opens as its own sheet, so the popover goes first).
     var dismiss: (() -> Void)? = nil
-    @Environment(\.appDisplayMode) private var displayMode
 
     private func send(_ command: NoteTextCommand) { state.onCommand?(command) }
 

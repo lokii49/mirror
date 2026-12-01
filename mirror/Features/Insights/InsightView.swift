@@ -4,7 +4,6 @@ import Charts
 
 struct InsightView: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.appDisplayMode) private var displayMode
     @AppStorage(GenerationDetails.key) private var showGenerationDetails = false
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @State private var insightsFold: FoldSpan?
@@ -128,11 +127,10 @@ struct InsightView: View {
             #if os(iOS)
             .toolbar { iosToolbar }
             #endif
-            .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
-            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().environment(\.appDisplayMode, displayMode) }
+            .sheet(isPresented: $showPaywall) { PaywallView() }
+            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
-                    .environment(\.appDisplayMode, displayMode)
                     // Shows the sheet can be swiped down; Settings' Done button closes it too.
                     .presentationDragIndicator(.visible)
             }
@@ -1956,8 +1954,8 @@ extension InsightView {
         }
         #endif
         .task(id: insightCacheKey) { recomputeMacPast() }
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
-        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
     }
 
     private var macTodayToolbar: some View {
@@ -1994,7 +1992,7 @@ extension InsightView {
             digestExpanded = true
             pastDigestsExpanded = true
         }
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
     }
 
     @ViewBuilder

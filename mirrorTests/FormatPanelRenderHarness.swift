@@ -4,21 +4,20 @@ import SwiftUI
 import UIKit
 @testable import mirror
 
-/// Renders the iPhone Format panel to PNG (light, dark, Sentinel) for design review. Skipped unless
+/// Renders the iPhone Format panel to PNG (light, dark) for design review. Skipped unless
 /// HARNESS_DUMP_DIR is set.
 @MainActor
 final class FormatPanelRenderHarness: XCTestCase {
     func test_renderFormatPanel() throws {
         guard let dir = ProcessInfo.processInfo.environment["HARNESS_DUMP_DIR"] else { throw XCTSkip("Set HARNESS_DUMP_DIR") }
         try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
-        let cases: [(String, UIUserInterfaceStyle, DisplayMode)] = [("light", .light, .classic), ("dark", .dark, .classic), ("sentinel", .dark, .sentinel)]
-        for (name, style, mode) in cases {
+        let cases: [(String, UIUserInterfaceStyle)] = [("light", .light), ("dark", .dark)]
+        for (name, style) in cases {
             let state = FormattingPanelState()
             state.activeParagraphStyle = .heading
             state.activeInlineStyles.bold = true
             state.activeHighlightIndex = 1
             let view = FormattingPanelView(state: state, presentation: .sheet, onClose: {})
-                .environment(\.appDisplayMode, mode)
             let host = UIHostingController(rootView: view)
             let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
             let window = UIWindow(windowScene: scene)

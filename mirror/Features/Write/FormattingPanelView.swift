@@ -97,7 +97,6 @@ struct FormattingPanelView: View {
     var presentation: Presentation = .sheet
     /// The header's close button (iPhone, where the panel replaces the keyboard). None in a popover.
     var onClose: (() -> Void)? = nil
-    @Environment(\.appDisplayMode) private var displayMode
     @State private var showingColors = false
     /// Every point size and row height below is `base * typeScale`, so the panel follows Dynamic
     /// Type as one group (audit 2.5).

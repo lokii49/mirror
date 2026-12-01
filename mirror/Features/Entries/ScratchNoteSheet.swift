@@ -32,7 +32,6 @@ enum ScratchNoteStart: String {
 struct ScratchNoteSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.appDisplayMode) private var displayMode
     @State private var text = ""
     @State private var textStyleData: Data?
     @State private var inlineStyleData: Data?
