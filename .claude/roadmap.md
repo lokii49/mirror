@@ -29,8 +29,9 @@ Plan and open questions: `november-paid-activation.md` (grace period, in-app not
 
 ## Open work
 
+The current branch's verified list is `3.1.10-backlog.md` (2026-12-04). Sentinel was retired in 3.1.8 and removed in 3.1.9–3.1.10; multi-select move, entry links, backlinks and custom templates have shipped.
+
 ### Collections and organization
-- Multi-select bulk move (the store has `JournalOrganizationStore.move(_:to:in:)`; the UI needs a design call: Select mode, toolbar action, both themes, iPhone and Mac) [owner: design].
 - Icon and colour pickers (the model has `icon`/`colorIndex`; no UI).
 - Ask collection filter.
 - Mac sidebar section for collections and saved views.
@@ -42,7 +43,6 @@ Plan and open questions: `november-paid-activation.md` (grace period, in-app not
 - Hover and keyboard on Mood timeline, Monthly report and Digest. Ask: Esc, focus order, Tab order. Brain View: trackpad pinch and pan.
 - Two "New Entry" windows open at once share one draft slot (per-window identity and restoration needed).
 - Mac App Store screenshots, translations of new Mac strings [owner].
-- Deferred [owner]: Sentinel on Mac.
 
 ### Reflections and AI (every item here is [rig])
 - FM quoting the prompt's `Mood: X. Source: written entry.` line (19% fallback on round 12's held-out cases vs 3.6% in CLAUDE.md).
@@ -66,8 +66,7 @@ Plan and open questions: `november-paid-activation.md` (grace period, in-app not
 
 ### Stretch
 - Source citations for Ask, digest and report (audit existing source metadata first; quotes must match the source).
-- Entry links and backlinks; related moments.
-- Custom templates (may overlap reflection styles).
+- Related moments (entry links, backlinks and custom templates have shipped).
 
 ### Tests
 - `macNightlyIsDue`, `MacQuickCaptureModel`, `MacGlobalHotKey`, the Mac reader and PDF export: untested (`mirrorTests` is iOS-only).
