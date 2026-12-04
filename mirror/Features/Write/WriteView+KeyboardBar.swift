@@ -213,8 +213,11 @@ extension WriteView {
             Divider()
             // Opens the recorder sheet, as Notes' Record Audio does. A voice note is an audio
             // memo, transcribed afterwards; the keyboard's own mic key dictates into the text.
+            // The keyboard goes first: a sheet opened over it keeps the keyboard's height, and the
+            // recorder's column then overflowed upward, hiding More and Done above the top edge, so
+            // a recording could be neither saved nor deleted (the sheet can't be swiped away then).
             Button {
-                showRecorderSheet = true
+                presentAfterKeyboard { showRecorderSheet = true }
             } label: {
                 Label("Record Audio", systemImage: "waveform")
             }
