@@ -235,8 +235,7 @@ struct mirrorApp: App {
         // Design-review capture for MirrorNotificationContentExtension: fires the real
         // "ready" nudge notification (matching category, App Group mood) a few seconds
         // after launch so a UI test can background the app and screenshot the expanded
-        // Content Extension. Scratch-device only, DEBUG only — delete once screenshots
-        // are captured, this is not a regression test fixture.
+        // Content Extension (NudgeNotificationScreenshotTests). DEBUG only.
         if ProcessInfo.processInfo.arguments.contains("--scheduleTestNudge") {
             let defaults = UserDefaults(suiteName: WidgetShared.appGroupID)
             let today = DateHelpers.dayIdentifier(for: Date())
@@ -249,7 +248,8 @@ struct mirrorApp: App {
                 content.body = "Your daily reflection is ready."
                 content.sound = .default
                 content.categoryIdentifier = "mirror.dailyNudge"
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)
+                // 8 s: the test presses Home first; the app doesn't show a nudge while it is in front.
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false)
                 let request = UNNotificationRequest(identifier: "mirror.testNudge", content: content, trigger: trigger)
                 center.add(request)
             }

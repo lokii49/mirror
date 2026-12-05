@@ -9,8 +9,10 @@ import XCTest
 
 final class mirrorUITestsLaunchTests: XCTestCase {
 
+    // One launch. `true` repeats the test for every language and appearance the app has, which
+    // ran it about 1,460 times over 12 hours on 2026-12-01.
     override class var runsForEachTargetApplicationUIConfiguration: Bool {
-        true
+        false
     }
 
     override func setUpWithError() throws {
