@@ -192,20 +192,64 @@ private extension View {
 
 // MARK: - Families
 
+/// The small widget's "+" (3.1.10, backlog 15, owner picked option B): a new Scratch Note set up as
+/// a checklist, like the medium widget's Checklist button. Every plan. A Link doesn't work in a small
+/// widget, so it's a button running `OpenURLIntent` (iOS 18 / macOS 15); earlier systems keep the
+/// one-tap widget. The circle is 30 pt, the tap area 44 pt.
+@available(iOS 18.0, macOS 15.0, *)
+private struct StillOpenPlusButton: View {
+    var body: some View {
+        Button(intent: OpenURLIntent(StillOpenLink.checklist)) {
+            Image(systemName: "plus")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(WidgetTheme.violetLight)
+                .frame(width: 30, height: 30)
+                .background(WidgetTheme.violet.opacity(0.22), in: Circle())
+                .frame(width: 44, height: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("New checklist"))
+    }
+}
+
 private struct StillOpenSmallView: View {
     let entry: StillOpenEntry
 
+    private var showsPlus: Bool {
+        if #available(iOS 18.0, macOS 15.0, *) { return true }
+        return false
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            HStack(alignment: .firstTextBaseline) {
-                Text("Still Open")
-                    .font(.system(size: 14, weight: .semibold, design: .serif))
-                    .foregroundStyle(.white)
-                Spacer(minLength: 2)
-                if entry.unlocked, entry.total > 0 {
-                    Text("\(entry.total)")
-                        .font(.system(size: 20, weight: .semibold))
-                        .foregroundStyle(WidgetTheme.violetLight)
+            if showsPlus {
+                // The count moves under the title to leave the corner to the "+".
+                VStack(alignment: .leading, spacing: 1) {
+                    Text("Still Open")
+                        .font(.system(size: 14, weight: .semibold, design: .serif))
+                        .foregroundStyle(.white)
+                    if entry.unlocked, entry.total > 0 {
+                        Text("\(entry.total) open")
+                            .font(.system(size: 12, weight: .semibold))
+                            .foregroundStyle(WidgetTheme.violetLight)
+                    }
+                }
+                .padding(.trailing, 34)
+                // At least as tall as the circle, so a line under a bare title (Nothing left
+                // open, the locked text) starts below the "+" rather than beside it.
+                .frame(minHeight: 30, alignment: .top)
+            } else {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Still Open")
+                        .font(.system(size: 14, weight: .semibold, design: .serif))
+                        .foregroundStyle(.white)
+                    Spacer(minLength: 2)
+                    if entry.unlocked, entry.total > 0 {
+                        Text("\(entry.total)")
+                            .font(.system(size: 20, weight: .semibold))
+                            .foregroundStyle(WidgetTheme.violetLight)
+                    }
                 }
             }
             if !entry.unlocked {
@@ -226,9 +270,16 @@ private struct StillOpenSmallView: View {
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .overlay(alignment: .topTrailing) {
+            if #available(iOS 18.0, macOS 15.0, *) {
+                // The circle's edges meet the content's corner; the rest of the 44 pt tap
+                // area (7 pt) reaches into the widget's margin.
+                StillOpenPlusButton().padding(.top, -7).padding(.trailing, -7)
+            }
+        }
         .stillOpenBackground()
-        // A small widget is one tap target (links inside it don't work): the list, or a new
-        // checklist when there's nothing to show or the list is locked.
+        // Elsewhere a small widget is one tap target (links inside it don't work): the list, or
+        // a new checklist when there's nothing to show or the list is locked.
         .widgetURL(entry.unlocked && !entry.items.isEmpty ? StillOpenLink.list : StillOpenLink.checklist)
     }
 }
