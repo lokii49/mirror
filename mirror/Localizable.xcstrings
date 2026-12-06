@@ -780,7 +780,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Aquamarin"
+            "value" : "Türkis"
           }
         },
         "en" : {
@@ -792,19 +792,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Aguamarina"
+            "value" : "Turquesa"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Aigue-marine"
+            "value" : "Turquoise"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Acquamarina"
+            "value" : "Turchese"
           }
         },
         "ja" : {
@@ -822,13 +822,13 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Água-marinha"
+            "value" : "Turquesa"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Аквамарин"
+            "value" : "Бирюзовый"
           }
         },
         "zh-Hans" : {
@@ -952,7 +952,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pasta executiva"
+            "value" : "Maleta"
           }
         },
         "ru" : {
@@ -2228,7 +2228,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Tocco"
+            "value" : "Cappello di laurea"
           }
         },
         "ja" : {
@@ -2785,7 +2785,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Iris"
+            "value" : "Violett"
           }
         },
         "en" : {
@@ -2797,19 +2797,19 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Iris"
+            "value" : "Violeta"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Iris"
+            "value" : "Violet"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Iris"
+            "value" : "Viola"
           }
         },
         "ja" : {
@@ -2827,19 +2827,19 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Íris"
+            "value" : "Violeta"
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ирис"
+            "value" : "Фиолетовый"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "鸢尾紫"
+            "value" : "蓝紫"
           }
         }
       }
@@ -4209,7 +4209,7 @@
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Huella"
+            "value" : "Huella de pata"
           }
         },
         "fr" : {
@@ -4221,7 +4221,7 @@
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Impronta"
+            "value" : "Impronta di zampa"
           }
         },
         "ja" : {
@@ -4239,7 +4239,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Pegada"
+            "value" : "Pegada de pata"
           }
         },
         "ru" : {
@@ -4974,7 +4974,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Rosé"
+            "value" : "Rosa"
           }
         },
         "en" : {
@@ -5028,7 +5028,7 @@
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "玫瑰"
+            "value" : "玫瑰红"
           }
         }
       }
@@ -5528,7 +5528,7 @@
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "하늘색"
+            "value" : "스카이"
           }
         },
         "pt-BR" : {
@@ -5540,7 +5540,7 @@
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Небесный"
+            "value" : "Голубой"
           }
         },
         "zh-Hans" : {

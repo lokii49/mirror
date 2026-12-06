@@ -46,8 +46,12 @@ struct WriteCollectionPicker: View {
         .accessibilityLabel("Collection")
         .accessibilityValue(selectedItem?.name ?? String(localized: "Unfiled"))
         .accessibilityIdentifier("write.collection")
-        .sheet(isPresented: $creating) {
-            NewCollectionSheet(message: "This entry goes in it when you save.") { select($0.id) }
+        // On a background view, not the Menu: on the Mac a sheet attached to the Menu itself never
+        // presented (the menu is AppKit-hosted), so "New collection…" did nothing there.
+        .background {
+            Color.clear.sheet(isPresented: $creating) {
+                NewCollectionSheet(message: "This entry goes in it when you save.") { select($0.id) }
+            }
         }
     }
 

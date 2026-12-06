@@ -94,10 +94,13 @@ struct CollectionChipLabel: View {
         let text = selected ? (swatch?.color ?? MirrorTheme.violetLight) : MirrorTheme.textSecondary
         let iconColor = selected ? text : (swatch?.color ?? MirrorTheme.textSecondary)
         let fill = selected ? (swatch?.tint ?? MirrorTheme.violetDim) : MirrorTheme.inkRaised
-        Label {
+        // An HStack, not a Label: inside a Form (the Preview row) a Label takes the list's wide
+        // icon column.
+        HStack(spacing: 6) {
+            Image(systemName: icon)
+                .foregroundStyle(iconColor)
+                .accessibilityHidden(true)
             Text(verbatim: title)
-        } icon: {
-            Image(systemName: icon).foregroundStyle(iconColor)
         }
         .scaledFont(12, weight: .medium, design: .default)
         .textCase(nil)
@@ -253,7 +256,13 @@ struct NewCollectionSheet: View {
                     TextField("Name", text: $name)
                         .focused($nameFocused)
                         .submitLabel(.done)
+                        // iPhone/iPad: return only puts the keyboard away, so a colour and icon can
+                        // still be picked; Create saves. Mac: Return creates, as in a dialog.
+                        #if os(macOS)
                         .onSubmit(create)
+                        #else
+                        .onSubmit { nameFocused = false }
+                        #endif
                         .accessibilityIdentifier("collection.new.name")
                 } footer: {
                     if let message { Text(message) }

@@ -129,6 +129,102 @@ final class CollectionAppearanceUITests: XCTestCase {
         app.terminate()
     }
 
+    /// Long press › Move to › New collection…: the sheet's "Create and move" makes the coloured
+    /// collection and moves the entry into it.
+    @MainActor func testMoveToNewCollection() throws {
+        let app = launchOnEntries()
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "made coffee")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        row.press(forDuration: 1.2)
+        let moveTo = app.buttons["Move to"].firstMatch
+        XCTAssertTrue(moveTo.waitForExistence(timeout: 5))
+        moveTo.tap()
+        app.buttons["New collection…"].firstMatch.tap()
+        let name = "Trips moved \(Int.random(in: 100...999))"
+        createInSheet(app, name: name, color: 1, confirm: "Create and move")
+        showOnly(app, collection: name)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "made coffee")).firstMatch
+            .waitForExistence(timeout: 5))
+        shot(app, "9 moved into new collection")
+        app.terminate()
+    }
+
+    /// Select Entries › Move to › New collection… moves every selected entry.
+    @MainActor func testSelectionBarNewCollection() throws {
+        let app = launchOnEntries()
+        let menu = app.buttons["savedViews.menu"].firstMatch
+        XCTAssertTrue(menu.waitForExistence(timeout: 15))
+        let select = app.buttons["Select Entries"].firstMatch
+        for _ in 0..<3 where !select.exists {
+            menu.tap()
+            _ = select.waitForExistence(timeout: 3)
+        }
+        select.tap()
+        XCTAssertTrue(app.buttons["Select All"].firstMatch.waitForExistence(timeout: 5))
+        // In select mode the whole row is the button that toggles it; its label starts with the day
+        // ("6, Sun, …"). The synthetic entries repeat sentences, so pick rows by position.
+        let rows = app.buttons.matching(NSPredicate(format: "label MATCHES %@", "^[0-9]+, [A-Za-z]+, .*"))
+        XCTAssertTrue(rows.firstMatch.waitForExistence(timeout: 5))
+        var picked: [String] = []
+        for index in 0..<2 {
+            let row = rows.element(boundBy: index)
+            picked.append(String(row.label.split(separator: ",").dropFirst(2).joined(separator: ",").prefix(60))
+                .trimmingCharacters(in: .whitespaces))
+            row.tap()
+        }
+        XCTAssertTrue(app.staticTexts["2 selected"].waitForExistence(timeout: 5))
+        shot(app, "10a two selected")
+        app.buttons["Move to"].firstMatch.tap()
+        app.buttons["New collection…"].firstMatch.tap()
+        let name = "Trips selected \(Int.random(in: 100...999))"
+        createInSheet(app, name: name, color: 5, confirm: "Create and move")
+        if app.buttons["Done"].firstMatch.waitForExistence(timeout: 3) { app.buttons["Done"].firstMatch.tap() }
+        showOnly(app, collection: name)
+        for text in picked {
+            XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+                .waitForExistence(timeout: 5), text)
+        }
+        XCTAssertEqual(rows.count, 2)
+        shot(app, "10 selection moved into new collection")
+        app.terminate()
+    }
+
+    @MainActor private func launchOnEntries() -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--perfSeed=12", "--initialTab=entries", "--forceDisplayMode=classic",
+                               "-AppleLanguages", "(en)"]
+        app.launch()
+        let dismissCheckIn = app.buttons["Not now"]
+        if dismissCheckIn.waitForExistence(timeout: 3) { dismissCheckIn.tap() }
+        return app
+    }
+
+    /// Names the collection, picks a colour, and checks that return only hides the keyboard.
+    @MainActor private func createInSheet(_ app: XCUIApplication, name: String, color: Int, confirm: String) {
+        let field = app.textFields["collection.new.name"]
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.typeText(name + "\n")
+        XCTAssertTrue(field.exists, "Return must not create the collection")
+        app.buttons["collection.color.\(color)"].tap()
+        let create = app.buttons["collection.new.create"]
+        XCTAssertEqual(create.label, confirm)
+        create.tap()
+        XCTAssertTrue(field.waitForNonExistence(timeout: 5))
+    }
+
+    /// Picks the collection's chip, scrolling the bar if earlier collections push it off screen.
+    @MainActor private func showOnly(_ app: XCUIApplication, collection name: String) {
+        let chip = app.buttons.matching(NSPredicate(format: "label == %@", name)).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        for _ in 0..<6 where chip.frame.maxX > screen.maxX {
+            let start = app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: screen.maxX - 60, dy: chip.frame.midY))
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -160, dy: 0)))
+        }
+        chip.tap()
+        XCTAssertTrue(chip.isSelected)
+    }
+
     @MainActor private func shot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name
