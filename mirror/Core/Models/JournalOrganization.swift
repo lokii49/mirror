@@ -64,6 +64,16 @@ import SwiftData
         var query: String
         var criteria: SavedCriteria
         var sort: String
+
+        /// True when the list shows exactly this view: its filters, search and sort (the Mac
+        /// sidebar highlights it). A view that saved nothing never counts, or it would light up
+        /// on the plain list.
+        func isShown(filters: EntryFilterCriteria, query: String, sort: String, calendar: Calendar = .current) -> Bool {
+            let saved = SavedCriteria(criteria.criteria(calendar: calendar), calendar: calendar)
+            let empty = SavedCriteria(EntryFilterCriteria(), calendar: calendar)
+            guard saved != empty || !self.query.isEmpty else { return false }
+            return saved == SavedCriteria(filters, calendar: calendar) && self.query == query && self.sort == sort
+        }
     }
 
     init(id: UUID = UUID(), payload: Payload, sortIndex: Int) {

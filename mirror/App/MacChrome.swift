@@ -157,6 +157,25 @@ struct MacSidebar: View {
     @State private var subscription = SubscriptionService.shared
     /// This month's Ask answers, to show how many questions Core has left.
     @Query private var thisMonth: [Insight]
+    @Environment(\.modelContext) private var modelContext
+    @Query private var collections: [JournalCollection]
+    @Query private var savedViews: [SavedEntryView]
+    @State private var library = MacSidebarLibrary()
+    @State private var scope = MacEntriesScope.shared
+    @State private var appLock = AppLock.shared
+
+    /// Collections and saved views get rows only when there are some, and never while App Lock
+    /// covers the journal: a journal without them keeps the sidebar it had.
+    private var showsLibrary: Bool {
+        !appLock.hidesContent && (!library.collections.isEmpty || !library.views.isEmpty)
+    }
+
+    private struct LibraryKey: Equatable {
+        var revision: Int
+        var collections: Int
+        var views: Int
+        var locked: Bool
+    }
 
     init(selection: Binding<MacDestination>) {
         _selection = selection
@@ -174,28 +193,51 @@ struct MacSidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(height: MacTokens.chromeHeight)   // room for the traffic lights
 
-            VStack(spacing: 2) {
-                row(.write)
-                row(.entries)
+            // Scrolls once collections make it taller than the window; the traffic-light space
+            // and the footer stay put.
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(spacing: 2) {
+                        row(.write)
+                        if showsLibrary {
+                            // Entries is All entries; its collections follow it (backlog 18).
+                            row(.entries, trailing: "\(library.total)",
+                                selected: selection == .entries && scope.shown == .all && scope.activeViewID == nil) {
+                                selection = .entries
+                                scope.pending = .scope(.all)
+                            }
+                            MacSidebarLibrarySection(selection: $selection, library: library)
+                        } else {
+                            row(.entries)
+                        }
+                    }
+
+                    Text("INSIGHTS")
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(0.66)
+                        .foregroundStyle(MacTokens.secondaryInk)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 18)
+                        .padding(.bottom, 6)
+
+                    VStack(spacing: 2) {
+                        row(.today)
+                        row(.digest)
+                        row(.report)
+                        row(.mood)
+                        row(.patterns)
+                        row(.review)
+                        row(.ask, trailing: asksLeft.map { String(localized: "\($0) left") })
+                        row(.brain)
+                    }
+                }
             }
-
-            Text("INSIGHTS")
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(0.66)
-                .foregroundStyle(MacTokens.secondaryInk)
-                .padding(.horizontal, 10)
-                .padding(.top, 18)
-                .padding(.bottom, 6)
-
-            VStack(spacing: 2) {
-                row(.today)
-                row(.digest)
-                row(.report)
-                row(.mood)
-                row(.patterns)
-                row(.review)
-                row(.ask, trailing: asksLeft.map { String(localized: "\($0) left") })
-                row(.brain)
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
+            .task(id: LibraryKey(revision: JournalRevision.shared.value, collections: collections.count,
+                                 views: savedViews.count, locked: appLock.hidesContent)) {
+                library = appLock.hidesContent ? MacSidebarLibrary()
+                    : MacSidebarLibrary.load(collections: collections, views: savedViews, context: modelContext)
             }
 
             Spacer(minLength: 0)
@@ -222,11 +264,12 @@ struct MacSidebar: View {
         }
     }
 
-    private func row(_ destination: MacDestination, trailing: String? = nil) -> some View {
-        let isSelected = selection == destination
+    private func row(_ destination: MacDestination, trailing: String? = nil, selected: Bool? = nil,
+                     action: (() -> Void)? = nil) -> some View {
+        let isSelected = selected ?? (selection == destination)
         let locked = destination.isLocked(for: subscription.tier)
         return Button {
-            selection = destination
+            if let action { action() } else { selection = destination }
         } label: {
             HStack(spacing: 9) {
                 MacIcon(name: destination.icon)
@@ -236,7 +279,7 @@ struct MacSidebar: View {
                 if let trailing {
                     Text(trailing)
                         .font(.system(size: 11))
-                        .foregroundStyle(MacTokens.secondaryInk)
+                        .foregroundStyle(isSelected ? Color.white.opacity(0.8) : MacTokens.secondaryInk)
                 }
                 if locked {
                     MacIcon(name: "lock", size: 13)

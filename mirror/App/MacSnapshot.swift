@@ -514,6 +514,62 @@ enum MacSnapshot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
+        // Collections and saved views in the sidebar (backlog 18): none yet (today's sidebar), then
+        // three collections and two saved views (synthetic names), a collection and a view picked
+        // from the sidebar, another page with them listed, and seven collections (it scrolls).
+        if CommandLine.arguments.contains("--macSnapshotSidebarOnly") {
+            go("today")
+            try? await Task.sleep(for: .seconds(2.5))
+            capture(mainWindow(), name: "sidebar-none-today")
+            go("entries")
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-none-entries")
+            var newest = FetchDescriptor<Entry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+            newest.fetchLimit = 60
+            let recent = (try? context.fetch(newest)) ?? []
+            var made: [JournalCollection] = []
+            for (name, icon, color) in [("Synthetic trips", "airplane", 5), ("Work notes", "briefcase", 2), ("Reading", "books.vertical", 4)] {
+                if let collection = try? JournalOrganizationStore.createCollection(name: name, icon: icon, colorIndex: color, in: context) {
+                    made.append(collection)
+                }
+            }
+            if made.count == 3, recent.count >= 54 {
+                try? JournalOrganizationStore.move(Array(recent[0..<14]), to: made[0].id, in: context)
+                try? JournalOrganizationStore.move(Array(recent[14..<45]), to: made[1].id, in: context)
+                try? JournalOrganizationStore.move(Array(recent[45..<54]), to: made[2].id, in: context)
+            }
+            var hard = EntryFilterCriteria()
+            hard.moods = ["Anxious", "Drained"]
+            hard.dateScope = .thisMonth
+            let hardDays = try? JournalOrganizationStore.saveView(
+                .init(name: "Hard days this month", query: "", criteria: SavedCriteria(hard), sort: "Newest First"), in: context)
+            _ = try? JournalOrganizationStore.saveView(
+                .init(name: "Tagged walks", query: "walk", criteria: SavedCriteria(EntryFilterCriteria()), sort: "Newest First"), in: context)
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-all")
+            if let trips = made.first {
+                MacEntriesScope.shared.pending = .scope(.collection(trips.id))
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-trips")
+            }
+            if let hardDays {
+                MacEntriesScope.shared.pending = .view(hardDays.id)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-view")
+            }
+            go("today")
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-today-with-library")
+            for (name, color) in [("Recipes", 6), ("Dreams", 7), ("Health", 1), ("Letters never sent", 3)] {
+                _ = try? JournalOrganizationStore.createCollection(name: name, colorIndex: color, in: context)
+            }
+            go("entries")
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-many")
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // Today with the streak, the week's mood and Log mood (backlog 16): as the store has it,
         // then a grounded reflection about an earlier day plus synthetic check-ins, the inspector
         // beside and over the column, and the check-in sheet from the bar button.
