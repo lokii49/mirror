@@ -1872,17 +1872,67 @@ enum InsightService {
     /// Ask's retrieval: EmbeddingGemma (`SemanticSearchService`) once its model is installed and
     /// the index covers the journal, keyword search (`SearchService.search`) otherwise. Measured in
     /// tools/llmrig/retrieval: R@10 on paraphrased questions .07 (keyword) vs .76 (EmbeddingGemma v1).
-    static func askRelevantEntries(question: String, newestFirst: [Entry]) async -> [Entry] {
+    /// `within` (Ask inside one collection, 3.1.10) limits what is found to those entry ids. The
+    /// semantic index is still handed the whole journal: a refresh drops the vectors of entries it
+    /// isn't given, so passing only the collection would throw the rest of the index away.
+    static func askRelevantEntries(question: String, newestFirst: [Entry], within: Set<UUID>? = nil) async -> [Entry] {
         let documents = newestFirst.map { SemanticSearchService.Document(id: $0.id, text: $0.insightContext) }
-        if let ids = await SemanticSearchService.shared.search(question: question, in: documents, limit: 10) {
-            let byID = Dictionary(newestFirst.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let candidates = within.map { ids in newestFirst.filter { ids.contains($0.id) } } ?? newestFirst
+        if let ids = await SemanticSearchService.shared.search(question: question, in: documents, limit: 10, among: within) {
+            let byID = Dictionary(candidates.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
             let found = ids.compactMap { byID[$0] }
             if !found.isEmpty { return found }
         }
-        return SearchService.search(query: question, in: newestFirst, limit: 10)
+        return SearchService.search(query: question, in: candidates, limit: 10)
     }
 
-    static func ask(question: String, entries: [Entry]) async throws -> (text: String, engine: LLMEngine) {
+    /// Ask inside one collection (3.1.10, backlog 13): only `entryIDs` are searched and quoted. The
+    /// name is used only for the app's own no-answer line; it never reaches a prompt.
+    struct AskScope {
+        let name: String
+        let entryIDs: Set<UUID>
+    }
+
+    /// The no-answer line for a question asked inside a collection, in the answer's language.
+    /// `%@` is replaced as text, so a name with `%` in it can't break the line.
+    private static let scopedAskNoAnswerPhrases: [String: String] = [
+        "en": "You haven't written about this in %@ yet.",
+        "es": "Aún no has escrito sobre esto en %@.",
+        "fr": "Tu n'as pas encore écrit à ce sujet dans %@.",
+        "de": "Darüber hast du in %@ noch nicht geschrieben.",
+        "it": "Non hai ancora scritto di questo in %@.",
+        "ja": "%@にはまだこれについて書いていません。",
+        "ko": "%@에는 아직 이것에 대해 쓰지 않았어요.",
+        "pt": "Você ainda não escreveu sobre isso em %@.",
+        "ru": "В «%@» об этом у тебя ещё нет записей.",
+        "zh": "你还没有在%@里写过这个话题。",
+    ]
+
+    /// The language of Ask's no-answer reply, or nil when `text` is an answer.
+    static func askNoAnswerLanguage(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let code = askNoAnswerPhrases.first(where: { $0.value == trimmed })?.key { return code }
+        return isRewordedAskNoAnswer(trimmed) ? "en" : nil
+    }
+
+    static func scopedAskNoAnswer(name: String, languageCode: String) -> String {
+        let phrase = scopedAskNoAnswerPhrases[languageCode] ?? scopedAskNoAnswerPhrases["en"]!
+        return phrase.replacingOccurrences(of: "%@", with: name)
+    }
+
+    /// Whether `text` is the line `scopedAskNoAnswer` makes, in any language. AskView offers
+    /// "Ask all entries instead" under it.
+    static func isScopedAskNoAnswer(_ text: String, name: String) -> Bool {
+        scopedAskNoAnswerPhrases.keys.contains { scopedAskNoAnswer(name: name, languageCode: $0) == text }
+    }
+
+    static func ask(question: String, entries: [Entry], scope: AskScope? = nil) async throws -> (text: String, engine: LLMEngine) {
+        let result = try await answerAsk(question: question, entries: entries, within: scope?.entryIDs)
+        guard let scope, let code = askNoAnswerLanguage(result.text) else { return result }
+        return (scopedAskNoAnswer(name: scope.name, languageCode: code), result.engine)
+    }
+
+    private static func answerAsk(question: String, entries: [Entry], within: Set<UUID>?) async throws -> (text: String, engine: LLMEngine) {
         let question = cappedAskQuestion(question)
         // Same empty-context filter as generateNudge/generateWeeklyDigest/generateMonthlyReport
         // — see hasReadableContext's doc comment. Unlike those, no throw-when-empty here: Ask
@@ -1890,8 +1940,15 @@ enum InsightService {
         // nothing relevant is found (askNoAnswerPhrase below), which is the right UX for an
         // interactive query with no readable entries, not a thrown error.
         let entries = entries.filter(hasReadableContext)
-        let sorted = entries.sorted { $0.createdAt > $1.createdAt }
-        let relevant = await askRelevantEntries(question: question, newestFirst: sorted)
+        let journal = entries.sorted { $0.createdAt > $1.createdAt }
+        // Inside a collection, only its entries are quoted or sent as background; the whole
+        // journal still goes to retrieval so the semantic index keeps covering it.
+        let sorted = within.map { ids in journal.filter { ids.contains($0.id) } } ?? journal
+        if within != nil, sorted.isEmpty {
+            let target = responseLanguageTarget(from: [], extraText: question) ?? responseLanguageTargetFromCurrentLocale()
+            return (askNoAnswerPhrase(for: target), LocalLLMService.prefersFoundationModels ? .foundationModels : .gemma)
+        }
+        let relevant = await askRelevantEntries(question: question, newestFirst: journal, within: within)
         let relevantIDs = Set(relevant.map(\.id))
         let background = sorted.filter { !relevantIDs.contains($0.id) }.prefix(8)
         let target = responseLanguageTarget(from: relevant + Array(background), extraText: question) ?? responseLanguageTargetFromCurrentLocale()

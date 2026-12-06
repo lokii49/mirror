@@ -239,8 +239,9 @@ actor SemanticSearchService {
     /// The `limit` documents closest to `question`, best first, or nil when Ask should use keyword
     /// search instead: no model yet, or the index doesn't cover enough of the journal (a backfill
     /// is started for next time). `documents` must be the readable entries, newest first; ties keep
-    /// that order.
-    func search(question: String, in documents: [Document], limit: Int) async -> [UUID]? {
+    /// that order. `among` (Ask inside one collection) ranks only those ids; coverage and the index
+    /// still go by every document, since a refresh drops vectors of documents it isn't given.
+    func search(question: String, in documents: [Document], limit: Int, among: Set<UUID>? = nil) async -> [UUID]? {
         guard modelState == .installed, !documents.isEmpty else { return nil }
         let covered = documents.filter(isCurrent).count
         guard Double(covered) / Double(documents.count) >= Self.minimumCoverage else {
@@ -252,7 +253,7 @@ actor SemanticSearchService {
         guard let embedder = try? LlamaEmbedder(path: Self.modelFileURL().path),
               let query = try? Self.embed(Self.queryPrefix + question, with: embedder) else { return nil }
         let scored: [(index: Int, id: UUID, score: Float)] = documents.enumerated().compactMap { position, document in
-            guard isCurrent(document), let record = index[document.id] else { return nil }
+            guard among?.contains(document.id) ?? true, isCurrent(document), let record = index[document.id] else { return nil }
             return (position, document.id, zip(query, record.vector).reduce(0) { $0 + $1.0 * $1.1 })
         }
         let ranked = scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }

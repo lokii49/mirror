@@ -640,6 +640,14 @@ enum MacSnapshot {
                 NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["collection": trips.id])
                 try? await Task.sleep(for: .seconds(1.5))
                 capture(mainWindow(), name: "collections-bar-colored")
+                // Ask inside one collection (backlog 13): the menu in Ask's title bar.
+                SampleData.seedAskSample(into: context)
+                go("ask")
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "ask-scope-all")
+                NotificationCenter.default.post(name: .mirrorMacDebugAskScope, object: trips.id)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(mainWindow(), name: "ask-scope-trips")
             }
             NSApp.terminate(nil)
             // With the sheet's stack pushed, terminate didn't always end the run.
