@@ -723,7 +723,9 @@ struct EntriesTabView: View {
     private var activeFilterChips: some View {
         HStack(spacing: 8) {
             if filters.collection != .all {
-                filterChip(label: collectionLookup.label(for: filters.collection), systemImage: "folder") { filters.collection = .all }
+                let item = collectionLookup.item(for: filters.collection)
+                filterChip(label: collectionLookup.label(for: filters.collection), systemImage: item?.icon ?? "folder",
+                           color: item.flatMap { CollectionAppearance.swatch($0.colorIndex)?.color }) { filters.collection = .all }
             }
             if filters.dateScope != .allTime {
                 filterChip(label: dateFilterLabel, systemImage: "calendar") { filters.selectDay(nil) }

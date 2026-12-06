@@ -12,10 +12,7 @@ struct WriteCollectionPicker: View {
     var onChange: () -> Void = {}
 
     @Query private var collections: [JournalCollection]
-    @Environment(\.modelContext) private var modelContext
     @State private var creating = false
-    @State private var name = ""
-    @State private var failed = false
 
     private var lookup: CollectionLookup { CollectionLookup(collections) }
 
@@ -40,7 +37,6 @@ struct WriteCollectionPicker: View {
             }
             Divider()
             Button("New collection…", systemImage: "folder.badge.plus") {
-                name = ""
                 creating = true
             }
         } label: {
@@ -50,17 +46,8 @@ struct WriteCollectionPicker: View {
         .accessibilityLabel("Collection")
         .accessibilityValue(selectedItem?.name ?? String(localized: "Unfiled"))
         .accessibilityIdentifier("write.collection")
-        .alert("New collection", isPresented: $creating) {
-            TextField("Name", text: $name)
-            Button("Create") { create() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("This entry goes in it when you save.")
-        }
-        .alert("Couldn't save", isPresented: $failed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("This device can't encrypt right now. Try again once it's unlocked.")
+        .sheet(isPresented: $creating) {
+            NewCollectionSheet(message: "This entry goes in it when you save.") { select($0.id) }
         }
     }
 
@@ -73,7 +60,7 @@ struct WriteCollectionPicker: View {
                                  systemImage: selectedItem?.icon ?? "folder",
                                  isVerbatim: selectedItem != nil,
                                  verbatim: selectedItem?.name,
-                                 tint: selectedItem == nil ? nil : MirrorTheme.violet)
+                                 tint: selectedItem.map { CollectionAppearance.swatch($0.colorIndex)?.color ?? MirrorTheme.violet })
         case .macToolbar:
             Image(systemName: selectedItem == nil ? "folder" : "folder.fill")
                 .scaledFont(15)
@@ -85,18 +72,6 @@ struct WriteCollectionPicker: View {
     private func select(_ id: UUID?) {
         selection = id
         onChange()
-    }
-
-    private func create() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        name = ""
-        guard !trimmed.isEmpty else { return }
-        do {
-            let collection = try JournalOrganizationStore.createCollection(name: trimmed, in: modelContext)
-            select(collection.id)
-        } catch {
-            failed = true
-        }
     }
 }
 

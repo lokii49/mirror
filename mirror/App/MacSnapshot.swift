@@ -606,6 +606,40 @@ enum MacSnapshot {
                 window.center(); window.makeKeyAndOrderFront(nil)
                 try? await Task.sleep(for: .seconds(1.5))
                 capture(window, name: "collection-settings-scratch")
+                window.close()
+            }
+            // A coloured collection (3.1.10): its page with the picker, the New collection sheet,
+            // and the Entries chip bar with it picked.
+            if let trips = try? JournalOrganizationStore.createCollection(name: "Synthetic trips", icon: "airplane",
+                                                                          colorIndex: 6, in: context) {
+                let host = NSHostingController(rootView: NavigationStack { CollectionSettingsView(collection: trips) }
+                    .environment(\.modelContext, context).modelContainer(context.container))
+                let window = NSWindow(contentViewController: host)
+                window.setContentSize(NSSize(width: 480, height: 760))
+                window.center(); window.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(window, name: "collection-settings-colored")
+                window.close()
+                let organize = NSWindow(contentViewController: NSHostingController(rootView: OrganizationManagerSheet()
+                    .environment(\.modelContext, context).modelContainer(context.container)))
+                organize.setContentSize(NSSize(width: 480, height: 560))
+                organize.center(); organize.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(organize, name: "organize-colored")
+                organize.close()
+                let sheet = NSHostingController(rootView: NewCollectionSheet { _ in }
+                    .environment(\.modelContext, context).modelContainer(context.container))
+                let sheetWindow = NSWindow(contentViewController: sheet)
+                sheetWindow.setContentSize(NSSize(width: 460, height: 640))
+                sheetWindow.center(); sheetWindow.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(sheetWindow, name: "new-collection-sheet")
+                sheetWindow.close()
+                NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["organizer": false])
+                try? await Task.sleep(for: .seconds(1))
+                NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["collection": trips.id])
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(mainWindow(), name: "collections-bar-colored")
             }
             NSApp.terminate(nil)
             // With the sheet's stack pushed, terminate didn't always end the run.
@@ -650,8 +684,8 @@ enum MacSnapshot {
             // Collections: bar, active chip, filtered list, organizer sheet.
             NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil,
                                             userInfo: ["search": "", "filterMoods": [String]()])
-            if let trips = try? JournalOrganizationStore.createCollection(name: "Synthetic trips", icon: "airplane", in: context) {
-                _ = try? JournalOrganizationStore.createCollection(name: "Work notes", in: context)
+            if let trips = try? JournalOrganizationStore.createCollection(name: "Synthetic trips", icon: "airplane", colorIndex: 6, in: context) {
+                _ = try? JournalOrganizationStore.createCollection(name: "Work notes", icon: "briefcase", colorIndex: 2, in: context)
                 let sample = Array(((try? context.fetch(FetchDescriptor<Entry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []).prefix(2))
                 try? JournalOrganizationStore.move(sample, to: trips.id, in: context)
                 try? await Task.sleep(for: .seconds(1))
