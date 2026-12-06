@@ -2051,7 +2051,12 @@ extension EntriesTabView {
         MacEntriesScope.shared.pending = nil
         switch request {
         case .scope(let scope):
-            withAnimation(.easeInOut(duration: 0.2)) { filters.collection = scope }
+            // A sidebar row shows exactly that row: a saved view's or typed filters and search
+            // don't ride along (and clicking Entries from a view must leave the view).
+            withAnimation(.easeInOut(duration: 0.2)) {
+                clearFiltersAndSearch()
+                filters.collection = scope
+            }
         case .view(let id):
             if let payload = savedViewModels.first(where: { $0.id == id })?.payload { applySavedView(payload) }
         }

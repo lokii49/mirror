@@ -130,7 +130,9 @@ struct mirrorApp: App {
                 Task { @MainActor in await GemmaMemoryProbe.run() }
             } else if PerfSeed.draftRecoveryPhase != nil {
                 Task { @MainActor in await PerfSeed.runDraftRecoveryCheck() }
-            } else {
+            } else if !CommandLine.arguments.contains("--macSnapshot") {
+                // The scripted searches are for perf runs; in a capture run they type into
+                // Entries while the capture flow drives it.
                 Task { @MainActor in await PerfSeed.runEntriesScenario() }
             }
         }

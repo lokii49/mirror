@@ -238,6 +238,11 @@ struct MacSidebar: View {
                                  views: savedViews.count, locked: appLock.hidesContent)) {
                 library = appLock.hidesContent ? MacSidebarLibrary()
                     : MacSidebarLibrary.load(collections: collections, views: savedViews, context: modelContext)
+                // The collection Entries shows is gone (deleted from its Settings sheet, Organize
+                // or another device): back to All entries, not an empty "Missing collection".
+                if case .collection(let id) = scope.shown, !collections.contains(where: { $0.id == id }) {
+                    scope.pending = .scope(.all)
+                }
             }
 
             Spacer(minLength: 0)

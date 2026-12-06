@@ -215,12 +215,8 @@ struct MacSidebarLibrarySection: View {
                             isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }),
                             titleVisibility: .visible) {
             Button("Delete collection", role: .destructive) {
-                if let pendingDelete {
-                    let id = pendingDelete.id
-                    perform { try JournalOrganizationStore.delete(pendingDelete, in: modelContext) }
-                    // Showing the collection that was just deleted: back to All entries.
-                    if scope.shown == .collection(id) { scope.pending = .scope(.all) }
-                }
+                // Showing it: MacSidebar's library load puts Entries back on All entries.
+                if let pendingDelete { perform { try JournalOrganizationStore.delete(pendingDelete, in: modelContext) } }
                 pendingDelete = nil
             }
             Button("Cancel", role: .cancel) {}

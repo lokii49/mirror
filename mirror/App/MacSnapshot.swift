@@ -546,6 +546,8 @@ enum MacSnapshot {
             _ = try? JournalOrganizationStore.saveView(
                 .init(name: "Tagged walks", query: "walk", criteria: SavedCriteria(EntryFilterCriteria()), sort: "Newest First"), in: context)
             try? await Task.sleep(for: .seconds(2))
+            // Live: stay open with the rows in place, for mouse checks (drag, right-click menus).
+            if CommandLine.arguments.contains("--macSnapshotSidebarLive") { return }
             capture(mainWindow(), name: "sidebar-all")
             if let trips = made.first {
                 MacEntriesScope.shared.pending = .scope(.collection(trips.id))
@@ -556,6 +558,33 @@ enum MacSnapshot {
                 MacEntriesScope.shared.pending = .view(hardDays.id)
                 try? await Task.sleep(for: .seconds(2))
                 capture(mainWindow(), name: "sidebar-view")
+                // Leaving the view from the sidebar: Entries shows everything, no chips.
+                MacEntriesScope.shared.pending = .scope(.all)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-view-to-entries")
+                // View, then a collection row: the view's moods and date don't ride along.
+                MacEntriesScope.shared.pending = .view(hardDays.id)
+                try? await Task.sleep(for: .seconds(1.5))
+                if let reading = made.last {
+                    MacEntriesScope.shared.pending = .scope(.collection(reading.id))
+                    try? await Task.sleep(for: .seconds(2))
+                    capture(mainWindow(), name: "sidebar-view-to-reading")
+                }
+            }
+            // A typed search, then a collection row: the search is cleared.
+            NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["search": "coffee"])
+            try? await Task.sleep(for: .seconds(1.5))
+            capture(mainWindow(), name: "sidebar-search")
+            if let trips = made.first {
+                MacEntriesScope.shared.pending = .scope(.collection(trips.id))
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-search-to-trips")
+            }
+            // A search-only view opened from the sidebar.
+            if let walks = ((try? context.fetch(FetchDescriptor<SavedEntryView>())) ?? []).first(where: { $0.payload?.name == "Tagged walks" }) {
+                MacEntriesScope.shared.pending = .view(walks.id)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-walks")
             }
             go("today")
             try? await Task.sleep(for: .seconds(2))
