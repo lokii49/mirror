@@ -584,17 +584,7 @@ struct InsightView: View {
                 color: MirrorTheme.primary
             ) {
                 if currentStreak > 0 {
-                    HStack(spacing: 4) {
-                        Image(systemName: "flame.fill")
-                            .scaledFont(11, weight: .bold)
-                            .foregroundStyle(.orange)
-                        Text("\(currentStreak)d")
-                            .scaledFont(12, weight: .bold, design: .rounded)
-                            .foregroundStyle(MirrorTheme.warningInk)
-                    }
-                    .padding(.horizontal, 9)
-                    .padding(.vertical, 5)
-                    .background(Color.orange.opacity(0.12), in: Capsule())
+                    StreakBadge(days: currentStreak)
                 }
             }
             nudgeStatusContent
@@ -1675,6 +1665,25 @@ private extension View {
 
 // MARK: - Mood Week Chart
 
+/// Days in a row with writing, beside Today (iOS header, Mac date row).
+private struct StreakBadge: View {
+    let days: Int
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "flame.fill")
+                .scaledFont(11, weight: .bold)
+                .foregroundStyle(.orange)
+            Text("\(days)d")
+                .scaledFont(12, weight: .bold, design: .rounded)
+                .foregroundStyle(MirrorTheme.warningInk)
+        }
+        .padding(.horizontal, 9)
+        .padding(.vertical, 5)
+        .background(Color.orange.opacity(0.12), in: Capsule())
+    }
+}
+
 private struct MoodWeekChartView: View {
     /// Merged entry moods + daily check-ins for the last 7 days (`MoodLog`).
     let events: [MoodEvent]
@@ -1803,8 +1812,16 @@ private struct MoodWeekChartView: View {
             }
             .frame(height: 130)
         }
+        #if os(macOS)
+        // The Mac board's card (Today, past reflections), not the phone's.
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
+        .background(MacTokens.surface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay { RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(MacTokens.divider, lineWidth: 1) }
+        #else
         .padding(18)
         .themedCard(cornerRadius: 22)
+        #endif
     }
 }
 
@@ -1958,6 +1975,10 @@ extension InsightView {
 
     private var macTodayToolbar: some View {
         MacPageBar(title: "Today") {
+            // The same check-in sheet as Log Mood… in the menu (⌥⌘M) and the iPhone button.
+            MacBarToggle(icon: "smile", isOn: false, label: "Log mood") {
+                MoodCheckInPresenter.shared.pending = true
+            }
             MacBarToggle(icon: "panel-right", isOn: macInspectorOpen, label: "How this was generated", isDisabled: macToday == nil) {
                 withAnimation(.easeInOut(duration: 0.18)) { macInspectorOpen.toggle() }
             }
@@ -1996,20 +2017,21 @@ extension InsightView {
     @ViewBuilder
     private var macTodayColumn: some View {
         VStack(alignment: .leading, spacing: 0) {
-            if let today = macToday, case .loaded(let insight) = viewModel.nudgeState {
-                if let day = todayCardAboutDay(insight) {
-                    Text("From what you wrote on \(Self.macDayName(day))")
-                        .scaledFont(11.5, weight: .semibold)
-                        .textCase(.uppercase)
-                        .tracking(0.8)
-                        .foregroundStyle(MacTokens.secondaryInk)
-                        .padding(.bottom, 14)
-                }
+            // As on iPhone (backlog 16, owner picked A): the day and the streak above the card,
+            // the week's mood under it, in every state of the card.
+            macDateRow
+            if let today = macToday, case .loaded = viewModel.nudgeState {
                 macTodayCard(today)
             } else {
                 // Loading, needs more entries, upgrade, pending, no model, fallback and error
                 // states use the existing cards.
                 nudgeStatusContent
+            }
+
+            // Above past reflections (iPhone has it lower): that list can run long on Mac.
+            if cachedWeekMoodEvents.count >= 2, chartVisible {
+                MoodWeekChartView(events: cachedWeekMoodEvents) { id in entries.first { $0.id == id } }
+                    .padding(.top, 24)
             }
 
             if !macPastRows.isEmpty {
@@ -2045,6 +2067,31 @@ extension InsightView {
                 }
             }
         }
+    }
+
+    /// Today's date, or which day the reflection is about when it's an earlier one, with the
+    /// writing streak (iPhone's Today header).
+    private var macDateRow: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Group {
+                if let today = macToday, case .loaded(let insight) = viewModel.nudgeState, today.id == insight.persistentModelID,
+                   let day = todayCardAboutDay(insight) {
+                    Text("From what you wrote on \(Self.macDayName(day))")
+                } else {
+                    Text(Date(), format: .dateTime.weekday(.wide).month(.wide).day())
+                }
+            }
+            .scaledFont(11.5, weight: .semibold)
+            .textCase(.uppercase)
+            .tracking(0.8)
+            .foregroundStyle(MacTokens.secondaryInk)
+            Spacer(minLength: 0)
+            if currentStreak > 0 {
+                StreakBadge(days: currentStreak)
+            }
+        }
+        .frame(minHeight: 24)
+        .padding(.bottom, 14)
     }
 
     /// Display only: the stored text keeps its straight quotes, the board shows curly ones.

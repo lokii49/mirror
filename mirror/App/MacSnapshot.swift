@@ -514,6 +514,52 @@ enum MacSnapshot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
+        // Today with the streak, the week's mood and Log mood (backlog 16): as the store has it,
+        // then a grounded reflection about an earlier day plus synthetic check-ins, the inspector
+        // beside and over the column, and the check-in sheet from the bar button.
+        if CommandLine.arguments.contains("--macSnapshotTodayOnly") {
+            go("today")
+            try? await Task.sleep(for: .seconds(3))
+            capture(mainWindow(), name: "today-store")
+            for (mood, daysAgo) in [("Content", 0), ("Anxious", 2), ("Peaceful", 4)] {
+                context.insert(MoodCheckIn(mood: mood, createdAt: Date().addingTimeInterval(-Double(daysAgo) * 86_400)))
+            }
+            let todayID = DateHelpers.dayIdentifier(for: Date())
+            for stale in ((try? context.fetch(FetchDescriptor<Insight>())) ?? []) where stale.type == .dailyNudge && stale.periodIdentifier == todayID {
+                context.delete(stale)
+            }
+            let quoted = Entry(text: "Slow day. Nothing went wrong and I still feel flat. I'm tired more than I'm upset.", mood: "Drained", source: .typed)
+            quoted.createdAt = Date().addingTimeInterval(-86_400)
+            quoted.weekIdentifier = DateHelpers.weekIdentifier(for: quoted.createdAt)
+            context.insert(quoted)
+            context.insert(Insight(
+                type: .dailyNudge,
+                content: "You wrote, \"I'm tired more than I'm upset.\" That sounds like a day that asked a lot of you.",
+                periodIdentifier: todayID,
+                generatedByEngine: .gemma
+            ))
+            try? context.save()
+            go("entries")
+            try? await Task.sleep(for: .seconds(1))
+            go("today")
+            try? await Task.sleep(for: .seconds(3))
+            capture(mainWindow(), name: "today-loaded")
+            NotificationCenter.default.post(name: .mirrorMacDebugToggleInspector, object: nil, userInfo: ["open": true])
+            try? await Task.sleep(for: .seconds(1.5))
+            capture(mainWindow(), name: "today-inspector")
+            mainWindow()?.setContentSize(NSSize(width: 980, height: 700))
+            try? await Task.sleep(for: .seconds(1.5))
+            capture(mainWindow(), name: "today-inspector-narrow")
+            NotificationCenter.default.post(name: .mirrorMacDebugToggleInspector, object: nil, userInfo: ["open": false])
+            mainWindow()?.setContentSize(NSSize(width: 1280, height: 800))
+            try? await Task.sleep(for: .seconds(1))
+            MoodCheckInPresenter.shared.pending = true
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "today-log-mood")
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // Your templates: the manager with one saved (sealed, this device), then its editor.
         if CommandLine.arguments.contains("--macSnapshotTemplatesOnly") {
             CustomTemplateStore.save([CustomTemplate(title: "Synthetic check-in", text: "How did today go?\n- ")])
