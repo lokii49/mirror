@@ -813,6 +813,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                     if paste.level > 0 { textView.textStorage.addAttribute(Self.indentLevelAttribute, value: paste.level, range: paragraphs) }
                 }
             }
+            dropPhotoLinkBeforeCaret(in: textView)
             if renderDeferredForComposition {
                 // Stored styles changed while an input method was composing and the view hasn't
                 // shown them yet: reading styles back from it would undo that change. Keep the
@@ -1001,6 +1002,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                     return true
                 }
             }
+            if !replacement.isEmpty { dropPhotoLink(fromTypingAt: range.location, in: textView) }
             if replacement.contains("\u{FFFC}") {
                 // Text copied with a photo in it pastes the photo's placeholder character with no
                 // photo behind it; every such character must be a photo here, so it's dropped.
@@ -1034,6 +1036,7 @@ struct NoteEditorTextView: UIViewRepresentable {
 
         /// While `keepsPhotoOnItsLine` makes its own edits.
         private var isSplittingPhotoLine = false
+
 
         /// The keyboard's language (its `primaryLanguage`). Tests set it: they have no keyboard.
         var inputLanguage: (UITextView) -> String? = { $0.textInputMode?.primaryLanguage }
@@ -1113,6 +1116,7 @@ struct NoteEditorTextView: UIViewRepresentable {
             groupTypedChange(range: NSRange(location: at, length: 0), replacement: "\n")
             changeWasGrouped = true
             textView.selectedRange = NSRange(location: at, length: 0)
+            dropPhotoLink(fromTypingAt: at, in: textView)
             textView.insertText("\n")
             let moved = caret.location > at ? 1 : 0
             textView.selectedRange = bounded(NSRange(location: caret.location + moved, length: caret.length), in: textView.text ?? "")
@@ -1223,6 +1227,7 @@ struct NoteEditorTextView: UIViewRepresentable {
             groupTypedChange(range: range, replacement: safe)
             changeWasGrouped = true
             textView.selectedRange = range
+            dropPhotoLink(fromTypingAt: range.location, in: textView)
             textView.insertText(safe)
             if caretBeforeBreak {
                 textView.selectedRange = NSRange(location: max(0, textView.selectedRange.location - 1), length: 0)
@@ -3077,11 +3082,57 @@ struct NoteEditorTextView: UIViewRepresentable {
             return .body
         }
 
+        /// A photo's link (a Suggestion's map) belongs to that photo, like its size: words typed
+        /// right after it must not carry it. UIKit takes the typing attributes from the character
+        /// before the caret, so with the caret just after a linked photo the next words (and the
+        /// line break the photo-line rule adds) were stored as a link to the map.
+        private func dropPhotoLink(fromTypingAt location: Int, in textView: UITextView) {
+            let shown = (textView.text ?? "") as NSString
+            guard location > 0, location <= shown.length, shown.character(at: location - 1) == 0xFFFC,
+                  textView.typingAttributes[.link] != nil else { return }
+            textView.typingAttributes.removeValue(forKey: .link)
+        }
+
+        /// After each change: words typed on the caret's line right after a linked photo lose the
+        /// link they took from it (only characters between that photo and the caret carrying the
+        /// photo's own link). Clean typing attributes aren't enough: the phone's Korean keyboard
+        /// reports the letter at the caret, then swaps the syllable in itself with the photo's
+        /// attributes (14 Pro, 2026-12-06: 하 at the photo's link while the typing attributes had
+        /// none). Never while composing.
+        private func dropPhotoLinkBeforeCaret(in textView: UITextView) {
+            guard !parent.photoDataArray.isEmpty, textView.markedTextRange == nil, textView.selectedRange.length == 0 else { return }
+            let storage = textView.textStorage
+            let shown = storage.string as NSString
+            let caret = min(textView.selectedRange.location, shown.length)
+            var start = caret
+            while start > 0 {
+                let character = shown.character(at: start - 1)
+                if character == 10 { return }
+                if character == 0xFFFC { break }
+                start -= 1
+            }
+            guard start > 0, start < caret,
+                  let link = storage.attribute(.link, at: start - 1, effectiveRange: nil) as? NSObject else { return }
+            var at = start
+            while at < caret {
+                var run = NSRange()
+                let value = storage.attribute(.link, at: at, effectiveRange: &run) as? NSObject
+                let end = min(NSMaxRange(run), caret)
+                if value?.isEqual(link) == true { storage.removeAttribute(.link, range: NSRange(location: at, length: end - at)) }
+                at = end
+            }
+            dropPhotoLink(fromTypingAt: start, in: textView)
+            if textView.typingAttributes[.link] as? NSObject == link { textView.typingAttributes.removeValue(forKey: .link) }
+        }
+
         private func updateTypingAttributes(for textView: UITextView) {
             guard textView.markedTextRange == nil else { return }
             // A photo's size belongs to that photo: text typed after it (Return included) never
             // carries it, or a size range would grow over later photos.
-            defer { textView.typingAttributes.removeValue(forKey: Self.photoSizeAttribute) }
+            defer {
+                textView.typingAttributes.removeValue(forKey: Self.photoSizeAttribute)
+                dropPhotoLink(fromTypingAt: textView.selectedRange.location, in: textView)
+            }
             // A checklist marker's spacer is kerned (ChecklistMarkerSpacing); typed text must not be.
             if textView.typingAttributes[.kern] != nil { textView.typingAttributes.removeValue(forKey: .kern) }
             let nsText = (textView.text ?? "") as NSString

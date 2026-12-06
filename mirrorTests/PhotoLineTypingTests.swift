@@ -416,6 +416,58 @@ struct PhotoLineTypingTests {
                 == PhotoSizes.storedSizes(text: englishStore.text, inlineStyleData: englishStore.inline))
     }
 
+    /// A Suggestion's map is a linked photo. Words typed right after it, by any keyboard, must
+    /// not pick up its link (they were stored as a link to the map and drawn in the link color:
+    /// 14 Pro, 2026-12-06, backlog 4a).
+    private var linkedPhoto: Data {
+        let link = InlineStyleRange(location: 0, length: 1, bold: false, italic: false, underline: false, strikethrough: false,
+                                    highlightIndex: nil, linkURL: "https://maps.apple.com/?q=x")
+        return try! JSONEncoder().encode(InlineStyleDocument(ranges: [link]))
+    }
+
+    private func links(_ store: Store) -> [InlineStyleRange] {
+        guard let data = store.inline, let doc = try? JSONDecoder().decode(InlineStyleDocument.self, from: data) else { return [] }
+        return doc.ranges.filter { $0.linkURL != nil }
+    }
+
+    /// The 14 Pro's Korean keyboard, as a probe saw it (2026-12-06): it asks about the letter at
+    /// the caret, then swaps the syllable in over the letters before it, with the attributes of
+    /// the character before them (a photo's link included), whatever the typing attributes say.
+    private func koreanKeyAsOnThePhone(_ letter: String, replacing: Int, with syllable: String,
+                                       in textView: UITextView, _ coordinator: NoteEditorTextView.Coordinator) {
+        let caret = textView.selectedRange.location
+        guard coordinator.textView(textView, shouldChangeTextIn: NSRange(location: caret, length: 0), replacementText: letter) else { return }
+        let range = NSRange(location: caret - replacing, length: replacing)
+        var attributes = range.location > 0 ? textView.textStorage.attributes(at: range.location - 1, effectiveRange: nil) : [:]
+        attributes.removeValue(forKey: .attachment)
+        textView.textStorage.replaceCharacters(in: range, with: NSAttributedString(string: syllable, attributes: attributes))
+        textView.selectedRange = NSRange(location: range.location + (syllable as NSString).length, length: 0)
+        coordinator.textViewDidChange(textView)
+    }
+
+    @Test func wordsTypedAfterALinkedPhotoAreNotLinked() {
+        let (english, englishView, englishStore) = harness(p0, photos: 1, inline: linkedPhoto)
+        type("h", at: 1, in: englishView, english)
+        type("i", at: englishView.selectedRange.location, in: englishView, english)
+        #expect(englishStore.text == "\(p0)\nhi")
+        #expect(links(englishStore).map { [$0.location, $0.length] } == [[0, 1]], "English: \(links(englishStore))")
+
+        let (japanese, japaneseView, japaneseStore) = composingHarness(p0, photos: 1, language: "ja-JP", inline: linkedPhoto)
+        japaneseView.selectedRange = NSRange(location: 1, length: 0)
+        for step in ["か", "かん", "漢字"] { compose(step, in: japaneseView, japanese) }
+        commit(japaneseView, japanese)
+        #expect(japaneseStore.text == "\(p0)\n漢字")
+        #expect(links(japaneseStore).map { [$0.location, $0.length] } == [[0, 1]], "Japanese: \(links(japaneseStore))")
+
+        let (korean, koreanView, koreanStore) = composingHarness(p0, photos: 1, language: "ko-KR", inline: linkedPhoto)
+        koreanView.selectedRange = NSRange(location: 1, length: 0)
+        koreanKeyAsOnThePhone("ㅎ", replacing: 0, with: "ㅎ", in: koreanView, korean)
+        koreanKeyAsOnThePhone("ㅏ", replacing: 1, with: "하", in: koreanView, korean)
+        type(" ", at: koreanView.selectedRange.location, in: koreanView, korean)
+        #expect(koreanStore.text == "\(p0)\n하 ")
+        #expect(links(koreanStore).map { [$0.location, $0.length] } == [[0, 1]], "Korean: \(links(koreanStore))")
+    }
+
     /// A line that already had words beside its photo (older entries) is left as it is.
     @Test func compositionOnALineThatAlreadySharedIsLeftAlone() {
         let (coordinator, textView, store) = composingHarness("\(p0) old", photos: 1, language: "ja-JP")
