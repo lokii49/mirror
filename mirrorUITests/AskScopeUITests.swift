@@ -35,6 +35,20 @@ final class AskScopeUITests: XCTestCase {
         let field = app.textFields.firstMatch.exists ? app.textFields.firstMatch : app.textViews.firstMatch
         XCTAssertEqual(field.placeholderValue, "Ask about Synthetic trips…")
         shot(app, "3 scoped to trips \(appearance)")
+        // A collection with entries is searched (not answered as if it were empty).
+        let question = "What did I drink before the meeting? (\(appearance))"
+        field.tap()
+        field.typeText(question)
+        app.buttons["Ask"].firstMatch.tap()
+        let questionBubble = app.staticTexts.matching(NSPredicate(format: "label == %@", question)).firstMatch
+        XCTAssertTrue(questionBubble.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["Ask"].firstMatch.waitForExistence(timeout: 5))
+        let done = NSPredicate { _, _ in field.isEnabled && (field.value as? String ?? "") != question
+            && !app.staticTexts["Looking in Synthetic trips…"].exists }
+        wait(for: [XCTNSPredicateExpectation(predicate: done, object: nil)], timeout: 90)
+        XCTAssertFalse(app.staticTexts["You haven't written about this in Synthetic trips yet."].exists)
+        XCTAssertFalse(app.buttons["ask.allEntries"].exists)
+        shot(app, "3b answered in trips \(appearance)")
 
         // The empty collection: the app's own line names it, and one tap asks the whole journal.
         scope.tap()
