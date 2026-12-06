@@ -959,11 +959,13 @@ enum MacEditorSelfTest {
         var full: String?
         var lastSet: (text: String, body: String)?
         var photoCount = 0
+        /// Pictures the editor handed to Write (drop, paste), one array per hand-off.
+        var attached: [[Data]] = []
         init(text: String, style: Data? = nil, inline: Data? = nil) { self.text = text; self.style = style; self.inline = inline }
     }
 
     @MainActor
-    private static func makeEditor(_ box: Box) -> (MirrorNSTextView, NoteEditorTextView.Coordinator) {
+    private static func makeEditor(_ box: Box, takesPhotos: Bool = false) -> (MirrorNSTextView, NoteEditorTextView.Coordinator) {
         let view = NoteEditorTextView(
             text: Binding(
                 get: { box.full.map { NoteEditorCodec.editorBody(of: $0, lastSet: box.lastSet) } ?? box.text },
@@ -986,7 +988,8 @@ enum MacEditorSelfTest {
             canRedo: Binding(get: { box.canRedo }, set: { box.canRedo = $0 }),
             fontChoiceRaw: .constant(WritingFontChoice.system.rawValue),
             panelState: FormattingPanelState(),
-            onPhotoTapped: nil
+            onPhotoTapped: nil,
+            onDropPhotos: takesPhotos ? { photos, _ in box.attached.append(photos) } : nil
         )
         let coordinator = NoteEditorTextView.Coordinator(parent: view)
         let textView = NoteEditorTextView.makeConfiguredTextView(coordinator: coordinator)
@@ -1397,6 +1400,56 @@ enum MacEditorSelfTest {
             tv.insertText("new", replacementRange: tv.selectedRange()); update()
             check("bound: typing goes under the photo", box.full == "words\n[[mirror-photo-0]]\nnew", (box.full ?? "nil").debugDescription)
             check("bound: no second token", allPhotoTokens(in: box.full ?? "").count == 1, (box.full ?? "nil").debugDescription)
+        }
+
+        // 10. Pasting a picture (3.1.10). AppKit greyed Paste out for an image-only clipboard, so
+        // ⌘V did nothing. A private pasteboard stands in for the clipboard. The Paste-is-on check
+        // proves the override only when it fails: without it, AppKit answers from the real
+        // clipboard, which may hold text.
+        do {
+            let image = NSImage(size: NSSize(width: 4, height: 4), flipped: false) { rect in
+                NSColor.systemTeal.setFill(); rect.fill(); return true
+            }
+            let png = image.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) } ?? Data()
+            let board = NSPasteboard(name: NSPasteboard.Name("org.mirrornotes.selftest.paste"))
+            defer { board.releaseGlobally() }
+            let pasteItem = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mirror-paste-selftest-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let pngFile = folder.appendingPathComponent("lake.png"), textFile = folder.appendingPathComponent("notes.txt")
+            try? png.write(to: pngFile)
+            try? Data("words".utf8).write(to: textFile)
+
+            func paste(_ fill: (NSPasteboard) -> Void, takesPhotos: Bool = true) -> (enabled: Bool, box: Box) {
+                let box = Box(text: "Lake")
+                let (tv, _) = makeEditor(box, takesPhotos: takesPhotos)
+                tv.pastePasteboard = board
+                board.clearContents()
+                fill(board)
+                let enabled = tv.validateUserInterfaceItem(pasteItem)
+                tv.setSelectedRange(NSRange(location: 4, length: 0))
+                tv.paste(nil)
+                return (enabled, box)
+            }
+
+            let picture = paste { $0.setData(png, forType: .png) }
+            check("paste: Paste is on for a copied picture", picture.enabled)
+            check("paste: a copied picture is attached", picture.box.attached.map(\.count) == [1] && picture.box.attached.first?.first.flatMap(NSImage.init(data:)) != nil, "\(picture.box.attached.map(\.count))")
+            check("paste: a copied picture leaves the text alone", picture.box.text == "Lake", picture.box.text.debugDescription)
+
+            let withText = paste { $0.setString("caption", forType: .string); $0.setData(png, forType: .png) }
+            check("paste: words with a picture paste as words, nothing attached", withText.box.attached.isEmpty, "\(withText.box.attached.map(\.count))")
+
+            let finderImage = paste { $0.writeObjects([pngFile as NSURL]); $0.setString("lake.png", forType: .string) }
+            check("paste: an image file copied in Finder is attached", finderImage.enabled && finderImage.box.attached.map(\.count) == [1], "enabled \(finderImage.enabled) \(finderImage.box.attached.map(\.count))")
+
+            let finderText = paste { $0.writeObjects([textFile as NSURL]); $0.setString("notes.txt", forType: .string) }
+            check("paste: a file that isn't a picture attaches nothing", finderText.box.attached.isEmpty, "\(finderText.box.attached.map(\.count))")
+
+            // Whether Paste is on here is AppKit's call, made against the real clipboard.
+            let scratch = paste({ $0.setData(png, forType: .png) }, takesPhotos: false)
+            check("paste: an editor without photos attaches nothing", scratch.box.attached.isEmpty, "\(scratch.box.attached.map(\.count))")
         }
 
         return out

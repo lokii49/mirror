@@ -290,17 +290,26 @@ final class MirrorNSTextView: NSTextView {
         }
     }
 
+    private static let imageFileOptions: [NSPasteboard.ReadingOptionKey: Any] = [
+        .urlReadingFileURLsOnly: true, .urlReadingContentsConformToTypes: [UTType.image.identifier],
+    ]
+    private static let imageDataTypes: [NSPasteboard.PasteboardType] = [
+        .tiff, .png, NSPasteboard.PasteboardType(UTType.jpeg.identifier), NSPasteboard.PasteboardType(UTType.heic.identifier),
+    ]
+
+    private func imageFiles(from pasteboard: NSPasteboard) -> [Data] {
+        guard let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: Self.imageFileOptions) as? [URL] else { return [] }
+        return urls.compactMap { url in (try? Data(contentsOf: url)).flatMap { NSImage(data: $0) != nil ? $0 : nil } }
+    }
+
+    private func imageData(from pasteboard: NSPasteboard) -> [Data] {
+        (pasteboard.readObjects(forClasses: [NSImage.self]) as? [NSImage])?.compactMap(\.tiffRepresentation) ?? []
+    }
+
     private func droppedImages(from pasteboard: NSPasteboard) -> [Data] {
         guard onDropImages != nil else { return [] }
-        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true,
-                                                                                 .urlReadingContentsConformToTypes: [UTType.image.identifier]]) as? [URL],
-           !urls.isEmpty {
-            return urls.compactMap { url in (try? Data(contentsOf: url)).flatMap { NSImage(data: $0) != nil ? $0 : nil } }
-        }
-        if let images = pasteboard.readObjects(forClasses: [NSImage.self]) as? [NSImage] {
-            return images.compactMap(\.tiffRepresentation)
-        }
-        return []
+        let files = imageFiles(from: pasteboard)
+        return files.isEmpty ? imageData(from: pasteboard) : files
     }
 
     /// Image files (Finder), or image data (Photos, Safari). Finder and Safari also put a string
@@ -308,12 +317,8 @@ final class MirrorNSTextView: NSTextView {
     /// carries no image data.
     private func hasDroppableImages(_ pasteboard: NSPasteboard) -> Bool {
         guard onDropImages != nil else { return false }
-        if pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true,
-                                                                        .urlReadingContentsConformToTypes: [UTType.image.identifier]]) {
-            return true
-        }
-        return pasteboard.availableType(from: [.tiff, .png, NSPasteboard.PasteboardType(UTType.jpeg.identifier),
-                                               NSPasteboard.PasteboardType(UTType.heic.identifier)]) != nil
+        if pasteboard.canReadObject(forClasses: [NSURL.self], options: Self.imageFileOptions) { return true }
+        return pasteboard.availableType(from: Self.imageDataTypes) != nil
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -332,16 +337,44 @@ final class MirrorNSTextView: NSTextView {
         return true
     }
 
-    /// Anything pasted is plain text: rich pasteboard content would bring fonts, colors and
-    /// attachments that bypass the model attributes and would never survive a save.
+    /// Where Paste reads from; the editor self-test sets a private pasteboard.
+    var pastePasteboard: NSPasteboard = .general
+
+    /// Pictures on the clipboard, in an editor that takes them (Write): image files (Finder's
+    /// Copy, which also carries the file name as text), or image data with no text beside it (a
+    /// copied picture), as on iPhone. Anything else pastes as text.
+    private func hasPastableImages(_ pasteboard: NSPasteboard) -> Bool {
+        guard onDropImages != nil else { return false }
+        if pasteboard.canReadObject(forClasses: [NSURL.self], options: Self.imageFileOptions) { return true }
+        return pasteboard.string(forType: .string) == nil && pasteboard.availableType(from: Self.imageDataTypes) != nil
+    }
+
+    private func pastedImages(from pasteboard: NSPasteboard) -> [Data] {
+        guard hasPastableImages(pasteboard) else { return [] }
+        let files = imageFiles(from: pasteboard)
+        if !files.isEmpty { return files }
+        return pasteboard.string(forType: .string) == nil ? imageData(from: pasteboard) : []
+    }
+
+    /// Paste stays on for a picture (3.1.10): the editor is rich text with `importsGraphics`
+    /// off, so AppKit found no type it reads in an image-only clipboard and greyed Paste out,
+    /// and ⌘V never reached `paste(_:)`.
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(paste(_:)), hasPastableImages(pastePasteboard) { return true }
+        return super.validateUserInterfaceItem(item)
+    }
+
+    /// Pictures attach to this editor's entry (`onDropImages`, as a drop does). Anything else
+    /// pasted is plain text: rich pasteboard content would bring fonts, colors and attachments
+    /// that bypass the model attributes and would never survive a save.
     override func paste(_ sender: Any?) {
-        let pasteboard = NSPasteboard.general
-        if pasteboard.string(forType: .string) == nil,
-           let image = NSImage(pasteboard: pasteboard), let data = image.tiffRepresentation {
-            NotificationCenter.default.post(name: .mirrorMacPasteImage, object: nil, userInfo: ["data": data])
+        let images = pastedImages(from: pastePasteboard)
+        if !images.isEmpty {
+            onDropImages?(images)
             return
         }
-        pasteAsPlainText(sender)
+        // The system's paste reads the clipboard; the self-test's private board never reaches it.
+        if pastePasteboard == .general { pasteAsPlainText(sender) }
     }
 
     override func mouseDown(with event: NSEvent) {

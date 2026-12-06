@@ -592,9 +592,6 @@ struct WriteView: View {
             }
         }
         #endif
-        .onReceive(NotificationCenter.default.publisher(for: .mirrorMacPasteImage)) { note in
-            if let data = note.userInfo?["data"] as? Data { macAttachPhoto(data: data) }
-        }
         .focusedSceneValue(\.macEditorActions, MacEditorActions(
             canSave: hasDraftContent,
             save: { if entry == nil { saveDraft() } else { saveAndDismiss() } },
