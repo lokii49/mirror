@@ -6,14 +6,13 @@ import SwiftUI
 @MainActor @Observable
 final class ReaderSearchHighlight {
     static let shared = ReaderSearchHighlight()
-    /// Folded search values (see `EntrySearch.fold`), excluded words left out.
-    var terms: [String] = []
+    /// Folded search words (see `EntrySearch.fold`), excluded words left out. A Japanese or
+    /// Chinese word carries its parts; the reader picks phrase or parts per entry
+    /// (`EntrySearch.values(of:in:)`).
+    var terms: [EntrySearch.Word] = []
 
-    static func terms(for query: EntrySearchQuery) -> [String] {
-        query.terms.compactMap { term in
-            guard !term.excluded, case .text(let value) = term.condition else { return nil }
-            return value
-        }
+    static func terms(for query: EntrySearchQuery) -> [EntrySearch.Word] {
+        query.textWords
     }
 }
 
@@ -63,7 +62,8 @@ nonisolated enum ReaderMatches {
     }
 
     /// Non-overlapping occurrences of any term, in order, in the original text's
-    /// UTF-16 coordinates (whole composed characters, so accents stay intact).
+    /// UTF-16 coordinates (whole composed characters, so accents stay intact). Terms that
+    /// touch are one match: a Japanese search's words can sit side by side (川|沿い).
     static func ranges(of terms: [String], in text: String) -> [NSRange] {
         guard !text.isEmpty else { return [] }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
@@ -81,7 +81,10 @@ nonisolated enum ReaderMatches {
         found.sort { $0.location != $1.location ? $0.location < $1.location : $0.length > $1.length }
         var merged: [NSRange] = []
         for range in found {
-            if let last = merged.last, range.location < NSMaxRange(last) { continue }
+            if let last = merged.last, range.location <= NSMaxRange(last) {
+                merged[merged.count - 1] = NSUnionRange(last, range)
+                continue
+            }
             merged.append(range)
         }
         return merged

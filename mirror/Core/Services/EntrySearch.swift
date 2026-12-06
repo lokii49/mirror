@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 
 /// Archive-only search. Immutable values can be searched off the model context's actor.
 /// Decrypted documents remain in memory; they must never be persisted or logged.
@@ -42,6 +43,10 @@ nonisolated struct EntrySearchQuery: Sendable {
     struct Term: Sendable {
         let condition: Condition
         let excluded: Bool
+        /// A word typed with no spaces in Japanese or Chinese, split into its words (folded):
+        /// the entry matches the whole string, or every one of these anywhere in it
+        /// (`EntrySearch.words(in:)`). Empty for every other term.
+        var parts: [String] = []
     }
     enum Problem: Error, Sendable {
         case unfinishedQuote, missingValue, unknownFilter, invalidDate, invalidValue
@@ -50,6 +55,13 @@ nonisolated struct EntrySearchQuery: Sendable {
     let problem: Problem?
     var isEmpty: Bool { terms.isEmpty && problem == nil }
     /// True when the query searches for words (not only tag/mood/date/media filters).
+    /// The words a reader or excerpt highlights: each text term, excluded ones left out.
+    var textWords: [EntrySearch.Word] {
+        terms.compactMap { term in
+            guard !term.excluded, case .text(let value) = term.condition else { return nil }
+            return EntrySearch.Word(phrase: value, parts: term.parts)
+        }
+    }
     var hasTextTerms: Bool {
         terms.contains { term in
             if !term.excluded, case .text = term.condition { return true }
@@ -123,6 +135,12 @@ nonisolated struct EntrySearchQuery: Sendable {
                 } else {
                     guard !value.isEmpty else { throw Problem.missingValue }
                     condition = .text(EntrySearch.fold(value))
+                    // Quoted words stay exact; an excluded word leaves out the whole string only.
+                    if !token.literal, !excluded {
+                        terms.append(Term(condition: condition, excluded: excluded,
+                                          parts: EntrySearch.words(in: value).map(EntrySearch.fold)))
+                        continue
+                    }
                 }
                 terms.append(Term(condition: condition, excluded: excluded))
             }
@@ -148,6 +166,49 @@ nonisolated struct EntrySearchQuery: Sendable {
 }
 
 nonisolated enum EntrySearch {
+    /// A search word and, for Japanese or Chinese typed without spaces, its words.
+    struct Word: Hashable, Sendable {
+        let phrase: String
+        var parts: [String] = []
+    }
+
+    /// Japanese and Chinese are written without spaces, so 東京旅行 typed in one go used to
+    /// find only those four characters together, never 東京への旅行. Such a word is split with
+    /// NLTokenizer (東京|旅行). Single hiragana (の, を, た) and Chinese function characters
+    /// (很, 的, 了 …) are left out: they are in almost every entry and would only highlight
+    /// noise. Fewer than two words left means no split. Only text with kanji, kana or hanzi
+    /// reaches the tokenizer; other languages keep spaces between words.
+    static func words(in text: String) -> [String] {
+        guard text.unicodeScalars.contains(where: isSpacelessScript) else { return [] }
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = text
+        var seen = Set<String>()
+        let words = tokenizer.tokens(for: text.startIndex..<text.endIndex).map { String(text[$0]) }.filter { word in
+            if word.count == 1, word.unicodeScalars.allSatisfy({ (0x3040...0x309F).contains($0.value) }) || functionCharacters.contains(word) {
+                return false
+            }
+            return seen.insert(word).inserted
+        }
+        return words.count > 1 ? words : []
+    }
+
+    private static let functionCharacters: Set<String> = ["很", "的", "了", "是", "在", "和", "也", "都", "就", "又", "还", "吗", "呢", "吧", "啊", "与", "及"]
+
+    private static func isSpacelessScript(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x3040...0x30FF, 0x31F0...0x31FF, 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0xFF66...0xFF9F: return true
+        default: return false
+        }
+    }
+
+    /// What to highlight for each word in these texts: the whole phrase where it appears,
+    /// otherwise its parts.
+    static func values(of words: [Word], in texts: [String]) -> [String] {
+        let folded = texts.map(fold)
+        return words.flatMap { word -> [String] in
+            word.parts.isEmpty || folded.contains(where: { $0.contains(word.phrase) }) ? [word.phrase] : word.parts
+        }
+    }
     struct Results: Sendable {
         var ids: Set<UUID> = []
         var excerpts: [UUID: Excerpt] = [:]
@@ -193,27 +254,37 @@ nonisolated enum EntrySearch {
         var score = 0
         for term in query.terms where !term.excluded {
             guard case .text(let value) = term.condition else { continue }
-            var best = 0
-            for passage in document.passages {
-                guard let range = passage.folded.range(of: value) else { continue }
-                var weight: Int
-                switch passage.source {
-                case .body: weight = 6
-                case .transcript: weight = 4
-                case .translation: weight = 2
-                }
-                if range.lowerBound == passage.folded.startIndex
-                    || !passage.folded[passage.folded.index(before: range.lowerBound)].isLetter {
-                    weight += 1
-                }
-                best = max(best, weight)
-            }
-            if best == 0, document.tags.contains(where: { $0.contains(value) }) || document.moods.contains(where: { $0.contains(value) }) {
-                best = 1
+            var best = weight(of: value, in: document)
+            // Found only as separate words: below the same place's whole-phrase match.
+            if best == 0, !term.parts.isEmpty {
+                let weights = term.parts.map { weight(of: $0, in: document, wordStart: false) }
+                if let lowest = weights.min(), lowest > 0 { best = max(1, lowest - 2) }
             }
             score += best
         }
         return score
+    }
+
+    private static func weight(of value: String, in document: EntrySearchDocument, wordStart: Bool = true) -> Int {
+        var best = 0
+        for passage in document.passages {
+            guard let range = passage.folded.range(of: value) else { continue }
+            var weight: Int
+            switch passage.source {
+            case .body: weight = 6
+            case .transcript: weight = 4
+            case .translation: weight = 2
+            }
+            if wordStart, range.lowerBound == passage.folded.startIndex
+                || !passage.folded[passage.folded.index(before: range.lowerBound)].isLetter {
+                weight += 1
+            }
+            best = max(best, weight)
+        }
+        if best == 0, document.tags.contains(where: { $0.contains(value) }) || document.moods.contains(where: { $0.contains(value) }) {
+            best = 1
+        }
+        return best
     }
 
     struct Excerpt: Sendable {
@@ -235,9 +306,12 @@ nonisolated enum EntrySearch {
             let found: Bool
             switch term.condition {
             case .text(let value):
-                found = document.passages.contains { $0.folded.contains(value) }
-                    || document.tags.contains { $0.contains(value) }
-                    || document.moods.contains { $0.contains(value) }
+                func has(_ value: String) -> Bool {
+                    document.passages.contains { $0.folded.contains(value) }
+                        || document.tags.contains { $0.contains(value) }
+                        || document.moods.contains { $0.contains(value) }
+                }
+                found = has(value) || (!term.parts.isEmpty && term.parts.allSatisfy(has))
             case .tag(let value): found = document.tags.contains(value)
             case .mood(let value): found = document.moods.contains(value)
             case .after(let date): found = document.createdAt >= date
@@ -253,10 +327,7 @@ nonisolated enum EntrySearch {
     /// Ranges are calculated in the original text, so accents and surrogate pairs
     /// retain their original coordinates. Excerpts never show AI context labels.
     static func excerpt(_ document: EntrySearchDocument, query: EntrySearchQuery, radius: Int = 70) -> Excerpt? {
-        let values = query.terms.compactMap { term -> String? in
-            guard !term.excluded, case .text(let value) = term.condition else { return nil }
-            return value
-        }
+        let values = EntrySearch.values(of: query.textWords, in: document.passages.map(\.text))
         guard !values.isEmpty else { return nil }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         let locale = Locale(identifier: "en_US_POSIX")

@@ -8,6 +8,34 @@ final class EntrySearchUITests: XCTestCase {
 
     @MainActor func testClassicArchiveSearch() throws { try checkSearch(mode: "classic", tab: "Entries") }
 
+    /// Japanese typed without spaces finds its words apart (3.1.10), and the reader highlights
+    /// those words. The synthetic Japanese App Store journal on the scratch store; the search
+    /// comes in by launch argument, so no Japanese keyboard is needed.
+    @MainActor func testJapaneseSearchFindsWordsApart() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--perfSeed=0", "--seedStoreDemo=ja", "--initialTab=entries",
+                               "--forceDisplayMode=classic", "--entriesSearch=川沿いランニング", "-AppleLanguages", "(en)"]
+        app.launch()
+        let dismissCheckIn = app.buttons["Not now"]
+        if dismissCheckIn.waitForExistence(timeout: 3) { dismissCheckIn.tap() }
+        // No entry has 川沿いランニング together; one has 川沿い and ランニング apart.
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "川沿いの道")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 15))
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = "Japanese search"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+        row.tap()
+        let position = app.descendants(matching: .any)["reader.matchPosition"]
+        XCTAssertTrue(position.waitForExistence(timeout: 10))
+        let reader = XCTAttachment(screenshot: app.screenshot())
+        reader.name = "Japanese search reader"
+        reader.lifetime = .keepAlways
+        add(reader)
+        XCTAssertTrue(position.label.contains("of 2"), position.label)
+        app.terminate()
+    }
+
     @MainActor private func checkSearch(mode: String, tab: String) throws {
         let app = XCUIApplication()
         // Separate synthetic store and fixed key; no deletion or real journal access.

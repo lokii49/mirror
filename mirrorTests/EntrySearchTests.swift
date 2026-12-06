@@ -151,4 +151,58 @@ struct EntrySearchTests {
         #expect(!EntrySearch.matches(document("", readable: false), query: .parse("-coffee")))
         #expect(EntrySearch.matches(document("", readable: false), query: .parse("  ")))
     }
+
+    // MARK: Japanese and Chinese typed without spaces (3.1.10). Synthetic text only.
+
+    @Test func spacelessWordsSplitIntoTheirWords() {
+        #expect(EntrySearch.words(in: "東京旅行") == ["東京", "旅行"])
+        #expect(EntrySearch.words(in: "朋友聚会") == ["朋友", "聚会"])
+        // Particles and function characters are left out.
+        #expect(EntrySearch.words(in: "雨の日") == ["雨", "日"])
+        #expect(EntrySearch.words(in: "今天很累") == ["今天", "累"])
+        // One word, or a language with spaces: no split.
+        #expect(EntrySearch.words(in: "東京").isEmpty)
+        #expect(EntrySearch.words(in: "river").isEmpty)
+        #expect(EntrySearch.words(in: "학교에서").isEmpty)
+    }
+
+    @Test func spacelessQueryFindsItsWordsApart() {
+        let apart = document("週末に東京へ旅行に行った。", tags: [], moods: [])
+        let together = document("東京旅行の写真を整理した。", tags: [], moods: [])
+        let oneWord = document("東京の友達から手紙が来た。", tags: [], moods: [])
+        let query = EntrySearchQuery.parse("東京旅行")
+        #expect(EntrySearch.matches(apart, query: query))
+        #expect(EntrySearch.matches(together, query: query))
+        #expect(!EntrySearch.matches(oneWord, query: query))
+        // The whole phrase ranks above its words found apart.
+        #expect(EntrySearch.relevance(together, query: query) > EntrySearch.relevance(apart, query: query))
+        #expect(EntrySearch.relevance(apart, query: query) > 0)
+        // Chinese too.
+        #expect(EntrySearch.matches(document("朋友们周末一起聚会了。", tags: [], moods: []), query: .parse("朋友聚会")))
+    }
+
+    @Test func quotedAndExcludedSpacelessWordsStayWhole() {
+        let apart = document("週末に東京へ旅行に行った。", tags: [], moods: [])
+        let together = document("東京旅行の写真を整理した。", tags: [], moods: [])
+        #expect(!EntrySearch.matches(apart, query: .parse("\"東京旅行\"")))
+        #expect(EntrySearch.matches(together, query: .parse("\"東京旅行\"")))
+        #expect(EntrySearch.matches(apart, query: .parse("-東京旅行")))
+        #expect(!EntrySearch.matches(together, query: .parse("-東京旅行")))
+    }
+
+    @Test func spacelessExcerptHighlightsWhatTheEntryHas() throws {
+        let query = EntrySearchQuery.parse("東京旅行")
+        let apart = try #require(EntrySearch.excerpt(document("週末に東京へ旅行に行った。", tags: [], moods: []), query: query))
+        let ns = apart.text as NSString
+        #expect(apart.highlights.map { ns.substring(with: $0) } == ["東京", "旅行"])
+        let together = try #require(EntrySearch.excerpt(document("東京旅行の写真。東京は暑い。", tags: [], moods: []), query: query))
+        let ns2 = together.text as NSString
+        #expect(together.highlights.map { ns2.substring(with: $0) } == ["東京旅行"])
+    }
+
+    @Test func readerUsesThePhraseWhereTheEntryHasIt() {
+        let words = EntrySearchQuery.parse("東京旅行 river").textWords
+        #expect(EntrySearch.values(of: words, in: ["東京へ旅行。", "river"]) == ["東京", "旅行", "river"])
+        #expect(EntrySearch.values(of: words, in: ["東京旅行と東京。"]) == ["東京旅行", "river"])
+    }
 }
