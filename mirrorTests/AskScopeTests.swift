@@ -45,6 +45,11 @@ extension SharedLLMState {
         @Test func noScopeIsUnchanged() async {
             let (all, _, _) = journal()
             let newestFirst = all.sorted { $0.createdAt > $1.createdAt }
+            // With Smart Search's model on disk, the first search starts indexing in the background
+            // and the second one would rank by meaning: index first so both take the same path.
+            if SemanticSearchService.isModelOnDisk {
+                await SemanticSearchService.shared.refresh(newestFirst.map { SemanticSearchService.Document(id: $0.id, text: $0.insightContext) })
+            }
             let plain = await InsightService.askRelevantEntries(question: "When did I go to the gym?", newestFirst: newestFirst)
             let nilScope = await InsightService.askRelevantEntries(question: "When did I go to the gym?", newestFirst: newestFirst, within: nil)
             #expect(plain.map(\.id) == nilScope.map(\.id))
