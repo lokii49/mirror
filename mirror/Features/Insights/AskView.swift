@@ -49,8 +49,10 @@ struct AskView: View {
     /// on every visit; a collection that's deleted or kept out since counts as All.
     @State private var scopeID: UUID?
     @State private var scopeItems: [CollectionLookup.Item] = []
-    /// The collection-scoped no-answer just shown, so its "Ask all entries instead" can re-ask.
-    @State private var scopedMiss: (insightID: UUID, question: String)?
+    /// A no-answer from inside a collection. Not saved, so it costs none of the month's questions
+    /// (owner, 2026-12-06): shown until the next question or a change of collection, with
+    /// "Ask all entries instead" under it.
+    @State private var scopedMiss: (question: String, answer: String, date: Date)?
 
     private var monthLimit: Int {
         SubscriptionService.askMonthlyLimit(for: subscriptionService.tier)
@@ -389,7 +391,7 @@ struct AskView: View {
 
     @ViewBuilder
     private var content: some View {
-        if askHistory.isEmpty && !isLoading {
+        if askHistory.isEmpty && !isLoading && scopedMiss == nil {
             askEmptyState
         } else {
             ScrollViewReader { proxy in
@@ -402,9 +404,11 @@ struct AskView: View {
 
                         ForEach(chatHistory) { insight in
                             AskBubblePair(insight: insight)
-                            if let scopedMiss, scopedMiss.insightID == insight.id, !isLoading {
-                                askAllEntriesButton(question: scopedMiss.question)
-                            }
+                        }
+
+                        if let scopedMiss, !isLoading {
+                            AskBubblePair(question: scopedMiss.question, content: scopedMiss.answer, date: scopedMiss.date)
+                            askAllEntriesButton(question: scopedMiss.question)
                         }
 
                         if isLoading {
@@ -440,8 +444,8 @@ struct AskView: View {
         }
     }
 
-    /// Under a "You haven't written about this in <collection> yet." just given: the same question
-    /// of the whole journal (one more question from the month's count).
+    /// Under a "You haven't written about this in <collection> yet.": the same question of the
+    /// whole journal (this one counts toward the month's questions; the no-answer didn't).
     private func askAllEntriesButton(question: String) -> some View {
         Button {
             scopeID = nil
@@ -722,6 +726,12 @@ struct AskView: View {
                 pendingQuestion = ""
                 return
             }
+            if let askScope, InsightService.isScopedAskNoAnswer(answer, name: askScope.name) {
+                scopedMiss = (submitted, answer, Date())
+                isLoading = false
+                pendingQuestion = ""
+                return
+            }
             let insight = Insight(
                 type: .askResponse,
                 content: answer,
@@ -731,9 +741,6 @@ struct AskView: View {
             )
             modelContext.insert(insight)
             try modelContext.save()
-            if let askScope, InsightService.isScopedAskNoAnswer(answer, name: askScope.name) {
-                scopedMiss = (insight.id, submitted)
-            }
         } catch {
             self.error = friendlyLLMError(error)
         }
@@ -785,13 +792,25 @@ struct AskView: View {
 
 
 private struct AskBubblePair: View {
-    let insight: Insight
+    let question: String?
+    let content: String
+    let date: Date
+
+    init(insight: Insight) {
+        self.init(question: insight.question, content: insight.content, date: insight.generatedAt)
+    }
+
+    init(question: String?, content: String, date: Date) {
+        self.question = question
+        self.content = content
+        self.date = date
+    }
 
     private var accent: Color { MirrorTheme.violetLight }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let question = insight.question {
+            if let question {
                 HStack {
                     Spacer(minLength: 48)
                     Text(question)
@@ -825,13 +844,13 @@ private struct AskBubblePair: View {
                 .padding(.vertical, 3)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(insight.content)
+                Text(content)
                     .readingFont(size: 15)
                     .lineSpacing(6)
                     .foregroundStyle(MirrorTheme.textPrimary)
                     .textSelection(.enabled)
 
-                Text(insight.generatedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
+                Text(date, format: .dateTime.month(.abbreviated).day().hour().minute())
                     .scaledFont(11, weight: .medium, design: .monospaced)
                     .foregroundStyle(MirrorTheme.textTertiary)
             }
