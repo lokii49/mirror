@@ -21,6 +21,9 @@ final class PhotoLineInputMethodUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--uitesting", "--clearWriteTestState", "--forceDisplayMode=classic", "--scratchDraftStorage"]
         app.launch()
+        // The simulator keeps the last keyboard used: leave it on English for the tests after
+        // this one (their typed text would otherwise go through Pinyin or Kana).
+        addTeardownBlock { @MainActor [weak self] in self?.switchToEnglishKeyboard(in: app) }
         app.tabBars.buttons["Write"].tap()
         let tv = app.textViews.firstMatch
         XCTAssertTrue(tv.waitForExistence(timeout: 5))
@@ -67,6 +70,20 @@ final class PhotoLineInputMethodUITests: XCTestCase {
             tree.lifetime = .keepAlways
             add(tree)
             throw XCTSkip("No keyboard with the \(key) key on this simulator")
+        }
+    }
+
+    /// Taps Next Keyboard until the English keyboard is up: its space bar says "space" and it
+    /// has no ㅎ key (Korean's space bar says "space" too; Pinyin's 空格, Japanese 空白).
+    private func switchToEnglishKeyboard(in app: XCUIApplication) {
+        let space = app.keyboards.keys["space"].firstMatch
+        let isEnglish = { space.exists && space.label == "space" && !app.keyboards.keys["ㅎ"].exists }
+        let globe = NSPredicate(format: "label IN %@ OR identifier IN %@", ["Next keyboard", "Next Keyboard"], ["Next keyboard", "Next Keyboard"])
+        for _ in 0..<8 where app.keyboards.firstMatch.exists && !isEnglish() {
+            let next = app.descendants(matching: .any).matching(globe).firstMatch
+            guard next.exists else { return }
+            next.tap()
+            Thread.sleep(forTimeInterval: 0.6)
         }
     }
 
