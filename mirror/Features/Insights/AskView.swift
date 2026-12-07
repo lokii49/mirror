@@ -141,6 +141,19 @@ struct AskView: View {
             #endif
         }
     }
+    #if os(macOS)
+    private func macEscape() -> KeyPress.Result {
+        guard onClose == nil else { return .ignored }
+        if showSuggestions {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showSuggestions = false }
+            return .handled
+        }
+        guard !question.isEmpty else { return .ignored }
+        question = ""
+        return .handled
+    }
+    #endif
+
     private var canAsk: Bool {
         remaining > 0 && !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading
     }
@@ -520,7 +533,7 @@ struct AskView: View {
                                 .stroke(MirrorTheme.inkBorder, lineWidth: 1)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .insightHoverButton(cornerRadius: 13, overLabel: true)
                 }
             }
             .padding(.horizontal, 4)
@@ -576,7 +589,7 @@ struct AskView: View {
                             .background(MirrorTheme.inkRaised, in: Capsule())
                             .overlay(Capsule().stroke(MirrorTheme.inkBorder, lineWidth: 1))
                     }
-                    .buttonStyle(.plain)
+                    .insightHoverButton(cornerRadius: 17, overLabel: true)
                 }
             }
             .padding(.horizontal, 16)
@@ -640,6 +653,9 @@ struct AskView: View {
                             #if os(macOS)
                             // Return sends, as in a chat; Shift-Return adds a line.
                             .onSubmit { if canAsk { Task { await submitQuestion() } } }
+                            // Esc closes the suggestions, else clears the question (backlog 20).
+                            // Opened from Brain View, Esc stays Done's (it closes Ask).
+                            .onKeyPress(.escape) { macEscape() }
                             #endif
                             .disabled(remaining == 0)
                             .scaledFont(15, weight: .regular, design: .default)
@@ -666,6 +682,7 @@ struct AskView: View {
                         }
                     }
                     .accessibilityLabel("Ask")
+                    .insightHoverButton(cornerRadius: 20, overLabel: true)
                     .disabled(!canAsk)
                     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: canAsk)
                 }

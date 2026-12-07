@@ -79,7 +79,7 @@ struct MonthlyReportView: View {
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .insightHoverButton(cornerRadius: 10)
                     .accessibilityIdentifier("report.monthInNumbers")
                 }
             }
@@ -133,7 +133,7 @@ struct MonthlyReportView: View {
                     .background(canGoBack ? MirrorTheme.violetDim : Color.clear, in: Circle())
             }
             .accessibilityLabel("Previous month")
-            .buttonStyle(.plain)
+            .insightHoverButton(cornerRadius: 16, overLabel: true)
             .disabled(!canGoBack)
             #if os(macOS)
             .keyboardShortcut(.leftArrow, modifiers: [])
@@ -163,7 +163,7 @@ struct MonthlyReportView: View {
                     .background(canGoForward ? MirrorTheme.violetDim : Color.clear, in: Circle())
             }
             .accessibilityLabel("Next month")
-            .buttonStyle(.plain)
+            .insightHoverButton(cornerRadius: 16, overLabel: true)
             .disabled(!canGoForward)
             #if os(macOS)
             .keyboardShortcut(.rightArrow, modifiers: [])

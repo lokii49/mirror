@@ -67,22 +67,38 @@ struct MacIcon: View {
 /// Pointer feedback without changing the size or selected state of a control.
 struct MacHoverButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    var cornerRadius: CGFloat = 7
+    /// Over the label instead of behind it, for buttons that draw their own fill (a card, a
+    /// capsule): behind it the tint wouldn't show.
+    var overLabel = false
 
     func makeBody(configuration: Configuration) -> some View {
-        HoverLabel(label: configuration.label, pressed: configuration.isPressed, enabled: isEnabled)
+        HoverLabel(label: configuration.label, pressed: configuration.isPressed, enabled: isEnabled,
+                   cornerRadius: cornerRadius, overLabel: overLabel)
     }
 
     private struct HoverLabel: View {
         let label: ButtonStyleConfiguration.Label
         let pressed: Bool
         let enabled: Bool
+        let cornerRadius: CGFloat
+        let overLabel: Bool
         @State private var hovered = false
 
+        private var tint: Color {
+            MacTokens.controlInk.opacity(enabled ? (pressed ? 0.16 : hovered ? 0.08 : 0) : 0)
+        }
+
         var body: some View {
-            label
-                .background(MacTokens.controlInk.opacity(enabled ? (pressed ? 0.16 : hovered ? 0.08 : 0) : 0),
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .onHover { hovered = $0 }
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            Group {
+                if overLabel {
+                    label.overlay { shape.fill(tint).allowsHitTesting(false) }
+                } else {
+                    label.background(tint, in: shape)
+                }
+            }
+            .onHover { hovered = $0 }
         }
     }
 }

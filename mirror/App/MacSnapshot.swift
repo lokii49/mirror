@@ -1010,6 +1010,15 @@ enum MacSnapshot {
             NSApp.terminate(nil)
             return
         }
+        // Mouse and keys on the Insights pages (backlog 20): the Mood timeline chart under a real
+        // pointer (moves the cursor: run only when the Mac is idle), its arrow keys, Esc and range
+        // keys, Ask's Esc, and the hover tint on a Digest button.
+        if CommandLine.arguments.contains("--macSnapshotInsightsInputOnly") {
+            await insightsInputPass(mainWindow: mainWindow, go: go)
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // One New Entry window (backlog 21): File > New Entry in New Window twice, then close and
         // once more. Logs how many New Entry windows are open after each step.
         if CommandLine.arguments.contains("--macSnapshotNewEntryOnly") {
@@ -1781,6 +1790,116 @@ enum MacEditorSelfTest {
         }
 
         return out
+    }
+}
+
+// MARK: - Insights pages: pointer and keys (DEBUG, backlog 20)
+
+extension MacSnapshot {
+    /// Every accessibility label and value under `root`, with its screen frame.
+    @MainActor
+    private static func axItems(in root: Any?, depth: Int = 0, into out: inout [(text: String, frame: NSRect)]) {
+        guard depth < 60, let element = root as? NSAccessibilityProtocol else { return }
+        let frame = element.accessibilityFrame()
+        if let label = element.accessibilityLabel(), !label.isEmpty { out.append((label, frame)) }
+        if let value = element.accessibilityValue() as? String, !value.isEmpty { out.append((value, frame)) }
+        var children = element.accessibilityChildren() ?? []
+        if children.isEmpty, let view = root as? NSView { children = view.subviews }
+        for child in children { axItems(in: child, depth: depth + 1, into: &out) }
+    }
+
+    @MainActor
+    private static func axTexts(_ window: NSWindow?) -> [(text: String, frame: NSRect)] {
+        var out: [(text: String, frame: NSRect)] = []
+        axItems(in: window?.contentView, into: &out)
+        return out
+    }
+
+    @MainActor
+    private static func key(_ code: UInt16, _ chars: String, to window: NSWindow) {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars,
+                                            isARepeat: false, keyCode: code) { window.sendEvent(event) }
+        }
+    }
+
+    @MainActor
+    static func insightsInputPass(mainWindow: () -> NSWindow?, go: (String) -> Void) async {
+        // Pointer moves and clicks come from outside (scratchpad mac20i.sh runs cliclick on each
+        // READY line, in top-left screen points): this unsigned copy can't post mouse events.
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        func topLeft(_ p: NSPoint) -> String { String(format: "%.0f %.0f", p.x, primaryHeight - p.y) }
+        mainWindow()?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        go("mood")
+        try? await Task.sleep(for: .seconds(3))
+        guard let window = mainWindow() else { NSLog("INPUT no window"); return }
+        let away = NSPoint(x: window.frame.minX + 110, y: window.frame.minY + 120)
+        func header() -> String {
+            let texts = axTexts(window).map(\.text)
+            if texts.contains(where: { $0.contains("Mood over time") }) { return "none" }
+            return texts.first(where: { $0.contains(" · ") && !$0.hasPrefix("1 ·") && !$0.hasPrefix("5 ·") }) ?? "?"
+        }
+        NSLog("INPUT mood start: header=%@ active=%@", header(), NSApp.isActive ? "yes" : "no")
+        if let title = axTexts(window).first(where: { $0.text.contains("Mood over time") })?.frame {
+            let y = title.minY - 90
+            NSLog("INPUT READY-HOVER %@ %@ %@", topLeft(NSPoint(x: title.minX + 40, y: y)), topLeft(NSPoint(x: title.minX + 560, y: y)), topLeft(away))
+            var hits = 0, seen: Set<String> = []
+            for i in 0..<24 {   // the runner moves across for ~5 s, then away
+                try? await Task.sleep(for: .milliseconds(250))
+                let h = header()
+                if h != "none" { hits += 1; seen.insert(h) }
+                if i == 9 { capture(window, name: "input-mood-hover") }
+            }
+            NSLog("INPUT mood hover: %d of 24 samples had a dot, %d different dots", hits, seen.count)
+            try? await Task.sleep(for: .seconds(2))
+            NSLog("INPUT mood pointer left: header=%@", header())
+        } else {
+            NSLog("INPUT mood: no chart on screen")
+        }
+        // The pointer on the 90D button: the Mac hover tint (capture).
+        if let range = axTexts(window).first(where: { $0.text == "90D" })?.frame {
+            NSLog("INPUT READY-MOVE %@", topLeft(NSPoint(x: range.midX, y: range.midY)))
+            try? await Task.sleep(for: .seconds(2))
+            capture(window, name: "input-range-hover")
+        }
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        let first = header()
+        NSLog("INPUT mood right: %@", first)
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        let second = header()
+        NSLog("INPUT mood right again: %@ moved=%@", second, second != first ? "yes" : "no")
+        capture(window, name: "input-mood-keys")
+        key(123, "\u{F702}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        NSLog("INPUT mood left: back=%@", header() == first ? "yes" : "no")
+        key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        NSLog("INPUT mood esc: %@", header())
+        key(20, "3", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT mood 3: calendar=%@", axTexts(window).contains { $0.text.contains("Mood calendar") } ? "yes" : "no")
+        key(18, "1", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT mood 1: chart=%@", axTexts(window).contains { $0.text.contains("Mood over time") } ? "yes" : "no")
+
+        // Ask: type; the runner clicks the lightbulb; Esc closes the suggestions first, then clears.
+        go("ask")
+        try? await Task.sleep(for: .seconds(2.5))
+        for ch in "abc" { key(0, String(ch), to: window) }
+        try? await Task.sleep(for: .milliseconds(600))
+        func fieldHas(_ text: String) -> Bool { axTexts(window).contains { $0.text == text } }
+        NSLog("INPUT ask typed: %@", fieldHas("abc") ? "yes" : "no")
+        let bulb = axTexts(window).first(where: { $0.text == "Suggested questions" })?.frame
+            ?? NSRect(x: window.frame.maxX - 40, y: window.frame.maxY - 40, width: 28, height: 28)
+        NSLog("INPUT READY-CLICK %@", topLeft(NSPoint(x: bulb.midX, y: bulb.midY)))
+        try? await Task.sleep(for: .seconds(3))
+        capture(window, name: "input-ask-suggestions")
+        let open = axTexts(window).count
+        key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        capture(window, name: "input-ask-esc1")
+        NSLog("INPUT ask esc 1: items %d -> %d, question kept=%@", open, axTexts(window).count, fieldHas("abc") ? "yes" : "no")
+        key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT ask esc 2: question cleared=%@", fieldHas("abc") ? "no" : "yes")
+
+        NSLog("INPUT DONE")
     }
 }
 

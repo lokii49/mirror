@@ -99,6 +99,19 @@ struct InsightCardStamp: View {
     }
 }
 
+extension View {
+    /// A plain button that on Mac gets the pointer's hover tint (`MacHoverButtonStyle`, backlog 20).
+    /// Use in place of `.buttonStyle(.plain)`.
+    @ViewBuilder
+    func insightHoverButton(cornerRadius: CGFloat, overLabel: Bool = false) -> some View {
+        #if os(macOS)
+        buttonStyle(MacHoverButtonStyle(cornerRadius: cornerRadius, overLabel: overLabel))
+        #else
+        buttonStyle(.plain)
+        #endif
+    }
+}
+
 /// The one capsule action a card offers ("Read Full Reflection", "Read Full Digest", "Show
 /// Less"). Tinted, full width, 40pt.
 struct InsightCardAction: View {
@@ -122,7 +135,7 @@ struct InsightCardAction: View {
             .frame(height: 40)
             .background(MirrorTheme.violetDim, in: Capsule())
         }
-        .buttonStyle(.plain)
+        .insightHoverButton(cornerRadius: 20, overLabel: true)
     }
 }
 

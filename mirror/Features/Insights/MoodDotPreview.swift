@@ -50,6 +50,9 @@ struct MoodDotScrubOverlay: View {
     /// The selected dot's text, set in the same action as `selected`, so the callout never
     /// draws empty or with the previous dot's text for a frame.
     @State private var calloutText = ""
+    /// The dot `calloutText` was made for. A dot picked from outside (Mood timeline's arrow
+    /// keys on Mac) gets its text on the change, and the callout waits for it.
+    @State private var calloutTextID: UUID?
 
     var body: some View {
         GeometryReader { geo in
@@ -61,8 +64,17 @@ struct MoodDotScrubOverlay: View {
                     .holdToScrub { location in
                         if let location { select(near: location, plot: plot) } else { selected = nil }
                     }
+                    #if os(macOS)
+                    // Mac: pointing is enough (backlog 20, owner picked A); leaving clears it.
+                    .onContinuousHover { phase in
+                        switch phase {
+                        case .active(let location): select(near: location, plot: plot)
+                        case .ended: selected = nil
+                        }
+                    }
+                    #endif
 
-                if let selected, let point = position(of: selected, plot: plot) {
+                if let selected, selected.id == calloutTextID, let point = position(of: selected, plot: plot) {
                     callout
                         .frame(width: plot.width - 8)
                         .frame(height: plot.height / 2 - 6, alignment: point.y < plot.midY ? .bottom : .top)
@@ -75,8 +87,15 @@ struct MoodDotScrubOverlay: View {
                 }
             }
         }
+        #if os(iOS)
         .sensoryFeedback(.selection, trigger: selected?.id)
+        #endif
         .animation(.easeOut(duration: 0.15), value: selected?.id)
+        .onChange(of: selected?.id) { _, id in
+            guard let selected, id != calloutTextID else { return }
+            calloutText = previewText(selected)
+            calloutTextID = id
+        }
     }
 
     private var callout: some View {
@@ -112,7 +131,10 @@ struct MoodDotScrubOverlay: View {
             distance(position(of: a, plot: plot), location) < distance(position(of: b, plot: plot), location)
         }
         guard nearest?.id != selected?.id else { return }
-        if let nearest { calloutText = previewText(nearest) }
+        if let nearest {
+            calloutText = previewText(nearest)
+            calloutTextID = nearest.id
+        }
         selected = nearest
     }
 

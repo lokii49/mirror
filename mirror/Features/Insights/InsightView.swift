@@ -469,7 +469,7 @@ struct InsightView: View {
                 .padding(.vertical, 12)
                 .themedCard(cornerRadius: 16)
             }
-            .buttonStyle(.plain)
+            .insightHoverButton(cornerRadius: 16, overLabel: true)
 
             if pastDigestsExpanded {
                 LazyVStack(spacing: 10) {
@@ -946,7 +946,7 @@ private struct ShowAllPastButton: View {
                 .padding(.vertical, 12)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .insightHoverButton(cornerRadius: 10)
     }
 }
 
