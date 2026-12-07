@@ -75,6 +75,15 @@ extension SharedLLMState {
             #expect(InsightService.isScopedAskNoAnswer(text, name: "Trips"))
         }
 
+        @Test func emptyCollectionInAnUnsupportedLanguageGetsTheLanguageNotice() async throws {
+            let (all, _, _) = journal()
+            let (text, _) = try await withGemma {
+                try await InsightService.ask(question: "Hoe ging het deze zomer met mijn moestuin en de tomaten in de achtertuin?",
+                                             entries: all, scope: .init(name: "Trips", entryIDs: []))
+            }
+            #expect(text == InsightService.dailyNudgeUnsupportedLanguageNotice)
+        }
+
         @Test func unscopedNoAnswerIsUnchanged() async throws {
             let (text, _) = try await withGemma {
                 try await InsightService.ask(question: "How is my guitar practice going?", entries: [Entry(text: "Tired.", mood: "Drained")])

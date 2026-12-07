@@ -1946,6 +1946,10 @@ enum InsightService {
         let sorted = within.map { ids in journal.filter { ids.contains($0.id) } } ?? journal
         if within != nil, sorted.isEmpty {
             let target = responseLanguageTarget(from: [], extraText: question) ?? responseLanguageTargetFromCurrentLocale()
+            // A language without a grounded answer gets the same notice as with entries.
+            if let code = target?.code, code != "en", groundedLocales[code] == nil {
+                return (dailyNudgeUnsupportedLanguageNotice, LocalLLMService.prefersFoundationModels ? .foundationModels : .gemma)
+            }
             return (askNoAnswerPhrase(for: target), LocalLLMService.prefersFoundationModels ? .foundationModels : .gemma)
         }
         let relevant = await askRelevantEntries(question: question, newestFirst: journal, within: within)
