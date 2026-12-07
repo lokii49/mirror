@@ -571,7 +571,7 @@ enum MacSnapshot {
                     capture(mainWindow(), name: "sidebar-view-to-reading")
                 }
             }
-            // A typed search, then a collection row: the search is cleared.
+            // A typed search, then a collection row, then Entries: the search stays.
             NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["search": "coffee"])
             try? await Task.sleep(for: .seconds(1.5))
             capture(mainWindow(), name: "sidebar-search")
@@ -579,6 +579,9 @@ enum MacSnapshot {
                 MacEntriesScope.shared.pending = .scope(.collection(trips.id))
                 try? await Task.sleep(for: .seconds(2))
                 capture(mainWindow(), name: "sidebar-search-to-trips")
+                MacEntriesScope.shared.pending = .scope(.all)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-search-to-entries")
             }
             // A search-only view opened from the sidebar.
             if let walks = ((try? context.fetch(FetchDescriptor<SavedEntryView>())) ?? []).first(where: { $0.payload?.name == "Tagged walks" }) {

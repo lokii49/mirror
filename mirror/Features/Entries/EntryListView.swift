@@ -2051,10 +2051,13 @@ extension EntriesTabView {
         MacEntriesScope.shared.pending = nil
         switch request {
         case .scope(let scope):
-            // A sidebar row shows exactly that row: a saved view's or typed filters and search
-            // don't ride along (and clicking Entries from a view must leave the view).
+            // Leaving a saved view drops its filters and search (clicking Entries from a view
+            // must leave it, and its moods and dates mustn't ride into a collection). Anything
+            // the user typed or picked stays: a search for "coffee" carries into the collection
+            // clicked next (owner, 2026-12-07).
+            let leavingView = MacEntriesScope.shared.activeViewID != nil
             withAnimation(.easeInOut(duration: 0.2)) {
-                clearFiltersAndSearch()
+                if leavingView { clearFiltersAndSearch() }
                 filters.collection = scope
             }
         case .view(let id):
