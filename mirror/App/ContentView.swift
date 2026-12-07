@@ -377,7 +377,7 @@ struct ContentView: View {
             guard canPresent, !showRatePrompt else { return }
             moodCheckInPresenter.pending = false
             // Here and, through iCloud key-value storage, on the person's other devices.
-            MoodCheckInShownDay.stamp(DateHelpers.dayIdentifier(for: Date()))
+            MoodCheckInShownDay.stamp(at: Date())
             showMoodCheckIn = true
         }
         .onChange(of: scenePhase) { _, phase in

@@ -546,7 +546,7 @@ enum MacSnapshot {
             }
             if scenario == "logged" { context.insert(MoodCheckIn(mood: "Content")) }
             try? context.save()
-            NSUbiquitousKeyValueStore.default.removeObject(forKey: MoodCheckInShownDay.key)
+            NSUbiquitousKeyValueStore.default.removeObject(forKey: MoodCheckInShownDay.cloudKey)
             let defaults = UserDefaults.standard
             defaults.removeObject(forKey: MoodCheckInShownDay.key)
             defaults.set(true, forKey: "moodCheckInEnabled")
