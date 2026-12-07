@@ -121,6 +121,16 @@ struct ContentView: View {
         #endif
     }
 
+    /// DEBUG `--testMoodCheckInPrompt`: the Mac opens the check-in by itself under `--uitesting`
+    /// too, for the devmac captures (every Mac run passes `--uitesting`).
+    private static var isMoodCheckInPromptTestLaunch: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--testMoodCheckInPrompt")
+        #else
+        return false
+        #endif
+    }
+
     /// Opens What's New now if the screen is clear, else as soon as it is.
     private func presentWhatsNewWhenClear() {
         guard featureCardService.shouldShowWhatsNew, !showWhatsNew else { return }
@@ -220,9 +230,8 @@ struct ContentView: View {
     /// books for today yet.
     private func maybeAutoPromptMoodCheckIn() {
         #if os(macOS)
-        // Off on Mac: "active" fires on every switch back to the app, so the sheet would pop up
-        // unprompted. The Mac gets the check-in reminder as a notification instead (shown even
-        // while the app is frontmost; clicking it opens this sheet), plus Go > Log Mood… (⌥⌘M).
+        // The Mac has its own trigger (MacMoodCheckInTrigger, on macLayout): at the check-in time
+        // when MirrorNotes is in front, else on coming back, and never over typing in Write.
         return
         #else
         guard onboardingComplete, moodCheckInEnabled, !isUITesting else { return }
@@ -230,30 +239,20 @@ struct ContentView: View {
         guard !featureCardService.shouldShowWhatsNew else { return }
 
         let now = Date()
-        let cal = Calendar.current
-        let todayKey = DateHelpers.dayIdentifier(for: now)
-        guard moodCheckInShownDay != todayKey, !moodCheckInPresenter.pending else { return }
-        guard let preferred = cal.date(bySettingHour: moodCheckInHour, minute: moodCheckInMinute, second: 0, of: now),
-              now >= preferred else { return }
+        guard !moodCheckInPresenter.pending,
+              MoodCheckInPrompt.isDue(now: now, hour: moodCheckInHour, minute: moodCheckInMinute,
+                                      shownDay: moodCheckInShownDay) else { return }
 
-        let startOfDay = cal.startOfDay(for: now)
         Task { @MainActor in
             // Let the legacy check-in migration (its own Task in mirrorApp's
             // `.active` block) land first, so a check-in imported for today isn't missed.
             try? await Task.sleep(for: .seconds(2))
-            guard moodCheckInShownDay != todayKey, !moodCheckInPresenter.pending else { return }
-
-            let checkIns = (try? modelContext.fetch(
-                FetchDescriptor<MoodCheckIn>(predicate: #Predicate { $0.createdAt >= startOfDay })
-            )) ?? []
-            // A note kept out of insights doesn't answer "how are you today?".
-            let todaysEntries = InsightScope(context: modelContext).filter((try? modelContext.fetch(
-                FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= startOfDay })
-            )) ?? [])
-            // Single "what was the mood, and when" rule — merges both sources.
-            let byDay = MoodLog.dailyMoods(entries: todaysEntries, checkIns: checkIns, calendar: cal)
-            guard byDay[startOfDay] == nil else { return }
-
+            // Another device may have shown it meanwhile (MoodCheckInShownDay).
+            MoodCheckInShownDay.pull()
+            guard !moodCheckInPresenter.pending,
+                  MoodCheckInPrompt.isDue(now: now, hour: moodCheckInHour, minute: moodCheckInMinute,
+                                          shownDay: UserDefaults.standard.string(forKey: MoodCheckInShownDay.key) ?? ""),
+                  !MoodCheckInPrompt.hasMoodToday(context: modelContext, now: now) else { return }
             moodCheckInPresenter.pending = true
         }
         #endif
@@ -377,11 +376,14 @@ struct ContentView: View {
             // — the next tap re-sets `pending`.
             guard canPresent, !showRatePrompt else { return }
             moodCheckInPresenter.pending = false
-            moodCheckInShownDay = DateHelpers.dayIdentifier(for: Date())
+            // Here and, through iCloud key-value storage, on the person's other devices.
+            MoodCheckInShownDay.stamp(DateHelpers.dayIdentifier(for: Date()))
             showMoodCheckIn = true
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { maybeAutoPromptMoodCheckIn() }
+            guard phase == .active else { return }
+            MoodCheckInShownDay.sync()
+            maybeAutoPromptMoodCheckIn()
         }
         // A profile that synced in beside one this device's onboarding made (UserProfile.mergeDuplicates).
         .onChange(of: profiles.count, initial: true) { _, _ in
@@ -696,6 +698,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacToggleSidebar)) { _ in
             macSidebarVisible.toggle()
         }
+        .modifier(MacMoodCheckInTrigger(
+            destination: macDestination,
+            // A UI-test run never shows What's New, so a test launch doesn't wait for it.
+            ready: onboardingComplete && (isUITesting
+                ? Self.isMoodCheckInPromptTestLaunch
+                : !featureCardService.shouldShowWhatsNew)))
         .modifier(MacPlaceMemory(destination: $macDestination, sidebarVisible: $macSidebarVisible,
                                  entryID: $macSelectedEntryID, sceneStarted: $macSceneStarted,
                                  selectedEntry: $macSelectedEntry))

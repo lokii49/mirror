@@ -1,0 +1,113 @@
+#if os(macOS)
+import SwiftUI
+import SwiftData
+import AppKit
+
+/// Opens the mood check-in by itself on Mac (3.1.10, backlog 19, owner option C, 2026-12-07): at
+/// the check-in time when MirrorNotes is in front, else the first time it comes back after it.
+///
+/// - "In front" = MirrorNotes is the active app and its main window is the key window: not the
+///   menu bar alone, a New Entry window, Settings or another sheet. It never brings the app
+///   forward or reopens a closed main window: opening it later counts as coming back.
+/// - Never over typing in Write (the editor has the keyboard): it waits until you leave Write
+///   or the editor lets go, checked on a page change and every 30 seconds while waiting.
+/// - Once a day and not when a mood is logged today (`MoodCheckInPrompt`). When MirrorNotes is
+///   in front the reminder banner is held back (`MirrorNotificationDelegate`), so the banner
+///   and the sheet never show for the same moment.
+/// - The sheet is the existing one: setting `MoodCheckInPresenter.pending` lets ContentView
+///   present it once no other sheet is up, and stamp the day.
+struct MacMoodCheckInTrigger: ViewModifier {
+    let destination: MacDestination
+    /// Onboarded, not a UI-test run (unless a capture asks for it), no What's New waiting.
+    let ready: Bool
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @AppStorage("moodCheckInEnabled") private var enabled: Bool = true
+    @AppStorage("moodCheckInHour") private var hour: Int = 9
+    @AppStorage("moodCheckInMinute") private var minute: Int = 0
+    @State private var appLock = AppLock.shared
+    /// Due, but MirrorNotes wasn't free (typing in Write, another window key, locked).
+    @State private var waiting = false
+
+    private struct TimeKey: Equatable {
+        let enabled: Bool, hour: Int, minute: Int, ready: Bool
+    }
+
+    func body(content: Content) -> some View {
+        content
+            // The check-in time itself, every day, while the main window is open.
+            .task(id: TimeKey(enabled: enabled, hour: hour, minute: minute, ready: ready)) {
+                guard enabled, ready else { return }
+                while !Task.isCancelled {
+                    guard let next = MoodCheckInPrompt.nextTime(after: Date(), hour: hour, minute: minute) else { return }
+                    do { try await Task.sleep(for: .seconds(max(1, next.timeIntervalSinceNow))) } catch { return }
+                    attempt()
+                }
+            }
+            // Coming back: the app activated, or the main window opened again.
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .active { attemptSoon() }
+            }
+            .onAppear { attemptSoon() }
+            .onChange(of: destination) { _, _ in
+                if waiting { attempt() }
+            }
+            .onChange(of: appLock.hidesContent) { _, hidden in
+                if !hidden { attempt() }
+            }
+            .task(id: waiting) {
+                while waiting, !Task.isCancelled {
+                    do { try await Task.sleep(for: .seconds(30)) } catch { return }
+                    attempt()
+                }
+            }
+    }
+
+    /// After coming back, once the window has settled and the legacy check-in migration (its own
+    /// Task on app-active) has landed, as iPhone waits.
+    private func attemptSoon() {
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(2))
+            attempt()
+        }
+    }
+
+    private func attempt() {
+        let now = Date()
+        // Shown on another device today ("Not now" on the iPhone): not again here.
+        MoodCheckInShownDay.pull()
+        let shownDay = UserDefaults.standard.string(forKey: MoodCheckInShownDay.key) ?? ""
+        guard ready, enabled, !MoodCheckInPresenter.shared.pending,
+              MoodCheckInPrompt.isDue(now: now, hour: hour, minute: minute, shownDay: shownDay) else {
+            waiting = false
+            return
+        }
+        // Not in front: the next activation (or the window opening) tries again.
+        guard NSApp.isActive else {
+            waiting = false
+            return
+        }
+        guard let main = MacMainWindow.existing, main.isVisible, !main.isMiniaturized, main.isKeyWindow,
+              !appLock.hidesContent, !isTypingInWrite(main) else {
+            waiting = true
+            return
+        }
+        waiting = false
+        guard !MoodCheckInPrompt.hasMoodToday(context: modelContext, now: now) else { return }
+        MoodCheckInPresenter.shared.pending = true
+    }
+
+    private func isTypingInWrite(_ window: NSWindow) -> Bool {
+        destination == .write && window.firstResponder is NSTextView
+    }
+}
+
+extension MirrorNotificationDelegate {
+    /// MirrorNotes is in front with its main window: the in-app trigger owns the check-in moment
+    /// (the sheet now, after typing, or nothing when a mood is logged), so no banner.
+    static var macCheckInHandledInApp: Bool {
+        NSApp.isActive && MacMainWindow.existing.map { $0.isVisible && !$0.isMiniaturized } == true
+    }
+}
+#endif

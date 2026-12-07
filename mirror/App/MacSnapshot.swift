@@ -514,6 +514,77 @@ enum MacSnapshot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
+        // The check-in opening by itself (backlog 19, option C). Needs --testMoodCheckInPrompt.
+        // Today's entries go into a kept-out collection and today's check-ins are removed, so no
+        // mood is logged; the check-in time is set to the next minute. Cases: front (on Today at
+        // the time: sheet), write (typing in Write: none, then leaving Write: sheet), back (hidden
+        // at the time: none, then back: sheet), logged (a check-in today: none).
+        if let scenario = CommandLine.arguments.first(where: { $0.hasPrefix("--macSnapshotCheckInOnly=") })?
+            .split(separator: "=").last.map(String.init) {
+            let start = Calendar.current.startOfDay(for: Date())
+            let today = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= start }))) ?? []
+            if let kept = try? JournalOrganizationStore.createCollection(name: "Synthetic kept out", keepOutOfInsights: true, in: context) {
+                try? JournalOrganizationStore.move(today, to: kept.id, in: context)
+            }
+            for checkIn in (try? context.fetch(FetchDescriptor<MoodCheckIn>(predicate: #Predicate { $0.createdAt >= start }))) ?? [] {
+                context.delete(checkIn)
+            }
+            if scenario == "logged" { context.insert(MoodCheckIn(mood: "Content")) }
+            try? context.save()
+            NSUbiquitousKeyValueStore.default.removeObject(forKey: MoodCheckInShownDay.key)
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: MoodCheckInShownDay.key)
+            defaults.set(true, forKey: "moodCheckInEnabled")
+            // The next whole minute, at least 20 s away.
+            let fire = Calendar.current.nextDate(after: Date().addingTimeInterval(20), matching: DateComponents(second: 0),
+                                                 matchingPolicy: .nextTime) ?? Date().addingTimeInterval(60)
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: fire)
+            func report(_ label: String) {
+                let main = mainWindow()
+                NSLog("CHECKIN %@ %@: sheet=%d active=%d key=%d bannerHeld=%d shown=%@", scenario, label,
+                      main?.attachedSheet != nil ? 1 : 0, NSApp.isActive ? 1 : 0, main?.isKeyWindow == true ? 1 : 0,
+                      MirrorNotificationDelegate.macCheckInHandledInApp ? 1 : 0, defaults.string(forKey: MoodCheckInShownDay.key) ?? "-")
+            }
+            go(scenario == "write" ? "write" : "today")
+            try? await Task.sleep(for: .seconds(2))
+            if scenario == "write", let main = mainWindow() {
+                func editor(in view: NSView) -> NSTextView? {
+                    if let text = view as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
+                    for sub in view.subviews { if let found = editor(in: sub) { return found } }
+                    return nil
+                }
+                if let text = main.contentView.flatMap(editor) { main.makeFirstResponder(text) }
+            }
+            // Set the time only now, so the launch's own "coming back" check finds it not yet due.
+            defaults.set(parts.hour ?? 9, forKey: "moodCheckInHour")
+            defaults.set(parts.minute ?? 0, forKey: "moodCheckInMinute")
+            report("before")
+            if scenario == "back" {
+                try? await Task.sleep(for: .seconds(1))
+                NSApp.hide(nil)
+            }
+            try? await Task.sleep(for: .seconds(max(1, fire.timeIntervalSinceNow) + 5))
+            report("at-time")
+            if scenario == "front" || scenario == "logged" {
+                capture(mainWindow()?.attachedSheet ?? mainWindow(), name: "checkin-\(scenario)")
+            }
+            if scenario == "write" {
+                go("today")
+                try? await Task.sleep(for: .seconds(4))
+                report("left-write")
+                capture(mainWindow()?.attachedSheet ?? mainWindow(), name: "checkin-write-after")
+            }
+            if scenario == "back" {
+                NSApp.unhide(nil)
+                NSApp.activate(ignoringOtherApps: true)
+                try? await Task.sleep(for: .seconds(5))
+                report("came-back")
+                capture(mainWindow()?.attachedSheet ?? mainWindow(), name: "checkin-back")
+            }
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // Collections and saved views in the sidebar (backlog 18): none yet (today's sidebar), then
         // three collections and two saved views (synthetic names), a collection and a view picked
         // from the sidebar, another page with them listed, and seven collections (it scrolls).
