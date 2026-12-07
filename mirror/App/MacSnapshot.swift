@@ -1010,6 +1010,43 @@ enum MacSnapshot {
             NSApp.terminate(nil)
             return
         }
+        // One New Entry window (backlog 21): File > New Entry in New Window twice, then close and
+        // once more. Logs how many New Entry windows are open after each step.
+        if CommandLine.arguments.contains("--macSnapshotNewEntryOnly") {
+            mainWindow()?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            try? await Task.sleep(for: .seconds(2))
+            func newEntryWindows() -> [NSWindow] {
+                NSApp.windows.filter { $0.isVisible && $0.identifier?.rawValue.hasPrefix("new-entry") == true }
+            }
+            func choose() {
+                guard let file = NSApp.mainMenu?.items.first(where: { $0.title == "File" })?.submenu,
+                      let index = file.items.firstIndex(where: { $0.title == "New Entry in New Window" }) else {
+                    NSLog("NEWENTRY no menu item"); return
+                }
+                file.performActionForItem(at: index)
+            }
+            choose()
+            try? await Task.sleep(for: .seconds(2.5))
+            NSLog("NEWENTRY after-first: %d", newEntryWindows().count)
+            mainWindow()?.makeKeyAndOrderFront(nil)
+            try? await Task.sleep(for: .seconds(1))
+            choose()
+            try? await Task.sleep(for: .seconds(2.5))
+            let open = newEntryWindows()
+            NSLog("NEWENTRY after-second: %d key=%@", open.count, open.first?.isKeyWindow == true ? "new-entry" : "other")
+            let windowMenu = NSApp.mainMenu?.items.first(where: { $0.title == "Window" })?.submenu
+            NSLog("NEWENTRY window-menu-item: %@", windowMenu?.items.contains(where: { $0.title == "New Entry" }) == true ? "yes" : "no")
+            open.first?.performClose(nil)
+            try? await Task.sleep(for: .seconds(1.5))
+            NSLog("NEWENTRY after-close: %d", newEntryWindows().count)
+            choose()
+            try? await Task.sleep(for: .seconds(2.5))
+            NSLog("NEWENTRY after-reopen: %d", newEntryWindows().count)
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         if CommandLine.arguments.contains("--macSnapshotMenusOnly") {
             await menusPass(mainWindow: mainWindow, go: go)
             NSApp.terminate(nil)

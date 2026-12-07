@@ -449,9 +449,13 @@ struct mirrorApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        WindowGroup("New Entry", id: "new-entry") {
+        // One New Entry window (owner, 2026-12-07, backlog 21): a second "New Entry in New
+        // Window" brings it forward, so it never shares its draft slot (`.newEntryWindow`) with a
+        // twin. No Window-menu item of its own (`commandsRemoved`): File's command opens it.
+        Window("New Entry", id: "new-entry") {
             MacNewEntryWindow()
         }
+        .commandsRemoved()
         .handlesExternalEvents(matching: [])
         .modelContainer(sharedModelContainer)
         .windowStyle(.hiddenTitleBar)
