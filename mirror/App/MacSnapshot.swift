@@ -1052,6 +1052,41 @@ enum MacSnapshot {
             choose()
             try? await Task.sleep(for: .seconds(2.5))
             NSLog("NEWENTRY after-reopen: %d", newEntryWindows().count)
+            // Its draft: typed, closed, reopened = still there; saved (Command-Return), reopened = empty.
+            func editorText(_ w: NSWindow?) -> String {
+                var out: [(text: String, frame: NSRect)] = []
+                axItems(in: w?.contentView, into: &out)
+                return out.map(\.text).first(where: { $0.contains("Synthetic draft") }) ?? ""
+            }
+            if let w = newEntryWindows().first {
+                w.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1))
+                for ch in "Synthetic draft" { key(0, String(ch), to: w) }
+                try? await Task.sleep(for: .seconds(1.5))
+                NSLog("NEWENTRY typed: %@", editorText(w).isEmpty ? "no" : "yes")
+                w.performClose(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                choose()
+                try? await Task.sleep(for: .seconds(2.5))
+                let back = newEntryWindows().first
+                NSLog("NEWENTRY reopened has draft: %@", editorText(back).isEmpty ? "no" : "yes")
+                if let back, let file = NSApp.mainMenu?.items.first(where: { $0.title == "File" })?.submenu,
+                   let save = file.items.firstIndex(where: { $0.title == "Save Entry" }) {
+                    NSApp.activate(ignoringOtherApps: true)
+                    back.makeKeyAndOrderFront(nil)
+                    try? await Task.sleep(for: .seconds(1))
+                    NSLog("NEWENTRY key is new entry: %@", NSApp.keyWindow === back ? "yes" : "no")
+                    file.update()
+                    NSLog("NEWENTRY save item enabled: %@", file.items[save].isEnabled ? "yes" : "no")
+                    // Command-Return from the shell (a real key event, as a person would press it).
+                    NSLog("NEWENTRY READY-SAVE")
+                    try? await Task.sleep(for: .seconds(2))
+                }
+                try? await Task.sleep(for: .seconds(2.5))
+                NSLog("NEWENTRY after save open: %d", newEntryWindows().count)
+                if newEntryWindows().isEmpty { choose(); try? await Task.sleep(for: .seconds(2.5)) }
+                NSLog("NEWENTRY after save reopened empty: %@", editorText(newEntryWindows().first).isEmpty ? "yes" : "no")
+            }
             NSApp.terminate(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
@@ -1858,12 +1893,12 @@ extension MacSnapshot {
         } else {
             NSLog("INPUT mood: no chart on screen")
         }
-        // The pointer on the 90D button: the Mac hover tint (capture).
-        if let range = axTexts(window).first(where: { $0.text == "90D" })?.frame {
-            NSLog("INPUT READY-MOVE %@", topLeft(NSPoint(x: range.midX, y: range.midY)))
-            try? await Task.sleep(for: .seconds(2))
-            capture(window, name: "input-range-hover")
-        }
+        // Window-relative spots from a 1280 x 800 capture of these pages.
+        func spot(_ x: CGFloat, _ yFromTop: CGFloat) -> String { topLeft(NSPoint(x: window.frame.minX + x, y: window.frame.maxY - yFromTop)) }
+        // The pointer on the 90D button: the hover tint behind the label (capture).
+        NSLog("INPUT READY-MOVE 1 %@", spot(755, 91))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-range-hover")
         key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
         let first = header()
         NSLog("INPUT mood right: %@", first)
@@ -1879,6 +1914,13 @@ extension MacSnapshot {
         NSLog("INPUT mood 3: calendar=%@", axTexts(window).contains { $0.text.contains("Mood calendar") } ? "yes" : "no")
         key(18, "1", to: window); try? await Task.sleep(for: .milliseconds(800))
         NSLog("INPUT mood 1: chart=%@", axTexts(window).contains { $0.text.contains("Mood over time") } ? "yes" : "no")
+        // A dot older than 30 days picked in 90D, then 30D: the selection goes with the range.
+        key(19, "2", to: window); try? await Task.sleep(for: .milliseconds(800))
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        NSLog("INPUT mood 90D first dot: %@", header())
+        key(18, "1", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT mood back to 30D: %@", header())
+        capture(window, name: "input-range-switch")
 
         // Ask: type; the runner clicks the lightbulb; Esc closes the suggestions first, then clears.
         go("ask")
@@ -1898,6 +1940,10 @@ extension MacSnapshot {
         NSLog("INPUT ask esc 1: items %d -> %d, question kept=%@", open, axTexts(window).count, fieldHas("abc") ? "yes" : "no")
         key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
         NSLog("INPUT ask esc 2: question cleared=%@", fieldHas("abc") ? "no" : "yes")
+        // Hover tint over the label: a suggestion row.
+        NSLog("INPUT READY-MOVE 2 %@", spot(755, 452))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-ask-row-hover")
 
         NSLog("INPUT DONE")
     }

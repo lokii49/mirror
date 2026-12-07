@@ -973,6 +973,8 @@ private struct MoodChartCard: View {
             .onChange(of: keyCommand) { _, command in
                 if let command { apply(command) }
             }
+            // Another range: a dot from the old one would keep its rule mark off this axis.
+            .onChange(of: points.map(\.id)) { _, _ in selected = nil }
             .chartOverlay { proxy in
                 if let entry {
                     MoodDotScrubOverlay(proxy: proxy, dots: points, selected: $selected) { dot in

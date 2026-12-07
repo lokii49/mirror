@@ -682,7 +682,6 @@ struct AskView: View {
                         }
                     }
                     .accessibilityLabel("Ask")
-                    .insightHoverButton(cornerRadius: 20, overLabel: true)
                     .disabled(!canAsk)
                     .animation(.spring(response: 0.3, dampingFraction: 0.8), value: canAsk)
                 }
