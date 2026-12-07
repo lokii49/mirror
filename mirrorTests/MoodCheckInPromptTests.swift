@@ -26,27 +26,14 @@ struct MoodCheckInPromptTests {
     }
 
     @Test func dueOnlyFromTheCheckInTime() {
-        #expect(!MoodCheckInPrompt.isDue(now: at(8, 59), hour: 9, minute: 0, shownDay: ""))
-        #expect(MoodCheckInPrompt.isDue(now: at(9, 0), hour: 9, minute: 0, shownDay: ""))
-        #expect(MoodCheckInPrompt.isDue(now: at(22, 30), hour: 9, minute: 0, shownDay: ""))
+        #expect(!MoodCheckInPrompt.isDue(now: at(8, 59), hour: 9, minute: 0, shownToday: false))
+        #expect(MoodCheckInPrompt.isDue(now: at(9, 0), hour: 9, minute: 0, shownToday: false))
+        #expect(MoodCheckInPrompt.isDue(now: at(22, 30), hour: 9, minute: 0, shownToday: false))
     }
 
-    @Test func shownTodayIsNotDueAgainButYesterdayDoesNotCount() {
-        let now = at(10, 30)
-        #expect(!MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: DateHelpers.dayIdentifier(for: now)))
-        #expect(MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: DateHelpers.dayIdentifier(for: at(10, 30, daysAgo: 1))))
-    }
-
-    @Test func aMarkLaterThanTodayCountsAsShown() throws {
-        let now = at(10, 30)
-        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: now))
-        #expect(!MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: DateHelpers.dayIdentifier(for: tomorrow)))
-        // Stamping today can't replace a later mark from another device, and it stays not due.
-        let defaults = try #require(UserDefaults(suiteName: "MoodCheckInPromptTests.\(UUID().uuidString)"))
-        defaults.set(DateHelpers.dayIdentifier(for: tomorrow), forKey: MoodCheckInShownDay.key)
-        MoodCheckInShownDay.stamp(at: now, defaults: defaults, cloud: nil)
-        #expect(defaults.string(forKey: MoodCheckInShownDay.key) == DateHelpers.dayIdentifier(for: tomorrow), "the later mark stays")
-        #expect(!MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: defaults.string(forKey: MoodCheckInShownDay.key) ?? ""))
+    @Test func shownTodayIsNotDueAgain() {
+        #expect(!MoodCheckInPrompt.isDue(now: at(10, 30), hour: 9, minute: 0, shownToday: true))
+        #expect(MoodCheckInPrompt.isDue(now: at(10, 30), hour: 9, minute: 0, shownToday: false))
     }
 
     @Test func nextTimeIsTodayWhileAheadElseTomorrow() throws {
@@ -98,27 +85,8 @@ struct MoodCheckInPromptTests {
 
     // MARK: - Shown today, shared across devices (iCloud key-value storage)
 
-    @Test func theLaterDayWins() {
-        #expect(MoodCheckInShownDay.later("2026-12-06", "2026-12-07") == "2026-12-07")
-        #expect(MoodCheckInShownDay.later("2026-12-07", "2026-12-06") == "2026-12-07")
-        #expect(MoodCheckInShownDay.later(nil, "2026-12-07") == "2026-12-07")
-        #expect(MoodCheckInShownDay.later("", nil) == nil)
-        #expect(MoodCheckInShownDay.later("2026-09-30", "2026-10-01") == "2026-10-01", "month boundary sorts as text")
-    }
-
-    @Test func stampAndPullKeepTheLaterDayLocally() throws {
-        let defaults = try #require(UserDefaults(suiteName: "MoodCheckInPromptTests.\(UUID().uuidString)"))
-        let ist = zoned("Asia/Kolkata")
-        MoodCheckInShownDay.stamp(at: moment, defaults: defaults, cloud: nil, calendar: ist)
-        #expect(defaults.string(forKey: MoodCheckInShownDay.key) == "2026-12-07")
-        MoodCheckInShownDay.pull(defaults: defaults, cloud: nil, calendar: ist)
-        #expect(defaults.string(forKey: MoodCheckInShownDay.key) == "2026-12-07", "no cloud: unchanged")
-    }
-
-    // MARK: - Devices in different time zones (iPhone on US Pacific, Mac on India time)
-
-    private func zoned(_ zone: String) -> Calendar {
-        var calendar = Calendar(identifier: .gregorian)
+    private func zoned(_ zone: String, _ identifier: Calendar.Identifier = .gregorian) -> Calendar {
+        var calendar = Calendar(identifier: identifier)
         calendar.timeZone = TimeZone(identifier: zone)!
         return calendar
     }
@@ -130,41 +98,87 @@ struct MoodCheckInPromptTests {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 
-    @Test func oneMomentIsEachDevicesOwnDay() {
-        #expect(MoodCheckInShownDay.day(of: moment, calendar: zoned("America/Los_Angeles")) == "2026-12-06")
-        #expect(MoodCheckInShownDay.day(of: moment, calendar: zoned("Asia/Kolkata")) == "2026-12-07")
+    private func shown(_ at: Date, now: Date, in calendar: Calendar, legacy: String? = nil) -> Bool {
+        MoodCheckInShownDay.isShownToday(shownAt: at.timeIntervalSince1970, legacyDay: legacy, now: now, calendar: calendar)
+    }
+
+    @Test func shownMeansTheSameDayInThisDevicesCalendar() {
+        let india = zoned("Asia/Kolkata")
+        #expect(shown(moment, now: date(7, 22, 0, in: india), in: india))
+        #expect(!shown(moment, now: date(8, 0, 30, in: india), in: india), "the next day asks again")
+        #expect(!MoodCheckInShownDay.isShownToday(shownAt: 0, legacyDay: nil, now: moment, calendar: india), "never shown")
     }
 
     @Test func notNowOnAPhoneBehindKeepsTheMacQuiet() {
         let pacific = zoned("America/Los_Angeles"), india = zoned("Asia/Kolkata")
         // "Not now" on the iPhone at 5:18 PM on its 6th; the Mac, check-in at 6:00, is on its 7th.
-        #expect(MoodCheckInShownDay.day(of: moment, calendar: pacific) == "2026-12-06")
-        let stored = MoodCheckInShownDay.cloudMoment(stamping: moment, over: 0)
-        #expect(stored == moment.timeIntervalSince1970)
-        let macDay = MoodCheckInShownDay.mergedDay(local: "2026-12-06", cloudMoment: stored ?? 0, calendar: india)
-        #expect(macDay == "2026-12-07")
-        #expect(!MoodCheckInPrompt.isDue(now: date(7, 6, 48, in: india), hour: 6, minute: 0,
-                                         shownDay: macDay ?? "", calendar: india), "the Mac stays quiet")
+        let stored = MoodCheckInShownDay.cloudMoment(stamping: moment, over: 0) ?? 0
+        let macNow = date(7, 6, 48, in: india)
+        let macMark = MoodCheckInShownDay.mergedMoment(local: 0, cloud: stored, now: macNow) ?? 0
+        #expect(MoodCheckInShownDay.isShownToday(shownAt: macMark, legacyDay: nil, now: macNow, calendar: india))
+        #expect(shown(moment, now: date(6, 21, 0, in: pacific), in: pacific), "the phone is done for its 6th")
     }
 
     @Test func aMacAheadDoesNotMakeThePhoneSkipItsNextDay() {
         let pacific = zoned("America/Los_Angeles"), india = zoned("Asia/Kolkata")
         // The Mac shows it at 6:00 AM on its 7th: 4:30 PM on the phone's 6th.
         let macMoment = date(7, 6, 0, in: india)
-        let stored = MoodCheckInShownDay.cloudMoment(stamping: macMoment, over: 0) ?? 0
-        let phoneDay = MoodCheckInShownDay.mergedDay(local: nil, cloudMoment: stored, calendar: pacific)
-        #expect(phoneDay == "2026-12-06", "shown on the phone's 6th")
-        #expect(!MoodCheckInPrompt.isDue(now: date(6, 21, 0, in: pacific), hour: 9, minute: 0,
-                                         shownDay: phoneDay ?? "", calendar: pacific), "quiet the rest of its 6th")
-        #expect(MoodCheckInPrompt.isDue(now: date(7, 9, 30, in: pacific), hour: 9, minute: 0,
-                                        shownDay: phoneDay ?? "", calendar: pacific), "asks again on its 7th")
+        #expect(shown(macMoment, now: date(6, 21, 0, in: pacific), in: pacific), "quiet the rest of its 6th")
+        #expect(!shown(macMoment, now: date(7, 9, 30, in: pacific), in: pacific), "asks again on its 7th")
     }
 
-    @Test func iCloudKeepsTheLaterMoment() {
-        #expect(MoodCheckInShownDay.cloudMoment(stamping: moment, over: moment.timeIntervalSince1970 + 60) == nil)
-        #expect(MoodCheckInShownDay.cloudMoment(stamping: moment, over: moment.timeIntervalSince1970 - 60) == moment.timeIntervalSince1970)
-        #expect(MoodCheckInShownDay.mergedDay(local: "2026-12-07", cloudMoment: 0) == nil, "nothing in iCloud")
-        #expect(MoodCheckInShownDay.mergedDay(local: "2026-12-08", cloudMoment: moment.timeIntervalSince1970,
-                                              calendar: zoned("Asia/Kolkata")) == nil, "a later local day stays")
+    @Test func aTravellerAsksOnTheirNewDay() {
+        // Shown at 9:00 on the 7th in India, then flown to California, where the 7th starts later.
+        let india = zoned("Asia/Kolkata"), pacific = zoned("America/Los_Angeles")
+        let shownAt = date(7, 9, 0, in: india)          // 6th, 7:30 PM in California
+        #expect(!shown(shownAt, now: date(7, 10, 0, in: pacific), in: pacific), "their 7th in California is a new day")
+    }
+
+    @Test func aClockSetAheadCannotSilenceThePrompt() throws {
+        let india = zoned("Asia/Kolkata")
+        let now = date(7, 10, 0, in: india)
+        let ahead = try #require(india.date(byAdding: .day, value: 90, to: now))
+        // A moment stamped while the clock was 90 days ahead doesn't count today…
+        #expect(!shown(ahead, now: now, in: india))
+        // …isn't taken from iCloud, and a stamp now replaces it there and here.
+        #expect(MoodCheckInShownDay.mergedMoment(local: 0, cloud: ahead.timeIntervalSince1970, now: now) == nil)
+        #expect(MoodCheckInShownDay.cloudMoment(stamping: now, over: ahead.timeIntervalSince1970) == now.timeIntervalSince1970)
+        let defaults = try #require(UserDefaults(suiteName: "MoodCheckInPromptTests.\(UUID().uuidString)"))
+        defaults.set(ahead.timeIntervalSince1970, forKey: MoodCheckInShownDay.key)
+        MoodCheckInShownDay.stamp(at: now, defaults: defaults, cloud: nil)
+        #expect(defaults.double(forKey: MoodCheckInShownDay.key) == now.timeIntervalSince1970)
+        // A few seconds of difference between two devices' clocks is still trusted.
+        #expect(shown(now.addingTimeInterval(60), now: now, in: india))
+    }
+
+    @Test func iCloudKeepsTheNewerMoment() {
+        let now = moment
+        #expect(MoodCheckInShownDay.cloudMoment(stamping: now, over: now.timeIntervalSince1970 + 60) == nil, "a slightly later one stays")
+        #expect(MoodCheckInShownDay.cloudMoment(stamping: now, over: now.timeIntervalSince1970 - 60) == now.timeIntervalSince1970)
+        #expect(MoodCheckInShownDay.mergedMoment(local: now.timeIntervalSince1970, cloud: 0, now: now) == nil, "nothing in iCloud")
+        #expect(MoodCheckInShownDay.mergedMoment(local: now.timeIntervalSince1970, cloud: now.timeIntervalSince1970 - 3600, now: now) == nil, "older stays out")
+        #expect(MoodCheckInShownDay.mergedMoment(local: 0, cloud: now.timeIntervalSince1970 - 3600, now: now) == now.timeIntervalSince1970 - 3600)
+    }
+
+    @Test func theUpgradeDayStillCountsTheOldMark() throws {
+        let now = Date()
+        #expect(MoodCheckInShownDay.isShownToday(shownAt: 0, legacyDay: DateHelpers.dayIdentifier(for: now), now: now))
+        let yesterday = try #require(Calendar.current.date(byAdding: .day, value: -1, to: now))
+        #expect(!MoodCheckInShownDay.isShownToday(shownAt: 0, legacyDay: DateHelpers.dayIdentifier(for: yesterday), now: now))
+        // The first stamp drops the old mark.
+        let defaults = try #require(UserDefaults(suiteName: "MoodCheckInPromptTests.\(UUID().uuidString)"))
+        defaults.set(DateHelpers.dayIdentifier(for: now), forKey: MoodCheckInShownDay.legacyKey)
+        MoodCheckInShownDay.stamp(at: now, defaults: defaults, cloud: nil)
+        #expect(defaults.string(forKey: MoodCheckInShownDay.legacyKey) == nil)
+        #expect(MoodCheckInShownDay.isShownToday(now: now, defaults: defaults, cloud: nil))
+    }
+
+    @Test func aChineseCalendarLeapMonthIsANewDay() throws {
+        // Day strings sorted wrong in calendars whose month numbers repeat; the same-day test doesn't.
+        let chinese = zoned("Asia/Shanghai", .chinese)
+        let shownAt = try #require(chinese.date(from: DateComponents(year: 2025, month: 6, day: 10, hour: 9)))
+        let monthLater = try #require(chinese.date(byAdding: .day, value: 30, to: shownAt))
+        #expect(shown(shownAt, now: shownAt.addingTimeInterval(3600), in: chinese))
+        #expect(!shown(shownAt, now: monthLater, in: chinese))
     }
 }

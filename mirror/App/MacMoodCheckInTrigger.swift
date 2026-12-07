@@ -9,8 +9,9 @@ import AppKit
 /// - "In front" = MirrorNotes is the active app and its main window is the key window: not the
 ///   menu bar alone, a New Entry window, Settings or another sheet. It never brings the app
 ///   forward or reopens a closed main window: opening it later counts as coming back.
-/// - Never over typing in Write (the editor has the keyboard): it waits until you leave Write
-///   or the editor lets go, checked on a page change and every 30 seconds while waiting.
+/// - Never over typing (an editable text view has the keyboard: Write, an entry being edited,
+///   Ask's question): it waits until the keyboard is let go or you leave the page, checked on a
+///   page change and every 30 seconds while waiting. The reminder banner shows meanwhile.
 /// - Once a day and not when a mood is logged today (`MoodCheckInPrompt`). When MirrorNotes is
 ///   in front the reminder banner is held back (`MirrorNotificationDelegate`), so the banner
 ///   and the sheet never show for the same moment.
@@ -62,8 +63,10 @@ struct MacMoodCheckInTrigger: ViewModifier {
             .onChange(of: ready) { _, isReady in
                 if isReady { attemptSoon() }
             }
+            // Left the page while waiting: once it's gone (its editor lets go of the keyboard
+            // only as it leaves, so not at once).
             .onChange(of: destination) { _, _ in
-                if waiting { attempt() }
+                if waiting { attemptSoon() }
             }
             .onChange(of: appLock.hidesContent) { _, hidden in
                 if !hidden { attempt() }
@@ -88,10 +91,9 @@ struct MacMoodCheckInTrigger: ViewModifier {
     private func attempt() {
         let now = Date()
         // Shown on another device today ("Not now" on the iPhone): not again here.
-        MoodCheckInShownDay.pull()
-        let shownDay = UserDefaults.standard.string(forKey: MoodCheckInShownDay.key) ?? ""
         guard ready, enabled, !MoodCheckInPresenter.shared.pending,
-              MoodCheckInPrompt.isDue(now: now, hour: hour, minute: minute, shownDay: shownDay) else {
+              MoodCheckInPrompt.isDue(now: now, hour: hour, minute: minute,
+                                      shownToday: MoodCheckInShownDay.isShownToday(now: now)) else {
             waiting = false
             return
         }
@@ -100,8 +102,7 @@ struct MacMoodCheckInTrigger: ViewModifier {
             waiting = false
             return
         }
-        guard let main = MacMainWindow.existing, main.isVisible, !main.isMiniaturized, main.isKeyWindow,
-              !appLock.hidesContent, !isTypingInWrite(main) else {
+        guard Self.canShowNow else {
             waiting = true
             return
         }
@@ -110,16 +111,26 @@ struct MacMoodCheckInTrigger: ViewModifier {
         MoodCheckInPresenter.shared.pending = true
     }
 
-    private func isTypingInWrite(_ window: NSWindow) -> Bool {
-        destination == .write && window.firstResponder is NSTextView
+    /// MirrorNotes is in front and free for the sheet: active, the main window key and on screen,
+    /// not locked, and nobody typing (an editable text view has the keyboard: Write's editor, an
+    /// entry being edited, Ask's question; search fields use the field editor and don't count).
+    /// The reminder banner is held back exactly when this holds (`macCheckInHandledInApp`), so a
+    /// moment gets the sheet or the banner, never neither: someone who leaves Write focused all
+    /// day still gets the banner, and the sheet once they stop typing.
+    static var canShowNow: Bool {
+        guard NSApp.isActive, let main = MacMainWindow.existing, main.isVisible, !main.isMiniaturized,
+              main.isKeyWindow, !AppLock.shared.hidesContent else { return false }
+        if let text = main.firstResponder as? NSTextView, text.isEditable, !text.isFieldEditor { return false }
+        return true
     }
 }
 
 extension MirrorNotificationDelegate {
-    /// MirrorNotes is in front with its main window: the in-app trigger owns the check-in moment
-    /// (the sheet now, after typing, or nothing when a mood is logged), so no banner.
+    /// The in-app trigger can show the sheet right now (`MacMoodCheckInTrigger.canShowNow`), so
+    /// it owns the moment (the sheet, or nothing when a mood is logged) and the banner is held back.
+    /// Otherwise (typing, another window or sheet, hidden, locked) the banner shows.
     static var macCheckInHandledInApp: Bool {
-        NSApp.isActive && MacMainWindow.existing.map { $0.isVisible && !$0.isMiniaturized } == true
+        MacMoodCheckInTrigger.canShowNow
     }
 }
 #endif

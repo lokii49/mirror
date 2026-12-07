@@ -549,6 +549,7 @@ enum MacSnapshot {
             NSUbiquitousKeyValueStore.default.removeObject(forKey: MoodCheckInShownDay.cloudKey)
             let defaults = UserDefaults.standard
             defaults.removeObject(forKey: MoodCheckInShownDay.key)
+            defaults.removeObject(forKey: MoodCheckInShownDay.legacyKey)
             defaults.set(true, forKey: "moodCheckInEnabled")
             // The next whole minute, at least 20 s away.
             let fire = Calendar.current.nextDate(after: Date().addingTimeInterval(20), matching: DateComponents(second: 0),
@@ -558,7 +559,9 @@ enum MacSnapshot {
                 let main = checkInWindow()
                 NSLog("CHECKIN %@ %@: sheet=%d active=%d key=%d bannerHeld=%d shown=%@", scenario, label,
                       main?.attachedSheet != nil ? 1 : 0, NSApp.isActive ? 1 : 0, main?.isKeyWindow == true ? 1 : 0,
-                      MirrorNotificationDelegate.macCheckInHandledInApp ? 1 : 0, defaults.string(forKey: MoodCheckInShownDay.key) ?? "-")
+                      MirrorNotificationDelegate.macCheckInHandledInApp ? 1 : 0,
+                      MoodCheckInShownDay.isShownToday(shownAt: defaults.double(forKey: MoodCheckInShownDay.key),
+                                                       legacyDay: nil, now: Date()) ? "today" : "-")
             }
             NSApp.activate(ignoringOtherApps: true)
             checkInWindow()?.makeKeyAndOrderFront(nil)

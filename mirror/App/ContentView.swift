@@ -45,6 +45,8 @@ struct ContentView: View {
     @State private var showRatePrompt = false
     @State private var reviewPromptCoordinator = ReviewPromptCoordinator.shared
     @State private var showMoodCheckIn = false
+    /// When a root sheet last went away (`presentMoodCheckInIfClear` waits for it to finish).
+    @State private var rootSheetClosedAt = Date.distantPast
     @State private var moodCheckInPresenter = MoodCheckInPresenter.shared
     @State private var scratchNotePresenter = ScratchNotePresenter.shared
     /// The Scratch Note sheet slot shows the Still Open page instead (the widget's list link).
@@ -71,14 +73,13 @@ struct ContentView: View {
 
     // Auto mood check-in prompt: if the user hasn't logged a mood today and it's
     // past their preferred check-in time, surface the sheet on launch or the next
-    // time the app comes to the foreground. `moodCheckInShownDay` is stamped at the single
+    // time the app comes to the foreground. `MoodCheckInShownDay` is stamped at the single
     // presentation site below (any path — auto, notification tap, manual button),
     // so the prompt fires at most once per day and a dismissed reminder isn't
     // re-nagged an hour later.
     @AppStorage("moodCheckInEnabled") private var moodCheckInEnabled: Bool = true
     @AppStorage("moodCheckInHour") private var moodCheckInHour: Int = 9
     @AppStorage("moodCheckInMinute") private var moodCheckInMinute: Int = 0
-    @AppStorage("moodCheckInShownDay") private var moodCheckInShownDay: String = ""
 
     private func applyColorScheme(_ mode: String) {
         #if os(macOS)
@@ -129,6 +130,14 @@ struct ContentView: View {
         #else
         return false
         #endif
+    }
+
+    private func presentMoodCheckInIfClear() {
+        guard canPresentMoodCheckIn, !showRatePrompt else { return }
+        moodCheckInPresenter.pending = false
+        // Here and, through iCloud key-value storage, on the person's other devices.
+        MoodCheckInShownDay.stamp(at: Date())
+        showMoodCheckIn = true
     }
 
     /// Opens What's New now if the screen is clear, else as soon as it is.
@@ -190,7 +199,7 @@ struct ContentView: View {
         ReviewRequestManager.canPresentPrompt(
             pending: reviewPromptCoordinator.isPending,
             alreadyShown: ReviewRequestManager.hasShownEntryMilestonePrompt,
-            rootSheetUp: showPaywall || showWhatsNew || showRatePrompt || showMoodCheckIn || showScratchNote,
+            rootSheetUp: rootSheetUp,
             childSheetUp: moodCheckInPresenter.blockedByOtherSheet,
             onboardingComplete: onboardingComplete
         )
@@ -200,9 +209,15 @@ struct ContentView: View {
     /// Scratch Note control or the check-in reminder opens that sheet first; presenting both
     /// fails and can leave a flag stuck). It isn't marked seen, so it shows on a later launch.
     private var canPresentWhatsNew: Bool {
-        !showPaywall && !showWhatsNew && !showRatePrompt && !showMoodCheckIn && !showScratchNote
+        !rootSheetUp
             && !scratchNotePresenter.pending && !scratchNotePresenter.stillOpenPending && !moodCheckInPresenter.pending
             && !moodCheckInPresenter.blockedByOtherSheet
+    }
+
+    /// A sheet on the root view is up. SwiftUI shows one at a time and drops a second, so every
+    /// root sheet waits for this to clear (the Prompt widget's Write sheet included, 3.1.10 review).
+    private var rootSheetUp: Bool {
+        showPaywall || showWhatsNew || showRatePrompt || showMoodCheckIn || showScratchNote || showWriteFromWidgetPrompt
     }
 
     /// The mood check-in sheet is triggered by tapping the daily reminder —
@@ -210,7 +225,7 @@ struct ContentView: View {
     /// in this session, `pending` simply carries to the next launch/tap.
     private var canPresentMoodCheckIn: Bool {
         moodCheckInPresenter.pending
-            && !showPaywall && !showWhatsNew && !showRatePrompt && !showMoodCheckIn && !showScratchNote
+            && !rootSheetUp
             && !moodCheckInPresenter.blockedByOtherSheet
             && onboardingComplete
     }
@@ -219,7 +234,7 @@ struct ContentView: View {
     /// screen is free of other modals. Until then `pending` waits, like the mood check-in.
     private var canPresentScratchNote: Bool {
         (scratchNotePresenter.pending || scratchNotePresenter.stillOpenPending)
-            && !showPaywall && !showWhatsNew && !showRatePrompt && !showMoodCheckIn && !showScratchNote
+            && !rootSheetUp
             && !moodCheckInPresenter.blockedByOtherSheet
             && onboardingComplete
     }
@@ -238,20 +253,19 @@ struct ContentView: View {
         // Don't race the What's New sheet: SwiftUI drops the second concurrent sheet.
         guard !featureCardService.shouldShowWhatsNew else { return }
 
-        let now = Date()
-        guard !moodCheckInPresenter.pending,
-              MoodCheckInPrompt.isDue(now: now, hour: moodCheckInHour, minute: moodCheckInMinute,
-                                      shownDay: moodCheckInShownDay) else { return }
+        guard !moodCheckInPresenter.pending, !showMoodCheckIn,
+              MoodCheckInPrompt.isDue(now: Date(), hour: moodCheckInHour, minute: moodCheckInMinute,
+                                      shownToday: MoodCheckInShownDay.isShownToday()) else { return }
 
         Task { @MainActor in
             // Let the legacy check-in migration (its own Task in mirrorApp's
             // `.active` block) land first, so a check-in imported for today isn't missed.
             try? await Task.sleep(for: .seconds(2))
-            // Another device may have shown it meanwhile (MoodCheckInShownDay).
-            MoodCheckInShownDay.pull()
-            guard !moodCheckInPresenter.pending,
+            // Another device may have shown it meanwhile (isShownToday pulls iCloud's mark).
+            let now = Date()
+            guard !moodCheckInPresenter.pending, !showMoodCheckIn,
                   MoodCheckInPrompt.isDue(now: now, hour: moodCheckInHour, minute: moodCheckInMinute,
-                                          shownDay: UserDefaults.standard.string(forKey: MoodCheckInShownDay.key) ?? ""),
+                                          shownToday: MoodCheckInShownDay.isShownToday(now: now)),
                   !MoodCheckInPrompt.hasMoodToday(context: modelContext, now: now) else { return }
             moodCheckInPresenter.pending = true
         }
@@ -375,10 +389,17 @@ struct ContentView: View {
             // rate sheet swallows this presentation, the daily reminder repeats
             // — the next tap re-sets `pending`.
             guard canPresent, !showRatePrompt else { return }
-            moodCheckInPresenter.pending = false
-            // Here and, through iCloud key-value storage, on the person's other devices.
-            MoodCheckInShownDay.stamp(at: Date())
-            showMoodCheckIn = true
+            // Right after another sheet closed, let it finish going away first, as What's New
+            // does: two at once drops one, and the day would be marked shown for a sheet never seen.
+            let settle = 0.6 - Date().timeIntervalSince(rootSheetClosedAt)
+            guard settle > 0 else { presentMoodCheckInIfClear(); return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(settle))
+                presentMoodCheckInIfClear()
+            }
+        }
+        .onChange(of: rootSheetUp) { _, up in
+            if !up { rootSheetClosedAt = Date() }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
