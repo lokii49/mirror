@@ -144,6 +144,8 @@ struct AskView: View {
     #if os(macOS)
     private func macEscape() -> KeyPress.Result {
         guard onClose == nil else { return .ignored }
+        // Mid-composition (Japanese, Chinese, Korean input), Esc belongs to the input method.
+        if (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true { return .ignored }
         if showSuggestions {
             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showSuggestions = false }
             return .handled

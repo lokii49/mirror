@@ -1014,7 +1014,7 @@ enum MacSnapshot {
         // pointer (moves the cursor: run only when the Mac is idle), its arrow keys, Esc and range
         // keys, Ask's Esc, and the hover tint on a Digest button.
         if CommandLine.arguments.contains("--macSnapshotInsightsInputOnly") {
-            await insightsInputPass(mainWindow: mainWindow, go: go)
+            await insightsInputPass(context: context, mainWindow: mainWindow, go: go)
             NSApp.terminate(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
@@ -1870,7 +1870,7 @@ extension MacSnapshot {
     }
 
     @MainActor
-    static func insightsInputPass(mainWindow: () -> NSWindow?, go: (String) -> Void) async {
+    static func insightsInputPass(context: ModelContext, mainWindow: () -> NSWindow?, go: (String) -> Void) async {
         // Pointer moves and clicks come from outside (scratchpad mac20i.sh runs cliclick on each
         // READY line, in top-left screen points): this unsigned copy can't post mouse events.
         let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
@@ -1958,6 +1958,60 @@ extension MacSnapshot {
         NSLog("INPUT READY-MOVE 3 %@", spot(755, 452))
         try? await Task.sleep(for: .seconds(2))
         capture(window, name: "input-ask-row-hover")
+
+        // Esc while a word is still being composed (Japanese, Chinese, Korean): the input method's,
+        // so the question and its marked text stay. Marked text set on the field editor directly.
+        for ch in "abc" { key(0, String(ch), to: window) }
+        try? await Task.sleep(for: .milliseconds(500))
+        if let editor = window.firstResponder as? NSTextView {
+            editor.setMarkedText("\u{3042}", selectedRange: NSRange(location: 1, length: 0),
+                                 replacementRange: NSRange(location: NSNotFound, length: 0))
+            let marked = editor.hasMarkedText()
+            key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
+            NSLog("INPUT ask esc composing: marked=%@ question kept=%@", marked ? "yes" : "no",
+                  axTexts(window).contains { $0.text.hasPrefix("abc") } ? "yes" : "no")
+            editor.unmarkText()
+        } else {
+            NSLog("INPUT ask esc composing: no field editor")
+        }
+
+        // Monthly report and Digest (seeded samples): ←/→ months, and the hover tint on their
+        // buttons. Window spots from a 1280 x 800 capture of the seeded pages.
+        SampleData.seedWeeklyDigestSample(into: context)
+        SampleData.seedPriorWeekDigestSample(into: context)
+        SampleData.seedMonthlyReportSample(into: context)
+        try? context.save()
+        go("report")
+        try? await Task.sleep(for: .seconds(3))
+        func month() -> String {
+            axTexts(window).map(\.text).first { $0.range(of: #"^[A-Z][a-z]+ \d{4}$"#, options: .regularExpression) != nil } ?? "?"
+        }
+        let startMonth = month()
+        capture(window, name: "input-report")
+        NSLog("INPUT READY-MOVE 4 %@", spot(458, 108))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-report-prev-hover")
+        NSLog("INPUT READY-MOVE 5 %@", spot(531, 357))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-report-numbers-hover")
+        key(123, "\u{F702}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        let back = month()
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT report keys: left %@ -> %@, right -> %@", startMonth, back, month())
+
+        go("digest")
+        try? await Task.sleep(for: .seconds(3))
+        capture(window, name: "input-digest")
+        NSLog("INPUT READY-MOVE 6 %@", spot(755, 530))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-digest-less-hover")
+        NSLog("INPUT READY-MOVE 7 %@", spot(529, 617))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-digest-past-hover")
+        // Pointer off the buttons: the same spots without the tint.
+        NSLog("INPUT READY-MOVE 8 %@", spot(300, 700))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-digest-rest")
 
         NSLog("INPUT DONE")
     }
