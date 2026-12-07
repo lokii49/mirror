@@ -1084,8 +1084,11 @@ struct NoteEditorTextView: UIViewRepresentable {
         /// caret leaves its line, or editing ends, the line break the photo-line rule would have
         /// kept goes in between the photo and the words (3.1.10 item 4: Japanese, Chinese and
         /// Korean words stayed on the photo's line, which drew a Thumbnail full width and dropped
-        /// it from its row). Its own undo step; the caret stays after the words. Returns true
-        /// when it added the break.
+        /// it from its row). The break joins the words' undo step: undoing it alone would put the
+        /// words back on the photo's line, and nothing would move them again. Before a photo the
+        /// break goes right before it, after any spaces, so the caret stays on the words' line
+        /// (put before the spaces, the caret ended up beside the photo and each next Korean word
+        /// split onto a line of its own). Returns true when it added the break.
         @discardableResult
         func keepPhotoOffComposedLine(in textView: UITextView) -> Bool {
             guard let pending = photoLineAfterComposition, textView.markedTextRange == nil else { return false }
@@ -1108,12 +1111,13 @@ struct NoteEditorTextView: UIViewRepresentable {
                 var i = photoAt
                 while i > contentStart, isSpace(i - 1) { i -= 1 }
                 guard i > contentStart else { return false }   // nothing before the photo now
-                at = i
+                at = photoAt
             }
             let caret = textView.selectedRange
             isSplittingPhotoLine = true
             defer { isSplittingPhotoLine = false }
-            groupTypedChange(range: NSRange(location: at, length: 0), replacement: "\n")
+            // No undo step of its own (see above); the next keystroke starts a new one.
+            typingGroup = nil
             changeWasGrouped = true
             textView.selectedRange = NSRange(location: at, length: 0)
             dropPhotoLink(fromTypingAt: at, in: textView)

@@ -390,6 +390,23 @@ struct PhotoLineTypingTests {
         #expect(store.text == "Day\n나\n\(p0)", "got \(store.text.debugDescription)")
     }
 
+    /// A space ends a Korean word before a photo: the break goes in before the photo, the caret
+    /// stays after the word and its space, and the next word joins the same line (it used to
+    /// land beside the photo and split off again, one word per line; 3.1.10 review).
+    @Test func koreanWordsBeforeAPhotoStayOnOneLine() {
+        let (coordinator, textView, store) = composingHarness("Day\n\(p0)", photos: 1, language: "ko-KR")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        koreanKey(0, with: "ㄴ", in: textView, coordinator)
+        koreanKey(1, with: "나", in: textView, coordinator)
+        type(" ", at: textView.selectedRange.location, in: textView, coordinator)
+        #expect(store.text == "Day\n나 \n\(p0)", "got \(store.text.debugDescription)")
+        #expect(textView.selectedRange.location == 6, "caret after the space, above the photo")
+        koreanKey(0, with: "ㄷ", in: textView, coordinator)
+        koreanKey(1, with: "다", in: textView, coordinator)
+        type(" ", at: textView.selectedRange.location, in: textView, coordinator)
+        #expect(store.text == "Day\n나 다 \n\(p0)", "got \(store.text.debugDescription)")
+    }
+
     /// Leaving the editor with an unfinished Korean word beside a photo still moves it.
     @Test func koreanWordMovesWhenEditingEnds() {
         let (coordinator, textView, store) = composingHarness(p0, photos: 1, language: "ko-KR")
@@ -477,7 +494,9 @@ struct PhotoLineTypingTests {
         #expect(store.text == "\(p0) oldか")
     }
 
-    /// Undo goes back to the photo alone (the line break is its own step, then the words).
+    /// One Undo takes the words and their line break together, back to the photo alone: undoing
+    /// the break alone left the words on the photo's line for good (3.1.10 review). Redo brings
+    /// both back.
     @Test func composedWordsAndTheirLineBreakUndo() {
         let (coordinator, textView, store) = composingHarness(p0, photos: 1, language: "ja-JP")
         textView.selectedRange = NSRange(location: 1, length: 0)
@@ -485,7 +504,8 @@ struct PhotoLineTypingTests {
         commit(textView, coordinator)
         #expect(store.text == "\(p0)\nか")
         coordinator.apply(.undo, to: textView)
-        coordinator.apply(.undo, to: textView)
         #expect(store.text == p0, "got \(store.text.debugDescription)")
+        coordinator.apply(.redo, to: textView)
+        #expect(store.text == "\(p0)\nか", "got \(store.text.debugDescription)")
     }
 }
