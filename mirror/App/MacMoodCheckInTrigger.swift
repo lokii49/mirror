@@ -12,6 +12,8 @@ import AppKit
 /// - Never over typing (an editable text view has the keyboard: Write, an entry being edited,
 ///   Ask's question): it waits until the keyboard is let go or you leave the page, checked on a
 ///   page change and every 30 seconds while waiting. The reminder banner shows meanwhile.
+/// - Not on a visit opened by a widget, control or notification link (owner, 2026-12-07): only
+///   the check-in time itself asks then; the next return does.
 /// - Once a day and not when a mood is logged today (`MoodCheckInPrompt`). When MirrorNotes is
 ///   in front the reminder banner is held back (`MirrorNotificationDelegate`), so the banner
 ///   and the sheet never show for the same moment.
@@ -55,6 +57,10 @@ struct MacMoodCheckInTrigger: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
                 attemptSoon()
             }
+            // A visit opened by a widget or notification link ends when MirrorNotes stops being active.
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in
+                MoodCheckInPresenter.shared.openedByLink = false
+            }
             // Back to the main window from Settings, a New Entry window or a sheet while waiting.
             .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
                 if waiting, let window = note.object as? NSWindow, window === MacMainWindow.existing { attemptSoon() }
@@ -69,7 +75,7 @@ struct MacMoodCheckInTrigger: ViewModifier {
                 if waiting { attemptSoon() }
             }
             .onChange(of: appLock.hidesContent) { _, hidden in
-                if !hidden { attempt() }
+                if !hidden { attempt(onReturn: true) }
             }
             .task(id: waiting) {
                 while waiting, !Task.isCancelled {
@@ -84,11 +90,18 @@ struct MacMoodCheckInTrigger: ViewModifier {
     private func attemptSoon() {
         Task { @MainActor in
             try? await Task.sleep(for: .seconds(2))
-            attempt()
+            attempt(onReturn: true)
         }
     }
 
-    private func attempt() {
+    /// `onReturn`: coming back, a page change, a window or lock change. Not when this visit was
+    /// opened by a widget or notification link (`MoodCheckInPresenter.openedByLink`): the person
+    /// came for that. The check-in time itself, and the retries while typing, still ask.
+    private func attempt(onReturn: Bool = false) {
+        if onReturn, MoodCheckInPresenter.shared.openedByLink {
+            waiting = false
+            return
+        }
         let now = Date()
         // Shown on another device today ("Not now" on the iPhone): not again here.
         guard ready, enabled, !MoodCheckInPresenter.shared.pending,

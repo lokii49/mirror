@@ -249,7 +249,7 @@ struct ContentView: View {
         // when MirrorNotes is in front, else on coming back, and never over typing in Write.
         return
         #else
-        guard onboardingComplete, moodCheckInEnabled, !isUITesting else { return }
+        guard onboardingComplete, moodCheckInEnabled, !isUITesting, !moodCheckInPresenter.openedByLink else { return }
         // Don't race the What's New sheet: SwiftUI drops the second concurrent sheet.
         guard !featureCardService.shouldShowWhatsNew else { return }
 
@@ -263,7 +263,8 @@ struct ContentView: View {
             try? await Task.sleep(for: .seconds(2))
             // Another device may have shown it meanwhile (isShownToday pulls iCloud's mark).
             let now = Date()
-            guard !moodCheckInPresenter.pending, !showMoodCheckIn,
+            // A widget or control link can land after the scene went active.
+            guard !moodCheckInPresenter.pending, !showMoodCheckIn, !moodCheckInPresenter.openedByLink,
                   MoodCheckInPrompt.isDue(now: now, hour: moodCheckInHour, minute: moodCheckInMinute,
                                           shownToday: MoodCheckInShownDay.isShownToday(now: now)),
                   !MoodCheckInPrompt.hasMoodToday(context: modelContext, now: now) else { return }
@@ -402,6 +403,9 @@ struct ContentView: View {
             if !up { rootSheetClosedAt = Date() }
         }
         .onChange(of: scenePhase) { _, phase in
+            #if os(iOS)
+            if phase == .background { moodCheckInPresenter.openedByLink = false }
+            #endif
             guard phase == .active else { return }
             MoodCheckInShownDay.sync()
             maybeAutoPromptMoodCheckIn()
@@ -512,6 +516,8 @@ struct ContentView: View {
     /// A `mirror://` link: widgets, controls, notifications.
     private func openMirrorURL(_ url: URL) {
         guard url.scheme == "mirror" else { return }
+        // Opened for something: no check-in by itself over it this visit (owner, 2026-12-07).
+        moodCheckInPresenter.openedByLink = true
         #if os(macOS)
         if macHandleWidgetURL(url) { return }
         #endif
