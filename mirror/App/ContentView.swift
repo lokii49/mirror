@@ -499,52 +499,62 @@ struct ContentView: View {
             macDestination = .write
             #endif
         }
-        .onOpenURL { url in
-            guard url.scheme == "mirror" else { return }
-            #if os(macOS)
-            if macHandleWidgetURL(url) { return }
-            #endif
-            switch url.host {
-            case "write":
-                if let indexString = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                    .queryItems?.first(where: { $0.name == "promptIndex" })?.value,
-                   let index = Int(indexString), WritingPrompts.all.indices.contains(index) {
-                    widgetPromptText = WritingPrompts.all[index]
-                    showWriteFromWidgetPrompt = true
-                } else {
-                    selectedTab = 1
-                    selectedSidebarItem = .write
-                }
-            case "entries":
+        .onOpenURL { openMirrorURL($0) }
+        // The small Still Open widget's "+" and the controls (`OpenMirrorLinkIntent`): running, or a cold launch.
+        .onReceive(NotificationCenter.default.publisher(for: MirrorOpenRequest.notification)) { _ in
+            if let url = MirrorOpenRequest.take() { openMirrorURL(url) }
+        }
+        .onAppear {
+            if let url = MirrorOpenRequest.take() { openMirrorURL(url) }
+        }
+    }
+
+    /// A `mirror://` link: widgets, controls, notifications.
+    private func openMirrorURL(_ url: URL) {
+        guard url.scheme == "mirror" else { return }
+        #if os(macOS)
+        if macHandleWidgetURL(url) { return }
+        #endif
+        switch url.host {
+        case "write":
+            if let indexString = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "promptIndex" })?.value,
+               let index = Int(indexString), WritingPrompts.all.indices.contains(index) {
+                widgetPromptText = WritingPrompts.all[index]
+                showWriteFromWidgetPrompt = true
+            } else {
+                selectedTab = 1
+                selectedSidebarItem = .write
+            }
+        case "entries":
+            selectedTab = 0
+            selectedSidebarItem = .entries
+        case "mood-checkin":
+            // The Log Mood control; presents once the screen is free (canPresentMoodCheckIn).
+            moodCheckInPresenter.pending = true
+        case "scratch-note":
+            // The Scratch Note control and the Still Open widget's buttons (`?start=`); presents
+            // once the screen is free (canPresentScratchNote).
+            scratchNotePresenter.start = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "start" })?.value.flatMap(ScratchNoteStart.init(rawValue:))
+            scratchNotePresenter.pending = true
+        case "still-open":
+            // The Still Open widget; in the Scratch Note's sheet slot, so it waits the same way.
+            scratchNotePresenter.stillOpenPending = true
+        case "insights", "nudge":
+            selectedTab = 2
+            selectedSidebarItem = .insights
+        case "upgrade":
+            showPaywall = true
+        case "entry":
+            if let idString = url.pathComponents.dropFirst().first,
+               let uuid = UUID(uuidString: idString) {
+                deepLinkEntryID = uuid
                 selectedTab = 0
                 selectedSidebarItem = .entries
-            case "mood-checkin":
-                // The Log Mood control; presents once the screen is free (canPresentMoodCheckIn).
-                moodCheckInPresenter.pending = true
-            case "scratch-note":
-                // The Scratch Note control and the Still Open widget's buttons (`?start=`); presents
-                // once the screen is free (canPresentScratchNote).
-                scratchNotePresenter.start = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                    .queryItems?.first(where: { $0.name == "start" })?.value.flatMap(ScratchNoteStart.init(rawValue:))
-                scratchNotePresenter.pending = true
-            case "still-open":
-                // The Still Open widget; in the Scratch Note's sheet slot, so it waits the same way.
-                scratchNotePresenter.stillOpenPending = true
-            case "insights", "nudge":
-                selectedTab = 2
-                selectedSidebarItem = .insights
-            case "upgrade":
-                showPaywall = true
-            case "entry":
-                if let idString = url.pathComponents.dropFirst().first,
-                   let uuid = UUID(uuidString: idString) {
-                    deepLinkEntryID = uuid
-                    selectedTab = 0
-                    selectedSidebarItem = .entries
-                }
-            default:
-                break
             }
+        default:
+            break
         }
     }
 

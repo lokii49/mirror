@@ -194,12 +194,13 @@ private extension View {
 
 /// The small widget's "+" (3.1.10, backlog 15, owner picked option B): a new Scratch Note set up as
 /// a checklist, like the medium widget's Checklist button. Every plan. A Link doesn't work in a small
-/// widget, so it's a button running `OpenURLIntent` (iOS 18 / macOS 15); earlier systems keep the
-/// one-tap widget. The circle is 30 pt, the tap area 44 pt.
+/// widget, so it's a button running `OpenMirrorLinkIntent`, which opens the app (not
+/// `OpenURLIntent`: that opens universal links only, and did nothing on device). Shown on iOS 18 /
+/// macOS 15 as before; earlier systems keep the one-tap widget. The circle is 30 pt, the tap area 44 pt.
 @available(iOS 18.0, macOS 15.0, *)
 private struct StillOpenPlusButton: View {
     var body: some View {
-        Button(intent: OpenURLIntent(StillOpenLink.checklist)) {
+        Button(intent: OpenMirrorLinkIntent(StillOpenLink.checklist)) {
             Image(systemName: "plus")
                 .font(.system(size: 14, weight: .semibold))
                 .foregroundStyle(WidgetTheme.violetLight)
