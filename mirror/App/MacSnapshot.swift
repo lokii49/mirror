@@ -423,8 +423,14 @@ enum MacSnapshot {
         }
     }
 
+    /// Once per launch: a main window reopened mid-run (the check-in "reopen" case) appears again
+    /// and would start a second run over the first.
+    @MainActor private static var started = false
+
     @MainActor
     static func run(context: ModelContext) async {
+        guard !started else { return }
+        started = true
         if MacEditorSelfTest.isRequested {
             let lines = MacEditorSelfTest.run()
             try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
@@ -518,9 +524,18 @@ enum MacSnapshot {
         // Today's entries go into a kept-out collection and today's check-ins are removed, so no
         // mood is logged; the check-in time is set to the next minute. Cases: front (on Today at
         // the time: sheet), write (typing in Write: none, then leaving Write: sheet), back (hidden
-        // at the time: none, then back: sheet), logged (a check-in today: none).
+        // at the time: none, then back: sheet), switch (another app in front, window visible: same),
+        // reopen (main window closed: none, reopened: sheet), logged (a check-in today: none).
         if let scenario = CommandLine.arguments.first(where: { $0.hasPrefix("--macSnapshotCheckInOnly=") })?
             .split(separator: "=").last.map(String.init) {
+            // The main window itself: after a reopen, mainWindow() can land on a small helper window.
+            func checkInWindow() -> NSWindow? { MacMainWindow.existing ?? mainWindow() }
+            // Closing the main window cancels this task, and a cancelled Task.sleep returns at once.
+            func pause(_ seconds: Double) async {
+                await withCheckedContinuation { done in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { done.resume() }
+                }
+            }
             let start = Calendar.current.startOfDay(for: Date())
             let today = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= start }))) ?? []
             if let kept = try? JournalOrganizationStore.createCollection(name: "Synthetic kept out", keepOutOfInsights: true, in: context) {
@@ -540,14 +555,16 @@ enum MacSnapshot {
                                                  matchingPolicy: .nextTime) ?? Date().addingTimeInterval(60)
             let parts = Calendar.current.dateComponents([.hour, .minute], from: fire)
             func report(_ label: String) {
-                let main = mainWindow()
+                let main = checkInWindow()
                 NSLog("CHECKIN %@ %@: sheet=%d active=%d key=%d bannerHeld=%d shown=%@", scenario, label,
                       main?.attachedSheet != nil ? 1 : 0, NSApp.isActive ? 1 : 0, main?.isKeyWindow == true ? 1 : 0,
                       MirrorNotificationDelegate.macCheckInHandledInApp ? 1 : 0, defaults.string(forKey: MoodCheckInShownDay.key) ?? "-")
             }
+            NSApp.activate(ignoringOtherApps: true)
+            checkInWindow()?.makeKeyAndOrderFront(nil)
             go(scenario == "write" ? "write" : "today")
-            try? await Task.sleep(for: .seconds(2))
-            if scenario == "write", let main = mainWindow() {
+            await pause(2)
+            if scenario == "write", let main = checkInWindow() {
                 func editor(in view: NSView) -> NSTextView? {
                     if let text = view as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
                     for sub in view.subviews { if let found = editor(in: sub) { return found } }
@@ -560,26 +577,50 @@ enum MacSnapshot {
             defaults.set(parts.minute ?? 0, forKey: "moodCheckInMinute")
             report("before")
             if scenario == "back" {
-                try? await Task.sleep(for: .seconds(1))
+                await pause(1)
                 NSApp.hide(nil)
             }
-            try? await Task.sleep(for: .seconds(max(1, fire.timeIntervalSinceNow) + 5))
+            if scenario == "switch" {
+                // Another app in front, MirrorNotes' window still on screen.
+                await pause(1)
+                NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
+            }
+            if scenario == "reopen" {
+                await pause(1)
+                checkInWindow()?.close()
+            }
+            await pause(max(1, fire.timeIntervalSinceNow) + 5)
             report("at-time")
             if scenario == "front" || scenario == "logged" {
-                capture(mainWindow()?.attachedSheet ?? mainWindow(), name: "checkin-\(scenario)")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-\(scenario)")
             }
             if scenario == "write" {
                 go("today")
-                try? await Task.sleep(for: .seconds(4))
+                await pause(4)
                 report("left-write")
-                capture(mainWindow()?.attachedSheet ?? mainWindow(), name: "checkin-write-after")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-write-after")
+            }
+            if scenario == "switch" {
+                NSApp.activate(ignoringOtherApps: true)
+                checkInWindow()?.makeKeyAndOrderFront(nil)
+                await pause(5)
+                report("came-back")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-switch")
+            }
+            if scenario == "reopen" {
+                MacMainWindow.bringForward()
+                await pause(1)
+                MacMainWindow.existing?.makeKeyAndOrderFront(nil)
+                await pause(5)
+                report("reopened")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-reopen")
             }
             if scenario == "back" {
                 NSApp.unhide(nil)
                 NSApp.activate(ignoringOtherApps: true)
-                try? await Task.sleep(for: .seconds(5))
+                await pause(5)
                 report("came-back")
-                capture(mainWindow()?.attachedSheet ?? mainWindow(), name: "checkin-back")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-back")
             }
             NSApp.terminate(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }

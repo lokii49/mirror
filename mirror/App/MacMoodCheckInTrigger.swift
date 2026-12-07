@@ -50,6 +50,18 @@ struct MacMoodCheckInTrigger: ViewModifier {
                 if phase == .active { attemptSoon() }
             }
             .onAppear { attemptSoon() }
+            // Any return to the app (a click from another app, unlock, wake), whatever the scene does.
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                attemptSoon()
+            }
+            // Back to the main window from Settings, a New Entry window or a sheet while waiting.
+            .onReceive(NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification)) { note in
+                if waiting, let window = note.object as? NSWindow, window === MacMainWindow.existing { attemptSoon() }
+            }
+            // What's New closed, or onboarding finished.
+            .onChange(of: ready) { _, isReady in
+                if isReady { attemptSoon() }
+            }
             .onChange(of: destination) { _, _ in
                 if waiting { attempt() }
             }

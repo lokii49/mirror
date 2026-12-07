@@ -12,9 +12,11 @@ enum MoodCheckInPrompt {
         calendar.date(bySettingHour: hour, minute: minute, second: 0, of: now)
     }
 
-    /// Past today's check-in time, and the check-in hasn't been shown today.
+    /// Past today's check-in time, and the check-in hasn't been shown today. A mark later than
+    /// today (another device on a clock or time zone ahead) counts as shown: stamping today
+    /// can't replace it, so treating it as not shown would reopen the sheet on every foreground.
     static func isDue(now: Date, hour: Int, minute: Int, shownDay: String, calendar: Calendar = .current) -> Bool {
-        guard shownDay != DateHelpers.dayIdentifier(for: now),
+        guard shownDay < DateHelpers.dayIdentifier(for: now),
               let time = time(on: now, hour: hour, minute: minute, calendar: calendar) else { return false }
         return now >= time
     }
@@ -62,7 +64,7 @@ enum MoodCheckInShownDay {
     @MainActor
     static func stamp(_ day: String, defaults: UserDefaults = .standard,
                       cloud: NSUbiquitousKeyValueStore? = .default) {
-        defaults.set(day, forKey: key)
+        defaults.set(later(defaults.string(forKey: key), day), forKey: key)
         if let cloud, later(cloud.string(forKey: key), day) == day {
             cloud.set(day, forKey: key)
         }

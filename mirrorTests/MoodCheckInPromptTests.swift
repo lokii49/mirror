@@ -37,6 +37,18 @@ struct MoodCheckInPromptTests {
         #expect(MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: DateHelpers.dayIdentifier(for: at(10, 30, daysAgo: 1))))
     }
 
+    @Test func aMarkLaterThanTodayCountsAsShown() throws {
+        let now = at(10, 30)
+        let tomorrow = try #require(calendar.date(byAdding: .day, value: 1, to: now))
+        #expect(!MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: DateHelpers.dayIdentifier(for: tomorrow)))
+        // Stamping today can't replace a later mark from another device, and it stays not due.
+        let defaults = try #require(UserDefaults(suiteName: "MoodCheckInPromptTests.\(UUID().uuidString)"))
+        defaults.set(DateHelpers.dayIdentifier(for: tomorrow), forKey: MoodCheckInShownDay.key)
+        MoodCheckInShownDay.stamp(DateHelpers.dayIdentifier(for: now), defaults: defaults, cloud: nil)
+        #expect(defaults.string(forKey: MoodCheckInShownDay.key) == DateHelpers.dayIdentifier(for: tomorrow), "the later mark stays")
+        #expect(!MoodCheckInPrompt.isDue(now: now, hour: 9, minute: 0, shownDay: defaults.string(forKey: MoodCheckInShownDay.key) ?? ""))
+    }
+
     @Test func nextTimeIsTodayWhileAheadElseTomorrow() throws {
         let morning = at(8, 0)
         #expect(MoodCheckInPrompt.nextTime(after: morning, hour: 9, minute: 15) == at(9, 15))

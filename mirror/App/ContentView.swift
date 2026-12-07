@@ -418,6 +418,9 @@ struct ContentView: View {
             }
         }
         .onAppear {
+            // Another device's "shown today" mark: listen from launch, not only from the first
+            // scene-phase change.
+            MoodCheckInShownDay.sync()
             if !onboardingComplete && !Self.hasLaunchTabOverride {
                 selectedTab = 0
                 selectedSidebarItem = .entries
