@@ -203,7 +203,10 @@ nonisolated enum EntrySearch {
 
     /// What to highlight for each word in these texts: the whole phrase where it appears,
     /// otherwise its parts.
+    /// Folds the texts only when a word has parts: every matching entry's excerpt calls this, so a
+    /// search with no Japanese or Chinese word doesn't fold whole entries a second time.
     static func values(of words: [Word], in texts: [String]) -> [String] {
+        guard words.contains(where: { !$0.parts.isEmpty }) else { return words.map(\.phrase) }
         let folded = texts.map(fold)
         return words.flatMap { word -> [String] in
             word.parts.isEmpty || folded.contains(where: { $0.contains(word.phrase) }) ? [word.phrase] : word.parts

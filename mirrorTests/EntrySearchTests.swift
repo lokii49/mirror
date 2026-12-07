@@ -205,4 +205,11 @@ struct EntrySearchTests {
         #expect(EntrySearch.values(of: words, in: ["東京へ旅行。", "river"]) == ["東京", "旅行", "river"])
         #expect(EntrySearch.values(of: words, in: ["東京旅行と東京。"]) == ["東京旅行", "river"])
     }
+
+    @Test func wordsWithoutPartsAreTheirPhrasesWhateverTheText() {
+        let words = EntrySearchQuery.parse("river walk").textWords
+        #expect(words.allSatisfy { $0.parts.isEmpty })
+        #expect(EntrySearch.values(of: words, in: ["Nothing about it here."]) == ["river", "walk"])
+        #expect(EntrySearch.values(of: words, in: []) == ["river", "walk"])
+    }
 }
