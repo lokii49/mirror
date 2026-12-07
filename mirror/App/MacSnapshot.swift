@@ -1019,6 +1019,13 @@ enum MacSnapshot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
+        // Tab order on the Insights pages (backlog 20), with Keyboard navigation on.
+        if CommandLine.arguments.contains("--macSnapshotTabOnly") {
+            await tabPass(context: context, mainWindow: mainWindow, go: go)
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // One New Entry window (backlog 21): File > New Entry in New Window twice, then close and
         // once more. Logs how many New Entry windows are open after each step.
         if CommandLine.arguments.contains("--macSnapshotNewEntryOnly") {
@@ -2014,6 +2021,90 @@ extension MacSnapshot {
         capture(window, name: "input-digest-rest")
 
         NSLog("INPUT DONE")
+    }
+}
+
+// MARK: - Tab order on the Insights pages (DEBUG, backlog 20)
+
+extension MacSnapshot {
+    @MainActor
+    static func tabPass(context: ModelContext, mainWindow: () -> NSWindow?, go: (String) -> Void) async {
+        SampleData.seedWeeklyDigestSample(into: context)
+        SampleData.seedPriorWeekDigestSample(into: context)
+        SampleData.seedMonthlyReportSample(into: context)
+        try? context.save()
+        mainWindow()?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        try? await Task.sleep(for: .seconds(2))
+        guard let window = mainWindow() else { NSLog("TAB no window"); return }
+        NSLog("TAB keyboard navigation: %@", NSApp.isFullKeyboardAccessEnabled ? "on" : "off")
+        // Keys come from the shell (scratchpad tab3.sh answers each READY line with cliclick); a
+        // local monitor counts what actually arrives, so each reading follows its key.
+        final class Counter { var keys = 0 }
+        let counter = Counter()
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            counter.keys += 1
+            NSLog("TAB key %d flags %lu", Int(event.keyCode), event.modifierFlags.rawValue & NSEvent.ModifierFlags.deviceIndependentFlagsMask.rawValue)
+            return event
+        }
+        defer { if let monitor { NSEvent.removeMonitor(monitor) } }
+        func press(_ what: String, _ tag: String) async {
+            // In-app key events: cliclick's plain Tab and Space never reached this copy (Shift-Tab did).
+            switch what {
+            case "KEY": key(48, "\t", to: window)
+            case "SPACE": key(49, " ", to: window)
+            default:
+                for type in [NSEvent.EventType.keyDown, .keyUp] {
+                    if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: .shift,
+                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                context: nil, characters: "\u{19}", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48) {
+                        window.sendEvent(e)
+                    }
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(600))
+        }
+        func numbers() -> String {
+            axTexts(window).map(\.text).filter { $0.range(of: #"^\d+(\.\d)?d?$"#, options: .regularExpression) != nil }.prefix(4).joined(separator: ",")
+        }
+        func month() -> String {
+            axTexts(window).map(\.text).first { $0.range(of: #"^[A-Z][a-z]+ \d{4}$"#, options: .regularExpression) != nil } ?? "?"
+        }
+        // Action probes past the sidebar's 11 rows: Space on each page stop; a range button changes
+        // the counts, a month arrow the month; the page's own focus does nothing.
+        for page in ["mood", "report"] {
+            go(page)
+            try? await Task.sleep(for: .seconds(3))
+            window.makeFirstResponder(nil)
+            try? await Task.sleep(for: .seconds(1))
+            for _ in 1...11 { await press("KEY", "\(page)-skip") }
+            for stop in 12...17 {
+                await press("KEY", "\(page)-probe")
+                let before = page == "mood" ? numbers() : month()
+                await press("SPACE", "\(page)-probe")
+                try? await Task.sleep(for: .milliseconds(600))
+                let after = page == "mood" ? numbers() : month()
+                NSLog("TAB probe %@ stop %d: Space %@ -> %@", page, stop, before, after)
+                capture(window, name: "tab-probe-\(page)-\(stop)")
+            }
+        }
+        if CommandLine.arguments.contains("--tabProbeOnly") { NSLog("TAB DONE"); return }
+        // The order: 14 Tabs from a cleared focus on each page, a capture after each.
+        for page in ["mood", "report", "digest", "ask", "today"] {
+            go(page)
+            try? await Task.sleep(for: .seconds(3))
+            window.makeFirstResponder(nil)
+            NSLog("TAB READY-PAGE %@", page)
+            try? await Task.sleep(for: .seconds(1))
+            capture(window, name: "tab-\(page)-00")
+            for step in 1...14 {
+                await press("KEY", "\(page)-\(step)")
+                capture(window, name: String(format: "tab-%@-%02d", page, step))
+            }
+            await press("SHIFT", page)
+            capture(window, name: "tab-\(page)-shift")
+        }
+        NSLog("TAB DONE")
     }
 }
 

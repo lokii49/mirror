@@ -213,6 +213,21 @@ struct MoodTimelineView: View {
         .background(MirrorTheme.bgBase)
         #if os(macOS)
         .macPage("Mood timeline")
+        // Page keys (backlog 20), on the page as Monthly report has them: focus on the scroll view
+        // itself kept Tab from reaching the range buttons inside it.
+        .focusable()
+        .focusEffectDisabled()
+        .focused($macTimelineFocused)
+        .onAppear { macTimelineFocused = true }
+        .onKeyPress(.leftArrow) { sendChartKey(.previous) }
+        .onKeyPress(.rightArrow) { sendChartKey(.next) }
+        .onKeyPress(.escape) { sendChartKey(.clear) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "123")) { press in
+            guard subscriptionService.isDeep, let digit = Int(press.characters),
+                  TimeRange.allCases.indices.contains(digit - 1) else { return .ignored }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedRange = TimeRange.allCases[digit - 1] }
+            return .handled
+        }
         #endif
         .navigationTitle("Mood Timeline")
         .navigationBarTitleDisplayMode(.inline)
@@ -260,20 +275,6 @@ struct MoodTimelineView: View {
             recomputeHeatmapCache()
             recomputeStreakCaches()
         }
-        #if os(macOS)
-        .focusable()
-        .focusEffectDisabled()
-        .focused($macTimelineFocused)
-        .onAppear { macTimelineFocused = true }
-        .onKeyPress(.leftArrow) { sendChartKey(.previous) }
-        .onKeyPress(.rightArrow) { sendChartKey(.next) }
-        .onKeyPress(.escape) { sendChartKey(.clear) }
-        .onKeyPress(characters: CharacterSet(charactersIn: "123")) { press in
-            guard let digit = Int(press.characters), TimeRange.allCases.indices.contains(digit - 1) else { return .ignored }
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedRange = TimeRange.allCases[digit - 1] }
-            return .handled
-        }
-        #endif
     }
 
     #if os(macOS)
