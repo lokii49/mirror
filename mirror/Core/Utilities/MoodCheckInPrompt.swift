@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// When the mood check-in opens by itself. iPhone and iPad: the first time the app comes to the
+/// When the mood check-in opens by itself. iPhone and iPad: the first launch or return to the
 /// foreground after the check-in time. Mac (3.1.10, backlog 19, owner option C): at the check-in
 /// time when MirrorNotes is in front, else the first time it comes back after it
 /// (`MacMoodCheckInTrigger`). Either way at most once a day: every presentation (by itself, the

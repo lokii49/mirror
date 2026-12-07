@@ -70,8 +70,8 @@ struct ContentView: View {
     @AppStorage("mirrorAppearanceMode") private var appearanceMode: String = "system"
 
     // Auto mood check-in prompt: if the user hasn't logged a mood today and it's
-    // past their preferred check-in time, surface the sheet the next time the app
-    // comes to the foreground. `moodCheckInShownDay` is stamped at the single
+    // past their preferred check-in time, surface the sheet on launch or the next
+    // time the app comes to the foreground. `moodCheckInShownDay` is stamped at the single
     // presentation site below (any path — auto, notification tap, manual button),
     // so the prompt fires at most once per day and a dismissed reminder isn't
     // re-nagged an hour later.
@@ -421,6 +421,10 @@ struct ContentView: View {
             // Another device's "shown today" mark: listen from launch, not only from the first
             // scene-phase change.
             MoodCheckInShownDay.sync()
+            // A fresh launch after the check-in time asks too (owner, 2026-12-07): a cold launch
+            // doesn't always deliver a scene-phase change. Same rules; the 2 s re-check inside
+            // stops a second sheet when the scene's `.active` also fires.
+            maybeAutoPromptMoodCheckIn()
             if !onboardingComplete && !Self.hasLaunchTabOverride {
                 selectedTab = 0
                 selectedSidebarItem = .entries
