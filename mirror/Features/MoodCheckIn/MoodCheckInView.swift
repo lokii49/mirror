@@ -24,7 +24,7 @@ final class MoodCheckInPresenter {
 
     /// This visit was opened by a link: a widget, a Control Center control, a notification that
     /// opens a page. The person came for that, so the check-in doesn't open by itself until the
-    /// next visit (owner, 2026-12-07, for widgets and controls; links from notifications too). Set by ContentView's link handler; cleared when the app
+    /// next visit (owner, 2026-12-07, links from notifications included). Set by ContentView's link handler; cleared when the app
     /// goes to the background (iPhone) or stops being the active app (Mac). The check-in
     /// reminder, the Log Mood control and "Log mood" still open it.
     var openedByLink = false
