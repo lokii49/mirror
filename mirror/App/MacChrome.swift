@@ -166,6 +166,17 @@ struct MacSidebar: View {
 
     /// Collections and saved views get rows only when there are some, and never while App Lock
     /// covers the journal: a journal without them keeps the sidebar it had.
+    /// The collection Entries shows is gone (deleted from its Settings sheet, Organize or another
+    /// device): back to All entries, not an empty "Missing collection". Fetched, not read from
+    /// `collections`, so a collection made a moment ago (not yet in the query) isn't taken for gone.
+    private func dropMissingCollection() {
+        guard case .collection(let id) = scope.shown else { return }
+        var descriptor = FetchDescriptor<JournalCollection>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let count = try? modelContext.fetchCount(descriptor), count == 0 else { return }
+        scope.pending = .scope(.all)
+    }
+
     private var showsLibrary: Bool {
         !appLock.hidesContent && (!library.collections.isEmpty || !library.views.isEmpty)
     }
@@ -240,10 +251,11 @@ struct MacSidebar: View {
                     : MacSidebarLibrary.load(collections: collections, views: savedViews, context: modelContext)
                 // The collection Entries shows is gone (deleted from its Settings sheet, Organize
                 // or another device): back to All entries, not an empty "Missing collection".
-                if case .collection(let id) = scope.shown, !collections.contains(where: { $0.id == id }) {
-                    scope.pending = .scope(.all)
-                }
+                dropMissingCollection()
             }
+            // A saved view can point at a deleted collection too: check when the list changes
+            // collection, not only at the next journal change (which then cleared the view late).
+            .onChange(of: scope.shown) { _, _ in dropMissingCollection() }
 
             Spacer(minLength: 0)
 

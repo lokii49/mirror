@@ -2051,17 +2051,23 @@ extension EntriesTabView {
         MacEntriesScope.shared.pending = nil
         switch request {
         case .scope(let scope):
-            // Leaving a saved view drops its filters and search (clicking Entries from a view
-            // must leave it, and its moods and dates mustn't ride into a collection). Anything
-            // the user typed or picked stays: a search for "coffee" carries into the collection
-            // clicked next (owner, 2026-12-07).
-            let leavingView = MacEntriesScope.shared.activeViewID != nil
+            // Leaving a saved view opened from the sidebar drops its filters and search (clicking
+            // Entries from a view must leave it, and its moods and dates mustn't ride into a
+            // collection). Anything the user typed or picked stays, even when it happens to match
+            // a saved view: a search for "coffee" carries into the collection clicked next
+            // (owner, 2026-12-07).
+            let shared = MacEntriesScope.shared
+            let leavingView = shared.openedViewID != nil && shared.openedViewID == shared.activeViewID
+            shared.openedViewID = nil
             withAnimation(.easeInOut(duration: 0.2)) {
                 if leavingView { clearFiltersAndSearch() }
                 filters.collection = scope
             }
         case .view(let id):
-            if let payload = savedViewModels.first(where: { $0.id == id })?.payload { applySavedView(payload) }
+            if let payload = savedViewModels.first(where: { $0.id == id })?.payload {
+                applySavedView(payload)
+                MacEntriesScope.shared.openedViewID = id
+            }
         }
     }
 

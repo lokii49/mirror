@@ -25,12 +25,17 @@ final class MacEntriesScope {
     var shown: EntryFilterCriteria.CollectionScope = .all
     var activeViewID: UUID?
     var activeViewName: String?
+    /// The saved view last opened from the sidebar, while the list still shows it unchanged.
+    /// Only leaving that clears filters and search: a search typed by hand that happens to match
+    /// a saved view is the user's own and carries into the next collection.
+    var openedViewID: UUID?
 
     /// The page left the screen: nothing is highlighted inside Entries.
     func pageGone() {
         shown = .all
         activeViewID = nil
         activeViewName = nil
+        openedViewID = nil
     }
 }
 
@@ -142,6 +147,8 @@ struct MacSidebarLibrarySection: View {
     @State private var nameDraft = ""
     @State private var settingsFor: JournalCollection?
     @State private var pendingDelete: JournalCollection?
+    /// This section told `MoodCheckInPresenter` a sheet or dialog of its is up.
+    @State private var reportedSheet = false
     @State private var errorMessage: String?
 
     private var onEntries: Bool { selection == .entries }
@@ -195,6 +202,13 @@ struct MacSidebarLibrarySection: View {
         }
         .onChange(of: settingsFor != nil || renamingCollection != nil || renamingView != nil || pendingDelete != nil) { _, up in
             MoodCheckInPresenter.shared.blockedByOtherSheet = up
+            reportedSheet = up
+        }
+        // The section can go (App Lock, the last collection deleted elsewhere) with its sheet up;
+        // the flag must not stay set for the rest of the session.
+        .onDisappear {
+            if reportedSheet { MoodCheckInPresenter.shared.blockedByOtherSheet = false }
+            reportedSheet = false
         }
         .sheet(item: $settingsFor) { collection in
             NavigationStack {
