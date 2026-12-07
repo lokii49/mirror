@@ -21,6 +21,13 @@ struct ReaderMatchesTests {
         #expect(ranges.map { ns.substring(with: $0) } == ["ランニング", "川沿い"])
     }
 
+    @Test func aWordRepeatedBackToBackCountsEachTime() {
+        let text = "We laughed: hahaha. 谢谢谢谢 for the tea."
+        let ns = text as NSString
+        #expect(ReaderMatches.ranges(of: ["ha"], in: text).map { ns.substring(with: $0) } == ["ha", "ha", "ha"])
+        #expect(ReaderMatches.ranges(of: ["谢谢"], in: text).count == 2)
+    }
+
     @Test func locateOrdersBodyLinesThenVoiceNotesAndSkipsPhotoTokens() {
         let text = "River walk.\n\(NoteEditorCodec.appendingPhotoTokens(to: "", count: 1).trimmingCharacters(in: .whitespacesAndNewlines))\nBack by the river."
         let matches = ReaderMatches.locate(terms: ["river"], text: text, transcripts: [["Nothing here"], ["The river was loud"]])

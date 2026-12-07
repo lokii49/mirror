@@ -62,30 +62,35 @@ nonisolated enum ReaderMatches {
     }
 
     /// Non-overlapping occurrences of any term, in order, in the original text's
-    /// UTF-16 coordinates (whole composed characters, so accents stay intact). Terms that
-    /// touch are one match: a Japanese search's words can sit side by side (川|沿い).
+    /// UTF-16 coordinates (whole composed characters, so accents stay intact). Different terms
+    /// that touch are one match: a Japanese search's words can sit side by side (川|沿い). The
+    /// same term repeated back to back ("ha" in "hahaha") stays one match per occurrence.
     static func ranges(of terms: [String], in text: String) -> [NSRange] {
         guard !text.isEmpty else { return [] }
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         let locale = Locale(identifier: "en_US_POSIX")
         let ns = text as NSString
-        var found: [NSRange] = []
-        for term in terms where !term.isEmpty {
+        var found: [(range: NSRange, term: Int)] = []
+        for (index, term) in terms.enumerated() where !term.isEmpty {
             var cursor = text.startIndex
             while cursor < text.endIndex,
                   let range = text.range(of: term, options: options, range: cursor..<text.endIndex, locale: locale) {
-                found.append(ns.rangeOfComposedCharacterSequences(for: NSRange(range, in: text)))
+                found.append((ns.rangeOfComposedCharacterSequences(for: NSRange(range, in: text)), index))
                 cursor = range.upperBound
             }
         }
-        found.sort { $0.location != $1.location ? $0.location < $1.location : $0.length > $1.length }
+        found.sort { $0.range.location != $1.range.location ? $0.range.location < $1.range.location : $0.range.length > $1.range.length }
         var merged: [NSRange] = []
-        for range in found {
-            if let last = merged.last, range.location <= NSMaxRange(last) {
+        var lastTerm = -1
+        for (range, term) in found {
+            if let last = merged.last,
+               range.location < NSMaxRange(last) || (range.location == NSMaxRange(last) && term != lastTerm) {
                 merged[merged.count - 1] = NSUnionRange(last, range)
+                lastTerm = term
                 continue
             }
             merged.append(range)
+            lastTerm = term
         }
         return merged
     }
