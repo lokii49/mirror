@@ -170,6 +170,17 @@ actor SemanticSearchService {
         SHA256.hash(data: Data(text.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// At least `minimumCoverage` of the documents are indexed and current, and of those in
+    /// `among` too when Ask is limited to a collection. `current[i]` is `ids[i]`'s state.
+    nonisolated static func coversEnough(current: [Bool], ids: [UUID], among: Set<UUID>?) -> Bool {
+        func enough(_ states: [Bool]) -> Bool {
+            states.isEmpty || Double(states.filter { $0 }.count) / Double(states.count) >= minimumCoverage
+        }
+        guard !current.isEmpty, enough(current) else { return false }
+        guard let among else { return true }
+        return enough(zip(ids, current).filter { among.contains($0.0) }.map(\.1))
+    }
+
     private func isCurrent(_ document: Document) -> Bool {
         index[document.id]?.textHash == Self.textHash(Self.embeddedText(document.text))
     }
@@ -239,12 +250,15 @@ actor SemanticSearchService {
     /// The `limit` documents closest to `question`, best first, or nil when Ask should use keyword
     /// search instead: no model yet, or the index doesn't cover enough of the journal (a backfill
     /// is started for next time). `documents` must be the readable entries, newest first; ties keep
-    /// that order. `among` (Ask inside one collection) ranks only those ids; coverage and the index
-    /// still go by every document, since a refresh drops vectors of documents it isn't given.
+    /// that order. `among` (Ask inside one collection) ranks only those ids; the index still goes
+    /// by every document, since a refresh drops vectors of documents it isn't given. Coverage must
+    /// hold for the journal and for the collection: a new collection's entries can all sit in the
+    /// journal's unindexed 5%, and ranking only its indexed few would miss the rest.
     func search(question: String, in documents: [Document], limit: Int, among: Set<UUID>? = nil) async -> [UUID]? {
         guard modelState == .installed, !documents.isEmpty else { return nil }
-        let covered = documents.filter(isCurrent).count
-        guard Double(covered) / Double(documents.count) >= Self.minimumCoverage else {
+        let current = documents.map(isCurrent)
+        let covered = current.filter { $0 }.count
+        guard Self.coversEnough(current: current, ids: documents.map(\.id), among: among) else {
             Task { await refresh(documents) }
             return nil
         }

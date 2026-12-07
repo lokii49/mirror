@@ -83,4 +83,24 @@ struct SemanticAskRetrievalTests {
         damaged[damaged.count - 1] ^= 0xFF
         #expect(SemanticSearchService.openIndex(damaged) == nil)
     }
+
+    /// Inside a collection the index must cover the collection too, not only the journal: a new
+    /// collection's entries can all be the journal's unindexed few (3.1.10 review).
+    @Test func coverageCountsInsideTheCollection() {
+        let ids = (0..<100).map { _ in UUID() }
+        // 97 of 100 indexed: enough for the journal.
+        var current = Array(repeating: true, count: 100)
+        for i in 97..<100 { current[i] = false }
+        #expect(SemanticSearchService.coversEnough(current: current, ids: ids, among: nil))
+        // A collection of the 3 unindexed and 2 indexed entries: 40%, so keyword search instead.
+        let collection = Set(ids[95..<100])
+        #expect(!SemanticSearchService.coversEnough(current: current, ids: ids, among: collection))
+        // A fully indexed collection still uses the index.
+        #expect(SemanticSearchService.coversEnough(current: current, ids: ids, among: Set(ids[0..<10])))
+        // A collection with no readable entries doesn't block the journal's check.
+        #expect(SemanticSearchService.coversEnough(current: current, ids: ids, among: [UUID()]))
+        // Too little of the journal indexed: never.
+        #expect(!SemanticSearchService.coversEnough(current: Array(repeating: false, count: 10), ids: Array(ids[0..<10]), among: nil))
+        #expect(!SemanticSearchService.coversEnough(current: [], ids: [], among: nil))
+    }
 }
