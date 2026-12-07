@@ -98,10 +98,8 @@ struct MacMoodCheckInTrigger: ViewModifier {
     /// opened by a widget or notification link (`MoodCheckInPresenter.openedByLink`): the person
     /// came for that. The check-in time itself, and the retries while typing, still ask.
     private func attempt(onReturn: Bool = false) {
-        if onReturn, MoodCheckInPresenter.shared.openedByLink {
-            waiting = false
-            return
-        }
+        // `waiting` stays: a check-in time that found someone typing still asks once they stop.
+        if onReturn, MoodCheckInPresenter.shared.openedByLink { return }
         let now = Date()
         // Shown on another device today ("Not now" on the iPhone): not again here.
         guard ready, enabled, !MoodCheckInPresenter.shared.pending,
