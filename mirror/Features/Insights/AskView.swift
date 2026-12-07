@@ -589,7 +589,7 @@ struct AskView: View {
                             .background(MirrorTheme.inkRaised, in: Capsule())
                             .overlay(Capsule().stroke(MirrorTheme.inkBorder, lineWidth: 1))
                     }
-                    .insightHoverButton(cornerRadius: 17, overLabel: true)
+                    .buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 16)

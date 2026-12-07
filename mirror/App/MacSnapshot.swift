@@ -1035,6 +1035,16 @@ enum MacSnapshot {
                 }
                 file.performActionForItem(at: index)
             }
+            func saveEnabled() -> String {
+                guard let file = NSApp.mainMenu?.items.first(where: { $0.title == "File" })?.submenu,
+                      let item = file.items.first(where: { $0.title == "Save Entry" }) else { return "missing" }
+                file.update()
+                return item.isEnabled ? "yes" : "no"
+            }
+            // Control: File > Save Entry with text in the main window's Write page.
+            NotificationCenter.default.post(name: .mirrorMacNewEntrySeeded, object: nil, userInfo: ["text": "Synthetic main window text"])
+            try? await Task.sleep(for: .seconds(2.5))
+            NSLog("NEWENTRY main window save item enabled: %@ (key=%@)", saveEnabled(), NSApp.keyWindow === mainWindow() ? "main" : "other")
             choose()
             try? await Task.sleep(for: .seconds(2.5))
             NSLog("NEWENTRY after-first: %d", newEntryWindows().count)
@@ -1934,6 +1944,10 @@ extension MacSnapshot {
         NSLog("INPUT READY-CLICK %@", topLeft(NSPoint(x: bulb.midX, y: bulb.midY)))
         try? await Task.sleep(for: .seconds(3))
         capture(window, name: "input-ask-suggestions")
+        // Hover tint on a suggestion chip in the input bar (over the label).
+        NSLog("INPUT READY-MOVE 2 %@", spot(527, 680))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-ask-chip-hover")
         let open = axTexts(window).count
         key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
         capture(window, name: "input-ask-esc1")
@@ -1941,7 +1955,7 @@ extension MacSnapshot {
         key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
         NSLog("INPUT ask esc 2: question cleared=%@", fieldHas("abc") ? "no" : "yes")
         // Hover tint over the label: a suggestion row.
-        NSLog("INPUT READY-MOVE 2 %@", spot(755, 452))
+        NSLog("INPUT READY-MOVE 3 %@", spot(755, 452))
         try? await Task.sleep(for: .seconds(2))
         capture(window, name: "input-ask-row-hover")
 
