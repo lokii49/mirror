@@ -1,2 +1,8 @@
-• Modifiez les entrées avec photos : les entrées avec des photos à la fin, ou entre les lignes comme l’iPhone peut les placer, s’ouvrent désormais pour être modifiées. Les photos entre les lignes restent en place pendant que vous modifiez les mots autour.
-• Tailles des photos : choisissez Miniature, Petite, Moyenne ou Pleine largeur dans le menu d’une photo, sous l’éditeur. À la lecture, les miniatures se placent côte à côte, trois par ligne.
+• Collections et vues enregistrées dans la barre latérale.
+• Aujourd’hui affiche votre série d’écriture, l’humeur de la semaine et Noter l’humeur.
+• Avec le rappel de point quotidien activé, le point s’ouvre tout seul à votre heure de point pendant que MirrorNotes est ouvert.
+• Collections : donnez à chacune une icône et une couleur. Demandez dans une collection.
+• Collez une image dans une entrée pour la joindre.
+• Aperçus : pointez un point d’humeur pour voir son entrée, utilisez les flèches dans la chronologie de l’humeur et voyez où se trouve Tab.
+• La recherche trouve les mots japonais et chinois tapés sans espaces.
+• Correction : deux fenêtres Nouvelle entrée ne partagent plus le même brouillon.

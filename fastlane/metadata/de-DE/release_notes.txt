@@ -1,5 +1,6 @@
-• Widget „Noch offen“: die Checklisten-Punkte, die du noch nicht abgehakt hast, auf deinem Home-Bildschirm. Hake sie dort ab, und sie sind in ihren Einträgen abgehakt, sobald du MirrorNotes öffnest. Seine Tasten beginnen in jedem Plan eine Checkliste, eine nummerierte Liste oder eine Erinnerung; die Liste braucht Core oder Deep.
-• Fotogrößen: Halte ein Foto gedrückt und wähle Miniatur, Klein, Mittel oder Volle Breite. Miniaturen stehen nebeneinander, drei pro Reihe – beim Schreiben und beim Lesen.
-• Halte ein Foto gedrückt und zieh es, um es zu verschieben, auch zwischen Miniaturen. Die Büroklammer fügt Fotos dort ein, wo dein Cursor steht.
-• Kopierst du Text mit Fotos darin oder schneidest ihn aus, kommen die Fotos mit, wenn du ihn in MirrorNotes einfügst.
-• Behoben: ein Absturz, wenn MirrorNotes in den Hintergrund ging, Wiederholen nach Widerrufen und ein doppelter Buchstabe beim Tippen direkt nach einem Foto.
+• Sammlungen: Gib jeder ein Symbol und eine Farbe.
+• In einer Sammlung fragen: Wähle sie oben in „Fragen“ aus dem Menü.
+• Das kleine Widget „Noch offen“ hat ein + für eine neue Checkliste.
+• Die Suche findet japanische und chinesische Wörter, die ohne Leerzeichen getippt sind.
+• Der Stimmungs-Check-in öffnet sich auch, wenn du MirrorNotes nach deiner Check-in-Zeit startest, und nicht mehr, wenn dich ein Widget oder eine Steuerung hergebracht hat.
+• Behoben: Die Steuerelemente im Kontrollzentrum und das + im Widget „Noch offen“ öffnen jetzt MirrorNotes; Japanisch, Chinesisch und Koreanisch tippen neben einem Foto; direkt nach einem verlinkten Foto getippte Wörter übernehmen nicht mehr seinen Link; der Rekorder öffnet sich bei eingeblendeter Tastatur nicht mehr mit Tasten außerhalb des Bildschirms.

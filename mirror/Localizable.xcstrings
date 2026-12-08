@@ -322,6 +322,70 @@
         }
       }
     },
+    "A + on the small Still Open widget" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ein + im kleinen Widget „Noch offen“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A + on the small Still Open widget"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un + en el widget pequeño de Pendientes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un + sur le petit widget Encore à faire"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Un + nel widget piccolo Ancora aperti"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "小さい「未完了」ウィジェットに＋"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "작은 남은 항목 위젯에 +"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Um + no widget pequeno Em aberto"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«+» на маленьком виджете «Ещё не сделано»"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "小号“未完成”小组件上的 +"
+          }
+        }
+      }
+    },
     "A new look: Paper & Ink" : {
       "localizations" : {
         "de" : {
@@ -1099,6 +1163,70 @@
         }
       }
     },
+    "Ask inside one collection" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In einer Sammlung fragen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ask inside one collection"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pregunta dentro de una colección"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Demandez dans une collection"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Chiedi in una raccolta"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1つのコレクションの中で質問"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "한 컬렉션 안에서 질문"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Pergunte dentro de uma coleção"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Спрашивайте в одной коллекции"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在一个合集里提问"
+          }
+        }
+      }
+    },
     "Book" : {
       "comment" : "Collection icon",
       "localizations" : {
@@ -1487,6 +1615,70 @@
         }
       }
     },
+    "Collections in the sidebar" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sammlungen in der Seitenleiste"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Collections in the sidebar"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Colecciones en la barra lateral"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les collections dans la barre latérale"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Raccolte nella barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "サイドバーにコレクション"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "사이드바에 컬렉션"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Coleções na barra lateral"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Коллекции в боковой панели"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "边栏中的合集"
+          }
+        }
+      }
+    },
     "Color" : {
       "localizations" : {
         "de" : {
@@ -1547,6 +1739,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "颜色"
+          }
+        }
+      }
+    },
+    "Color your collections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sammlungen mit Farbe"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Color your collections"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Colorea tus colecciones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Des couleurs pour vos collections"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Colora le tue raccolte"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "コレクションに色を"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "컬렉션에 색상을"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dê cor às suas coleções"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Цвета для коллекций"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "为合集配色"
           }
         }
       }
@@ -2454,6 +2710,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "礼物"
+          }
+        }
+      }
+    },
+    "Give each collection an icon and a color, on its page or when you make one. The color shows on its chip in Entries and its tile in Organize." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gib jeder Sammlung ein Symbol und eine Farbe – auf ihrer Seite oder beim Anlegen. Die Farbe erscheint auf ihrem Chip unter „Einträge“ und auf ihrer Kachel unter „Ordnen“."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Give each collection an icon and a color, on its page or when you make one. The color shows on its chip in Entries and its tile in Organize."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dale a cada colección un icono y un color, en su página o al crearla. El color aparece en su etiqueta en Entradas y en su recuadro en Organizar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Donnez à chaque collection une icône et une couleur, sur sa page ou en la créant. La couleur apparaît sur son étiquette dans Entrées et sur sa vignette dans Organiser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dai a ogni raccolta un’icona e un colore, nella sua pagina o quando la crei. Il colore compare sulla sua etichetta in Voci e sul suo riquadro in Organizza."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "コレクションごとにアイコンとカラーを選べます。コレクションのページか、作成するときに設定できます。カラーは「エントリー」のチップと「整理」のタイルに表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "컬렉션마다 아이콘과 색상을 지정하세요. 컬렉션 페이지에서나 새로 만들 때 고를 수 있습니다. 색상은 항목의 칩과 정리의 타일에 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dê a cada coleção um ícone e uma cor, na página dela ou ao criá-la. A cor aparece na etiqueta dela em Entradas e no bloco dela em Organizar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Задайте каждой коллекции значок и цвет — на её странице или при создании. Цвет виден на её метке в «Записях» и на её плитке в «Упорядочить»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "为每个合集选一个图标和颜色，可以在合集页面或新建时设置。颜色会显示在“条目”中的标签和“整理”中的卡片上。"
           }
         }
       }
@@ -3754,6 +4074,70 @@
         }
       }
     },
+    "More on Today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mehr unter „Heute“"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "More on Today"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Más en Hoy"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Plus dans Aujourd’hui"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Di più in Oggi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「今日」がさらに充実"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "더 풍성해진 오늘"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais em Hoje"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Больше в «Сегодня»"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“今天”内容更丰富"
+          }
+        }
+      }
+    },
     "More ways to start" : {
       "localizations" : {
         "de" : {
@@ -4901,6 +5285,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "来自今天的照片、体能训练和地点，在 Apple 自己的界面中选择。在你选择之前，MirrorNotes 不会收到任何内容。"
+          }
+        }
+      }
+    },
+    "Pick a collection from the menu at the top of Ask, and your next question looks only at its entries. If nothing there answers it, the question isn't counted." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wähle oben in „Fragen“ eine Sammlung aus dem Menü, und deine nächste Frage schaut nur in ihre Einträge. Findet sich dort keine Antwort, wird die Frage nicht gezählt."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a collection from the menu at the top of Ask, and your next question looks only at its entries. If nothing there answers it, the question isn't counted."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elige una colección en el menú de la parte superior de Preguntar y tu próxima pregunta mirará solo sus entradas. Si nada allí la responde, la pregunta no cuenta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Choisissez une collection dans le menu en haut de Demander : votre prochaine question ne regarde que ses entrées. Si rien n’y répond, la question n’est pas comptée."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scegli una raccolta dal menu in alto in Chiedi e la tua prossima domanda guarderà solo le sue voci. Se lì niente risponde, la domanda non viene contata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「質問」の上部のメニューからコレクションを選ぶと、次の質問はそのエントリーだけを見ます。そこに答えが見つからなければ、その質問は回数に数えられません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "질문 화면 위쪽 메뉴에서 컬렉션을 고르면 다음 질문은 그 컬렉션의 항목만 살펴봅니다. 거기서 답을 찾지 못하면 질문 횟수에 포함되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escolha uma coleção no menu no topo de Perguntar, e sua próxima pergunta olha só as entradas dela. Se nada ali responder, a pergunta não é contada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Выберите коллекцию в меню вверху «Спросить» — и следующий вопрос будет только о её записях. Если там нет ответа, вопрос не засчитывается."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在“提问”顶部的菜单中选择一个合集，下一个问题只会查看其中的条目。如果那里没有答案，这个问题不计入次数。"
           }
         }
       }
@@ -6200,6 +6648,70 @@
         }
       }
     },
+    "The small Still Open widget now has a + that starts a new checklist, as the larger one does." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das kleine Widget „Noch offen“ hat jetzt ein +, das eine neue Checkliste beginnt – wie das größere."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The small Still Open widget now has a + that starts a new checklist, as the larger one does."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El widget pequeño de Pendientes ahora tiene un + que empieza una lista de tareas nueva, como el grande."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le petit widget Encore à faire a maintenant un + qui lance une nouvelle liste de tâches, comme le grand."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il widget piccolo Ancora aperti ora ha un + che avvia un nuovo elenco di controllo, come quello più grande."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "小さい「未完了」ウィジェットにも、大きいものと同じく新しいチェックリストを始める＋が付きました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "작은 남은 항목 위젯에도 큰 위젯처럼 새 체크리스트를 시작하는 + 버튼이 생겼습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O widget pequeno Em aberto agora tem um + que começa uma nova lista de tarefas, como o maior."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "На маленьком виджете «Ещё не сделано» теперь есть «+», который начинает новый список задач, как на большом."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "小号“未完成”小组件现在也有一个 +，可以像大号小组件一样开始新的待办清单。"
+          }
+        }
+      }
+    },
     "Thumbnail" : {
       "comment" : "Photo size: back in the row of thumbnails",
       "localizations" : {
@@ -6261,6 +6773,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "缩略图"
+          }
+        }
+      }
+    },
+    "Today shows your writing streak and this week's mood, and Log mood sits at the top of the page." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Heute“ zeigt deine Schreibserie und die Stimmung dieser Woche, und „Stimmung eintragen“ steht oben auf der Seite."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Today shows your writing streak and this week's mood, and Log mood sits at the top of the page."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hoy muestra tu racha de escritura y el ánimo de esta semana, y Registrar ánimo está en la parte superior de la página."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aujourd’hui affiche votre série d’écriture et l’humeur de la semaine, et Noter l’humeur se trouve en haut de la page."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Oggi mostra la tua serie di scrittura e l’umore di questa settimana, e Registra umore è in cima alla pagina."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「今日」に連続記録の日数と今週の気分が表示され、ページ上部に「気分を記録」があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "오늘 화면에 연속 작성 기록과 이번 주 기분이 표시되고, 페이지 위쪽에 기분 기록이 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Hoje mostra sua sequência de escrita e o humor desta semana, e Registrar humor fica no topo da página."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Сегодня» показывает вашу серию записей и настроение за неделю, а «Записать настроение» — вверху страницы."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“今天”会显示你的连续写作天数和本周心情，“记录心情”就在页面顶部。"
           }
         }
       }
@@ -6589,6 +7165,70 @@
         }
       }
     },
+    "With the daily check-in reminder on, the mood check-in opens at your check-in time while MirrorNotes is open. If you're writing, it waits until you stop." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ist die Erinnerung für den täglichen Check-in an, öffnet sich der Stimmungs-Check-in zu deiner Check-in-Zeit, während MirrorNotes offen ist. Schreibst du gerade, wartet er, bis du aufhörst."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "With the daily check-in reminder on, the mood check-in opens at your check-in time while MirrorNotes is open. If you're writing, it waits until you stop."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con el recordatorio de registro diario activado, el registro de ánimo se abre a tu hora de registro mientras MirrorNotes está abierto. Si estás escribiendo, espera a que termines."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avec le rappel de point quotidien activé, le point d’humeur s’ouvre à votre heure de point pendant que MirrorNotes est ouvert. Si vous écrivez, il attend que vous ayez fini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con il promemoria check-in giornaliero attivo, il check-in dell’umore si apre all’ora del check-in mentre MirrorNotes è aperto. Se stai scrivendo, aspetta che tu finisca."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "毎日のチェックインのリマインダーがオンなら、MirrorNotesを開いている間、チェックインの時刻に気分のチェックインが開きます。書いている途中なら、手を止めるまで待ちます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "매일 체크인 알림이 켜져 있으면 MirrorNotes가 열려 있는 동안 체크인 시간에 기분 체크인이 열립니다. 글을 쓰는 중이면 멈출 때까지 기다립니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Com o lembrete de check-in diário ativado, o check-in de humor abre no seu horário de check-in enquanto o MirrorNotes está aberto. Se você estiver escrevendo, ele espera você parar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Если напоминание о ежедневной отметке включено, отметка настроения откроется в ваше время, пока MirrorNotes открыт. Если вы пишете, она подождёт, пока вы закончите."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开每日打卡提醒后，只要 MirrorNotes 开着，心情打卡会在你设定的打卡时间打开。如果你正在写作，它会等你停下来。"
+          }
+        }
+      }
+    },
     "Workout" : {
       "comment" : "Journaling Suggestion: a workout without a name",
       "localizations" : {
@@ -6715,6 +7355,134 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "你可以稍后在设置 › 日记中打开。"
+          }
+        }
+      }
+    },
+    "Your collections and saved views are listed in the sidebar. Click one to see just its entries." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Sammlungen und gespeicherten Ansichten stehen in der Seitenleiste. Klicke auf eine, um nur ihre Einträge zu sehen."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your collections and saved views are listed in the sidebar. Click one to see just its entries."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tus colecciones y vistas guardadas aparecen en la barra lateral. Haz clic en una para ver solo sus entradas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vos collections et vues enregistrées sont listées dans la barre latérale. Cliquez sur l’une d’elles pour ne voir que ses entrées."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tue raccolte e viste salvate sono elencate nella barra laterale. Fai clic su una per vederne solo le voci."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "コレクションと保存した表示がサイドバーに並びます。クリックすると、そのエントリーだけが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "컬렉션과 저장된 보기가 사이드바에 표시됩니다. 하나를 클릭하면 그 항목만 볼 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suas coleções e visualizações salvas aparecem na barra lateral. Clique em uma para ver só as entradas dela."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваши коллекции и сохранённые виды показаны в боковой панели. Нажмите на любой из них, чтобы увидеть только его записи."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的合集和已存视图会列在边栏中。点击其中一个，只查看它的条目。"
+          }
+        }
+      }
+    },
+    "Your daily check-in on the Mac" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dein täglicher Check-in auf dem Mac"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Your daily check-in on the Mac"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu registro diario en el Mac"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre point quotidien sur le Mac"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il tuo check-in giornaliero sul Mac"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Macで毎日のチェックイン"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mac에서 매일 체크인"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seu check-in diário no Mac"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ежедневная отметка на Mac"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在 Mac 上每日打卡"
           }
         }
       }

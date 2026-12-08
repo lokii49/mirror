@@ -20,6 +20,20 @@ struct FeatureCardVersionTests {
         #expect(FeatureCardService.macHasUnseenCards(lastSeen: "1.1.8", current: "1.1.9"))
     }
 
+    /// 3.1.10, the first two-digit patch: it must sort after 3.1.9 (and 1.1.10 after 1.1.9).
+    @Test func release3110ShowsEachPlatformItsCards() {
+        #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.9", current: "3.1.10").map(\.id)
+                == ["collection-style-3110", "ask-collection-3110", "still-open-plus-3110"])
+        #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.8", current: "3.1.10").map(\.id)
+                == ["collection-style-3110", "ask-collection-3110", "still-open-plus-3110"])
+        #expect(FeatureCardService.macWhatsNewCards(lastSeen: "1.1.9", current: "1.1.10").map(\.id)
+                == ["collection-style-3110", "ask-collection-3110", "mac-sidebar-collections-3110", "mac-today-3110", "mac-checkin-3110"])
+        #expect(FeatureCardService.macHasUnseenCards(lastSeen: "1.1.9", current: "1.1.10"))
+        #expect(!FeatureCardService.macHasUnseenCards(lastSeen: "1.1.10", current: "1.1.10"))
+        #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.10", current: "3.1.10").map(\.id)
+                == ["collection-style-3110", "ask-collection-3110", "still-open-plus-3110"], "an already-seen sheet keeps its list")
+    }
+
     @Test func aMacVersionBeforeAnyMappingShowsNothing() {
         #expect(FeatureCardService.macWhatsNewCards(lastSeen: "1.0.1", current: "1.0.2").isEmpty)
         #expect(!FeatureCardService.macHasUnseenCards(lastSeen: "1.0.1", current: "1.0.2"))

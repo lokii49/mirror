@@ -1,2 +1,8 @@
-• Einträge mit Fotos bearbeiten: Einträge mit Fotos am Ende oder – wie das iPhone sie setzen kann – zwischen den Zeilen lassen sich jetzt bearbeiten. Fotos zwischen den Zeilen bleiben an ihrem Platz, während du die Wörter darum herum bearbeitest.
-• Fotogrößen: Wähle im Menü eines Fotos unter dem Editor Miniatur, Klein, Mittel oder Volle Breite. Beim Lesen stehen Miniaturen nebeneinander, drei pro Reihe.
+• Sammlungen und gespeicherte Ansichten in der Seitenleiste.
+• „Heute“ zeigt deine Schreibserie, die Stimmung dieser Woche und „Stimmung eintragen“.
+• Ist die Erinnerung für den täglichen Check-in an, öffnet sich der Check-in zu deiner Check-in-Zeit von selbst, während MirrorNotes offen ist.
+• Sammlungen: Gib jeder ein Symbol und eine Farbe. In einer Sammlung fragen.
+• Füge ein Bild in einen Eintrag ein, um es anzuhängen.
+• Einblicke: Zeige auf einen Stimmungspunkt, um seinen Eintrag zu sehen, nutze die Pfeiltasten im Stimmungsverlauf und sieh, wo Tab gerade steht.
+• Die Suche findet japanische und chinesische Wörter, die ohne Leerzeichen getippt sind.
+• Behoben: Zwei Fenster „Neuer Eintrag“ teilen sich keinen Entwurf mehr.

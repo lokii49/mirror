@@ -687,6 +687,73 @@ enum FeatureCardRegistry {
             showInFeatureGuide: false,
             macOnly: true
         ),
+        // 3.1.10 / Mac 1.1.10 (owner, 2026-12-08: all six as drafted). Left out until checked on
+        // real hardware: dragging entries onto a sidebar collection, the once-a-day check-in across
+        // devices, the Mac desktop widget's "+".
+        .init(
+            id: "collection-style-3110",
+            title: "Color your collections",
+            body: "Give each collection an icon and a color, on its page or when you make one. The color shows on its chip in Entries and its tile in Organize.",
+            symbolName: "paintpalette",
+            accentColor: .pink,
+            tier: .free,
+            sinceVersion: "3.1.10",
+            showInFeatureGuide: false
+        ),
+        .init(
+            id: "ask-collection-3110",
+            title: "Ask inside one collection",
+            body: "Pick a collection from the menu at the top of Ask, and your next question looks only at its entries. If nothing there answers it, the question isn't counted.",
+            symbolName: "folder.badge.questionmark",
+            accentColor: .blue,
+            tier: .core,
+            sinceVersion: "3.1.10",
+            showInFeatureGuide: false
+        ),
+        .init(
+            id: "still-open-plus-3110",
+            title: "A + on the small Still Open widget",
+            body: "The small Still Open widget now has a + that starts a new checklist, as the larger one does.",
+            symbolName: "checklist",
+            accentColor: .green,
+            tier: .free,
+            sinceVersion: "3.1.10",
+            showInFeatureGuide: false,
+            iOSOnly: true
+        ),
+        .init(
+            id: "mac-sidebar-collections-3110",
+            title: "Collections in the sidebar",
+            body: "Your collections and saved views are listed in the sidebar. Click one to see just its entries.",
+            symbolName: "sidebar.left",
+            accentColor: .purple,
+            tier: .free,
+            sinceVersion: "3.1.10",
+            showInFeatureGuide: false,
+            macOnly: true
+        ),
+        .init(
+            id: "mac-today-3110",
+            title: "More on Today",
+            body: "Today shows your writing streak and this week's mood, and Log mood sits at the top of the page.",
+            symbolName: "sun.max",
+            accentColor: .orange,
+            tier: .free,
+            sinceVersion: "3.1.10",
+            showInFeatureGuide: false,
+            macOnly: true
+        ),
+        .init(
+            id: "mac-checkin-3110",
+            title: "Your daily check-in on the Mac",
+            body: "With the daily check-in reminder on, the mood check-in opens at your check-in time while MirrorNotes is open. If you're writing, it waits until you stop.",
+            symbolName: "face.smiling",
+            accentColor: .pink,
+            tier: .free,
+            sinceVersion: "3.1.10",
+            showInFeatureGuide: false,
+            macOnly: true
+        ),
     ]
 
     /// 15 November 2026, the paid-plans cutover, in the reader's own date format.
@@ -719,6 +786,7 @@ final class FeatureCardService {
         "1.1.6": "3.1.6",
         "1.1.8": "3.1.8",
         "1.1.9": "3.1.9",
+        "1.1.10": "3.1.10",
     ]
 
     /// The cards a Mac version shows: those of the newest iOS release whose Mac version is newer

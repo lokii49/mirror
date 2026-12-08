@@ -1,5 +1,6 @@
-• Widget Pendientes: los elementos de tus listas sin marcar, en tu pantalla de inicio. Márcalos ahí y quedarán marcados en sus entradas cuando abras MirrorNotes. Sus botones empiezan una lista de tareas, una lista numerada o un recordatorio en cualquier plan; la lista necesita Core o Deep.
-• Tamaños de foto: mantén pulsada una foto y elige Miniatura, Pequeña, Mediana o Ancho completo. Las miniaturas se colocan una al lado de otra, tres por fila, al escribir y al leer.
-• Mantén pulsada una foto y deslízala para moverla, también entre miniaturas. El clip añade fotos donde está el cursor.
-• Copia o corta texto con fotos y las fotos te acompañan cuando lo pegas en MirrorNotes.
-• Correcciones: un cierre inesperado al pasar MirrorNotes a segundo plano, Rehacer después de Deshacer y una letra duplicada al escribir justo después de una foto.
+• Colecciones: dale a cada una un icono y un color.
+• Pregunta dentro de una colección: elígela en el menú de la parte superior de Preguntar.
+• El widget pequeño de Pendientes tiene un + para una lista de tareas nueva.
+• La búsqueda encuentra palabras en japonés y chino escritas sin espacios.
+• El registro de ánimo también se abre cuando inicias MirrorNotes después de tu hora de registro, y ya no se abre cuando entraste desde un widget o un control.
+• Correcciones: los controles del Centro de control y el + del widget Pendientes ahora abren MirrorNotes; escribir en japonés, chino y coreano junto a una foto; las palabras escritas justo después de una foto con enlace ya no se llevan su enlace; la grabadora ya no se abre con sus botones fuera de la pantalla cuando el teclado está visible.

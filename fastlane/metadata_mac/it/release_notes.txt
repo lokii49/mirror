@@ -1,2 +1,8 @@
-• Modifica le voci con foto: le voci con foto alla fine, o tra le righe come può metterle l’iPhone, ora si possono modificare. Le foto tra le righe restano al loro posto mentre modifichi le parole intorno.
-• Dimensioni delle foto: scegli Miniatura, Piccola, Media o Larghezza piena dal menu di una foto, sotto l’editor. Quando leggi, le miniature stanno una accanto all’altra, tre per riga.
+• Raccolte e viste salvate nella barra laterale.
+• Oggi mostra la tua serie di scrittura, l’umore di questa settimana e Registra umore.
+• Con il promemoria check-in giornaliero attivo, il check-in si apre da solo all’ora del check-in mentre MirrorNotes è aperto.
+• Raccolte: dai a ognuna un’icona e un colore. Chiedi in una raccolta.
+• Incolla un’immagine in una voce per allegarla.
+• Approfondimenti: punta un punto dell’umore per vederne la voce, usa i tasti freccia nella cronologia dell’umore e vedi dove si trova Tab.
+• La ricerca trova le parole giapponesi e cinesi digitate senza spazi.
+• Correzione: due finestre Nuova voce non condividono più la stessa bozza.

@@ -1,2 +1,8 @@
-• Edit entries with photos: entries with photos at the end, or between lines as the iPhone can place them, now open for editing. Photos between lines stay in place while you edit the words around them.
-• Photo sizes: choose Thumbnail, Small, Medium or Full Width from a photo's menu under the editor. When you read, thumbnails sit side by side, three to a row.
+• Collections and saved views in the sidebar.
+• Today shows your writing streak, this week's mood and Log mood.
+• With the daily check-in reminder on, the check-in opens by itself at your check-in time while MirrorNotes is open.
+• Collections: give each one an icon and a colour. Ask inside one collection.
+• Paste a picture into an entry to attach it.
+• Insights: point at a mood dot to see its entry, use the arrow keys on Mood timeline, and see where Tab is.
+• Search finds Japanese and Chinese words typed without spaces.
+• Fix: two New Entry windows no longer share one draft.

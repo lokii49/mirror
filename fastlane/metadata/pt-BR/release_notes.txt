@@ -1,5 +1,6 @@
-• Widget Em aberto: os itens de lista que você ainda não marcou, na Tela de Início. Marque-os ali e eles ficam marcados nas entradas quando você abre o MirrorNotes. Os botões dele começam uma lista de tarefas, uma lista numerada ou um lembrete em qualquer plano; a lista precisa de Core ou Deep.
-• Tamanhos de foto: mantenha uma foto pressionada e escolha Miniatura, Pequena, Média ou Largura total. As miniaturas ficam lado a lado, três por linha, ao escrever e ao ler.
-• Mantenha uma foto pressionada e deslize para movê-la, inclusive entre miniaturas. O clipe adiciona fotos onde está o cursor.
-• Copie ou recorte um texto com fotos e as fotos vão junto quando você cola no MirrorNotes.
-• Correções: uma falha quando o MirrorNotes ia para segundo plano, Refazer depois de Desfazer e uma letra repetida ao digitar logo depois de uma foto.
+• Coleções: dê a cada uma um ícone e uma cor.
+• Pergunte dentro de uma coleção: escolha-a no menu no topo de Perguntar.
+• O widget pequeno Em aberto tem um + para uma nova lista de tarefas.
+• A busca encontra palavras em japonês e chinês digitadas sem espaços.
+• O check-in de humor também abre quando você inicia o MirrorNotes depois do seu horário de check-in, e não abre mais quando você entrou por um widget ou controle.
+• Correções: os controles da Central de Controle e o + do widget Em aberto agora abrem o MirrorNotes; digitar em japonês, chinês e coreano ao lado de uma foto; palavras digitadas logo depois de uma foto com link não pegam mais o link dela; o gravador não abre mais com os botões fora da tela quando o teclado está aberto.
