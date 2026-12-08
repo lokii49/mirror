@@ -241,40 +241,6 @@ extension SettingsView {
         }
     }
 
-    /// Small preview card for the Classic/Sentinel picker — deliberately
-    /// duplicated from OnboardingFlow's modeCard (private there) rather than
-    /// sharing, since the two need different bindings and this is short
-    /// enough that a shared abstraction wouldn't earn its keep.
-    func displayModePickerCard(mode: DisplayMode, title: LocalizedStringKey, accent: Color) -> some View {
-        let isSelected = displayModeBinding.wrappedValue == mode
-        return Button {
-            displayModeBinding.wrappedValue = mode
-        } label: {
-            let cardCorner: CGFloat = 12
-            HStack(spacing: 6) {
-                Text(title)
-                    .scaledFont(13, weight: .semibold, design: .default)
-                    .textCase(nil)
-                    .foregroundStyle(isSelected ? MirrorTheme.textPrimary : MirrorTheme.textSecondary)
-                Spacer(minLength: 0)
-                if isSelected {
-                    Image(systemName: "checkmark.circle.fill")
-                        .scaledFont(14)
-                        .foregroundStyle(accent)
-                }
-            }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 10)
-            .frame(maxWidth: .infinity)
-            .background(isSelected ? accent.opacity(0.10) : MirrorTheme.inkMid, in: RoundedRectangle(cornerRadius: cardCorner, style: .continuous))
-            .overlay {
-                RoundedRectangle(cornerRadius: cardCorner, style: .continuous)
-                    .stroke(isSelected ? accent.opacity(0.5) : MirrorTheme.inkBorder, lineWidth: isSelected ? 1.5 : 1)
-            }
-        }
-        .buttonStyle(.plain)
-    }
-
     // MARK: - Appearance Section
 
     var appearanceSection: some View {

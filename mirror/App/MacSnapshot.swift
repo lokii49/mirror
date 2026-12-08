@@ -423,8 +423,14 @@ enum MacSnapshot {
         }
     }
 
+    /// Once per launch: a main window reopened mid-run (the check-in "reopen" case) appears again
+    /// and would start a second run over the first.
+    @MainActor private static var started = false
+
     @MainActor
     static func run(context: ModelContext) async {
+        guard !started else { return }
+        started = true
         if MacEditorSelfTest.isRequested {
             let lines = MacEditorSelfTest.run()
             try? FileManager.default.createDirectory(at: outputDirectory, withIntermediateDirectories: true)
@@ -514,6 +520,249 @@ enum MacSnapshot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
+        // The check-in opening by itself (backlog 19, option C). Needs --testMoodCheckInPrompt.
+        // Today's entries go into a kept-out collection and today's check-ins are removed, so no
+        // mood is logged; the check-in time is set to the next minute. Cases: front (on Today at
+        // the time: sheet), write (typing in Write: none, then leaving Write: sheet), back (hidden
+        // at the time: none, then back: sheet), switch (another app in front, window visible: same),
+        // reopen (main window closed: none, reopened: sheet), logged (a check-in today: none).
+        if let scenario = CommandLine.arguments.first(where: { $0.hasPrefix("--macSnapshotCheckInOnly=") })?
+            .split(separator: "=").last.map(String.init) {
+            // The main window itself: after a reopen, mainWindow() can land on a small helper window.
+            func checkInWindow() -> NSWindow? { MacMainWindow.existing ?? mainWindow() }
+            // Closing the main window cancels this task, and a cancelled Task.sleep returns at once.
+            func pause(_ seconds: Double) async {
+                await withCheckedContinuation { done in
+                    DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { done.resume() }
+                }
+            }
+            let start = Calendar.current.startOfDay(for: Date())
+            let today = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= start }))) ?? []
+            if let kept = try? JournalOrganizationStore.createCollection(name: "Synthetic kept out", keepOutOfInsights: true, in: context) {
+                try? JournalOrganizationStore.move(today, to: kept.id, in: context)
+            }
+            for checkIn in (try? context.fetch(FetchDescriptor<MoodCheckIn>(predicate: #Predicate { $0.createdAt >= start }))) ?? [] {
+                context.delete(checkIn)
+            }
+            if scenario == "logged" { context.insert(MoodCheckIn(mood: "Content")) }
+            try? context.save()
+            NSUbiquitousKeyValueStore.default.removeObject(forKey: MoodCheckInShownDay.cloudKey)
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: MoodCheckInShownDay.key)
+            defaults.removeObject(forKey: MoodCheckInShownDay.legacyKey)
+            defaults.set(true, forKey: "moodCheckInEnabled")
+            // The next whole minute, at least 20 s away.
+            let fire = Calendar.current.nextDate(after: Date().addingTimeInterval(20), matching: DateComponents(second: 0),
+                                                 matchingPolicy: .nextTime) ?? Date().addingTimeInterval(60)
+            let parts = Calendar.current.dateComponents([.hour, .minute], from: fire)
+            func report(_ label: String) {
+                let main = checkInWindow()
+                NSLog("CHECKIN %@ %@: sheet=%d active=%d key=%d bannerHeld=%d shown=%@", scenario, label,
+                      main?.attachedSheet != nil ? 1 : 0, NSApp.isActive ? 1 : 0, main?.isKeyWindow == true ? 1 : 0,
+                      MirrorNotificationDelegate.macCheckInHandledInApp ? 1 : 0,
+                      MoodCheckInShownDay.isShownToday(shownAt: defaults.double(forKey: MoodCheckInShownDay.key),
+                                                       legacyDay: nil, now: Date()) ? "today" : "-")
+            }
+            NSApp.activate(ignoringOtherApps: true)
+            checkInWindow()?.makeKeyAndOrderFront(nil)
+            go(scenario == "write" ? "write" : "today")
+            await pause(2)
+            if scenario == "write", let main = checkInWindow() {
+                func editor(in view: NSView) -> NSTextView? {
+                    if let text = view as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
+                    for sub in view.subviews { if let found = editor(in: sub) { return found } }
+                    return nil
+                }
+                if let text = main.contentView.flatMap(editor) { main.makeFirstResponder(text) }
+            }
+            // Set the time only now, so the launch's own "coming back" check finds it not yet due.
+            defaults.set(parts.hour ?? 9, forKey: "moodCheckInHour")
+            defaults.set(parts.minute ?? 0, forKey: "moodCheckInMinute")
+            report("before")
+            if scenario == "back" {
+                await pause(1)
+                NSApp.hide(nil)
+            }
+            if scenario == "switch" {
+                // Another app in front, MirrorNotes' window still on screen.
+                await pause(1)
+                NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.finder").first?.activate()
+            }
+            if scenario == "reopen" {
+                await pause(1)
+                checkInWindow()?.close()
+            }
+            await pause(max(1, fire.timeIntervalSinceNow) + 5)
+            report("at-time")
+            if scenario == "front" || scenario == "logged" {
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-\(scenario)")
+            }
+            if scenario == "write" {
+                go("today")
+                await pause(4)
+                report("left-write")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-write-after")
+            }
+            if scenario == "switch" {
+                NSApp.activate(ignoringOtherApps: true)
+                checkInWindow()?.makeKeyAndOrderFront(nil)
+                await pause(5)
+                report("came-back")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-switch")
+            }
+            if scenario == "reopen" {
+                MacMainWindow.bringForward()
+                await pause(1)
+                MacMainWindow.existing?.makeKeyAndOrderFront(nil)
+                await pause(5)
+                report("reopened")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-reopen")
+            }
+            if scenario == "back" {
+                NSApp.unhide(nil)
+                NSApp.activate(ignoringOtherApps: true)
+                await pause(5)
+                report("came-back")
+                capture(checkInWindow()?.attachedSheet ?? checkInWindow(), name: "checkin-back")
+            }
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
+        // Collections and saved views in the sidebar (backlog 18): none yet (today's sidebar), then
+        // three collections and two saved views (synthetic names), a collection and a view picked
+        // from the sidebar, another page with them listed, and seven collections (it scrolls).
+        if CommandLine.arguments.contains("--macSnapshotSidebarOnly") {
+            go("today")
+            try? await Task.sleep(for: .seconds(2.5))
+            capture(mainWindow(), name: "sidebar-none-today")
+            go("entries")
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-none-entries")
+            var newest = FetchDescriptor<Entry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+            newest.fetchLimit = 60
+            let recent = (try? context.fetch(newest)) ?? []
+            var made: [JournalCollection] = []
+            for (name, icon, color) in [("Synthetic trips", "airplane", 5), ("Work notes", "briefcase", 2), ("Reading", "books.vertical", 4)] {
+                if let collection = try? JournalOrganizationStore.createCollection(name: name, icon: icon, colorIndex: color, in: context) {
+                    made.append(collection)
+                }
+            }
+            if made.count == 3, recent.count >= 54 {
+                try? JournalOrganizationStore.move(Array(recent[0..<14]), to: made[0].id, in: context)
+                try? JournalOrganizationStore.move(Array(recent[14..<45]), to: made[1].id, in: context)
+                try? JournalOrganizationStore.move(Array(recent[45..<54]), to: made[2].id, in: context)
+            }
+            var hard = EntryFilterCriteria()
+            hard.moods = ["Anxious", "Drained"]
+            hard.dateScope = .thisMonth
+            let hardDays = try? JournalOrganizationStore.saveView(
+                .init(name: "Hard days this month", query: "", criteria: SavedCriteria(hard), sort: "Newest First"), in: context)
+            _ = try? JournalOrganizationStore.saveView(
+                .init(name: "Tagged walks", query: "walk", criteria: SavedCriteria(EntryFilterCriteria()), sort: "Newest First"), in: context)
+            try? await Task.sleep(for: .seconds(2))
+            // Live: stay open with the rows in place, for mouse checks (drag, right-click menus).
+            if CommandLine.arguments.contains("--macSnapshotSidebarLive") { return }
+            capture(mainWindow(), name: "sidebar-all")
+            if let trips = made.first {
+                MacEntriesScope.shared.pending = .scope(.collection(trips.id))
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-trips")
+            }
+            if let hardDays {
+                MacEntriesScope.shared.pending = .view(hardDays.id)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-view")
+                // Leaving the view from the sidebar: Entries shows everything, no chips.
+                MacEntriesScope.shared.pending = .scope(.all)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-view-to-entries")
+                // View, then a collection row: the view's moods and date don't ride along.
+                MacEntriesScope.shared.pending = .view(hardDays.id)
+                try? await Task.sleep(for: .seconds(1.5))
+                if let reading = made.last {
+                    MacEntriesScope.shared.pending = .scope(.collection(reading.id))
+                    try? await Task.sleep(for: .seconds(2))
+                    capture(mainWindow(), name: "sidebar-view-to-reading")
+                }
+            }
+            // A typed search, then a collection row, then Entries: the search stays.
+            NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["search": "coffee"])
+            try? await Task.sleep(for: .seconds(1.5))
+            capture(mainWindow(), name: "sidebar-search")
+            if let trips = made.first {
+                MacEntriesScope.shared.pending = .scope(.collection(trips.id))
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-search-to-trips")
+                MacEntriesScope.shared.pending = .scope(.all)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-search-to-entries")
+            }
+            // A search-only view opened from the sidebar.
+            if let walks = ((try? context.fetch(FetchDescriptor<SavedEntryView>())) ?? []).first(where: { $0.payload?.name == "Tagged walks" }) {
+                MacEntriesScope.shared.pending = .view(walks.id)
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "sidebar-walks")
+            }
+            go("today")
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-today-with-library")
+            for (name, color) in [("Recipes", 6), ("Dreams", 7), ("Health", 1), ("Letters never sent", 3)] {
+                _ = try? JournalOrganizationStore.createCollection(name: name, colorIndex: color, in: context)
+            }
+            go("entries")
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "sidebar-many")
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
+        // Today with the streak, the week's mood and Log mood (backlog 16): as the store has it,
+        // then a grounded reflection about an earlier day plus synthetic check-ins, the inspector
+        // beside and over the column, and the check-in sheet from the bar button.
+        if CommandLine.arguments.contains("--macSnapshotTodayOnly") {
+            go("today")
+            try? await Task.sleep(for: .seconds(3))
+            capture(mainWindow(), name: "today-store")
+            for (mood, daysAgo) in [("Content", 0), ("Anxious", 2), ("Peaceful", 4)] {
+                context.insert(MoodCheckIn(mood: mood, createdAt: Date().addingTimeInterval(-Double(daysAgo) * 86_400)))
+            }
+            let todayID = DateHelpers.dayIdentifier(for: Date())
+            for stale in ((try? context.fetch(FetchDescriptor<Insight>())) ?? []) where stale.type == .dailyNudge && stale.periodIdentifier == todayID {
+                context.delete(stale)
+            }
+            let quoted = Entry(text: "Slow day. Nothing went wrong and I still feel flat. I'm tired more than I'm upset.", mood: "Drained", source: .typed)
+            quoted.createdAt = Date().addingTimeInterval(-86_400)
+            quoted.weekIdentifier = DateHelpers.weekIdentifier(for: quoted.createdAt)
+            context.insert(quoted)
+            context.insert(Insight(
+                type: .dailyNudge,
+                content: "You wrote, \"I'm tired more than I'm upset.\" That sounds like a day that asked a lot of you.",
+                periodIdentifier: todayID,
+                generatedByEngine: .gemma
+            ))
+            try? context.save()
+            go("entries")
+            try? await Task.sleep(for: .seconds(1))
+            go("today")
+            try? await Task.sleep(for: .seconds(3))
+            capture(mainWindow(), name: "today-loaded")
+            NotificationCenter.default.post(name: .mirrorMacDebugToggleInspector, object: nil, userInfo: ["open": true])
+            try? await Task.sleep(for: .seconds(1.5))
+            capture(mainWindow(), name: "today-inspector")
+            mainWindow()?.setContentSize(NSSize(width: 980, height: 700))
+            try? await Task.sleep(for: .seconds(1.5))
+            capture(mainWindow(), name: "today-inspector-narrow")
+            NotificationCenter.default.post(name: .mirrorMacDebugToggleInspector, object: nil, userInfo: ["open": false])
+            mainWindow()?.setContentSize(NSSize(width: 1280, height: 800))
+            try? await Task.sleep(for: .seconds(1))
+            MoodCheckInPresenter.shared.pending = true
+            try? await Task.sleep(for: .seconds(2))
+            capture(mainWindow(), name: "today-log-mood")
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // Your templates: the manager with one saved (sealed, this device), then its editor.
         if CommandLine.arguments.contains("--macSnapshotTemplatesOnly") {
             CustomTemplateStore.save([CustomTemplate(title: "Synthetic check-in", text: "How did today go?\n- ")])
@@ -554,6 +803,45 @@ enum MacSnapshot {
                 capture(mainWindow()?.sheets.first ?? mainWindow(), name: "write-recorder")
                 try? await Task.sleep(for: .seconds(1))
                 capture(mainWindow()?.sheets.first ?? mainWindow(), name: "write-recorder-2")
+            }
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
+        // The small Still Open widget's "+" (backlog 15) on the Mac: its intent, run in the app as
+        // WidgetKit runs it (openAppWhenRun), with the app on Entries and on another page. Esc
+        // closes the first sheet; on the second a typed word shows the first line's checklist box.
+        if CommandLine.arguments.contains("--macSnapshotPlusIntentOnly") {
+            func editor(in view: NSView?) -> NSTextView? {
+                guard let view else { return nil }
+                if let text = view as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
+                for sub in view.subviews { if let found = editor(in: sub) { return found } }
+                return nil
+            }
+            for page in ["entries", "mood"] {
+                go(page)
+                try? await Task.sleep(for: .seconds(1.5))
+                NSLog("PLUS %@ before: sheet=%@", page, mainWindow()?.sheets.first == nil ? "no" : "yes")
+                _ = try? await OpenMirrorLinkIntent(URL(string: "mirror://scratch-note?start=checklist")!).perform()  // StillOpenLink.checklist (private)
+                for _ in 0..<20 where mainWindow()?.sheets.first == nil { try? await Task.sleep(for: .seconds(0.25)) }
+                try? await Task.sleep(for: .seconds(1))
+                let sheet = mainWindow()?.sheets.first
+                var texts: [(text: String, frame: NSRect)] = []
+                axItems(in: sheet?.contentView, into: &texts)
+                NSLog("PLUS %@ after: sheet=%@ texts=%@", page, sheet == nil ? "no" : "yes",
+                      texts.prefix(8).map(\.text).joined(separator: " | "))
+                capture(sheet ?? mainWindow(), name: "plus-\(page)")
+                guard let sheet else { continue }
+                if page == "entries" {
+                    key(53, "\u{1b}", to: sheet)
+                    for _ in 0..<12 where mainWindow()?.sheets.first != nil { try? await Task.sleep(for: .seconds(0.25)) }
+                    NSLog("PLUS %@ closed by Esc: %@", page, mainWindow()?.sheets.first == nil ? "yes" : "no")
+                } else if let text = editor(in: sheet.contentView) {
+                    sheet.makeFirstResponder(text)
+                    text.insertText("Milk", replacementRange: text.selectedRange())
+                    try? await Task.sleep(for: .seconds(1))
+                    capture(sheet, name: "plus-\(page)-typed")
+                }
             }
             NSApp.terminate(nil)
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
@@ -606,6 +894,48 @@ enum MacSnapshot {
                 window.center(); window.makeKeyAndOrderFront(nil)
                 try? await Task.sleep(for: .seconds(1.5))
                 capture(window, name: "collection-settings-scratch")
+                window.close()
+            }
+            // A coloured collection (3.1.10): its page with the picker, the New collection sheet,
+            // and the Entries chip bar with it picked.
+            if let trips = try? JournalOrganizationStore.createCollection(name: "Synthetic trips", icon: "airplane",
+                                                                          colorIndex: 6, in: context) {
+                let host = NSHostingController(rootView: NavigationStack { CollectionSettingsView(collection: trips) }
+                    .environment(\.modelContext, context).modelContainer(context.container))
+                let window = NSWindow(contentViewController: host)
+                window.setContentSize(NSSize(width: 480, height: 760))
+                window.center(); window.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(window, name: "collection-settings-colored")
+                window.close()
+                let organize = NSWindow(contentViewController: NSHostingController(rootView: OrganizationManagerSheet()
+                    .environment(\.modelContext, context).modelContainer(context.container)))
+                organize.setContentSize(NSSize(width: 480, height: 560))
+                organize.center(); organize.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(organize, name: "organize-colored")
+                organize.close()
+                let sheet = NSHostingController(rootView: NewCollectionSheet { _ in }
+                    .environment(\.modelContext, context).modelContainer(context.container))
+                let sheetWindow = NSWindow(contentViewController: sheet)
+                sheetWindow.setContentSize(NSSize(width: 460, height: 640))
+                sheetWindow.center(); sheetWindow.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(sheetWindow, name: "new-collection-sheet")
+                sheetWindow.close()
+                NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["organizer": false])
+                try? await Task.sleep(for: .seconds(1))
+                NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil, userInfo: ["collection": trips.id])
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(mainWindow(), name: "collections-bar-colored")
+                // Ask inside one collection (backlog 13): the menu in Ask's title bar.
+                SampleData.seedAskSample(into: context)
+                go("ask")
+                try? await Task.sleep(for: .seconds(2))
+                capture(mainWindow(), name: "ask-scope-all")
+                NotificationCenter.default.post(name: .mirrorMacDebugAskScope, object: trips.id)
+                try? await Task.sleep(for: .seconds(1.5))
+                capture(mainWindow(), name: "ask-scope-trips")
             }
             NSApp.terminate(nil)
             // With the sheet's stack pushed, terminate didn't always end the run.
@@ -650,8 +980,8 @@ enum MacSnapshot {
             // Collections: bar, active chip, filtered list, organizer sheet.
             NotificationCenter.default.post(name: .mirrorMacDebugEntriesState, object: nil,
                                             userInfo: ["search": "", "filterMoods": [String]()])
-            if let trips = try? JournalOrganizationStore.createCollection(name: "Synthetic trips", icon: "airplane", in: context) {
-                _ = try? JournalOrganizationStore.createCollection(name: "Work notes", in: context)
+            if let trips = try? JournalOrganizationStore.createCollection(name: "Synthetic trips", icon: "airplane", colorIndex: 6, in: context) {
+                _ = try? JournalOrganizationStore.createCollection(name: "Work notes", icon: "briefcase", colorIndex: 2, in: context)
                 let sample = Array(((try? context.fetch(FetchDescriptor<Entry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []).prefix(2))
                 try? JournalOrganizationStore.move(sample, to: trips.id, in: context)
                 try? await Task.sleep(for: .seconds(1))
@@ -717,6 +1047,104 @@ enum MacSnapshot {
         if CommandLine.arguments.contains("--macSnapshotParityOnly") {
             await parityPass(context: context, mainWindow: mainWindow, go: go)
             NSApp.terminate(nil)
+            return
+        }
+        // Mouse and keys on the Insights pages (backlog 20): the Mood timeline chart under a real
+        // pointer (moves the cursor: run only when the Mac is idle), its arrow keys, Esc and range
+        // keys, Ask's Esc, and the hover tint on a Digest button.
+        if CommandLine.arguments.contains("--macSnapshotInsightsInputOnly") {
+            await insightsInputPass(context: context, mainWindow: mainWindow, go: go)
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
+        // Tab order on the Insights pages (backlog 20), with Keyboard navigation on.
+        if CommandLine.arguments.contains("--macSnapshotTabOnly") {
+            await tabPass(context: context, mainWindow: mainWindow, go: go)
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
+        // One New Entry window (backlog 21): File > New Entry in New Window twice, then close and
+        // once more. Logs how many New Entry windows are open after each step.
+        if CommandLine.arguments.contains("--macSnapshotNewEntryOnly") {
+            mainWindow()?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            try? await Task.sleep(for: .seconds(2))
+            func newEntryWindows() -> [NSWindow] {
+                NSApp.windows.filter { $0.isVisible && $0.identifier?.rawValue.hasPrefix("new-entry") == true }
+            }
+            func choose() {
+                guard let file = NSApp.mainMenu?.items.first(where: { $0.title == "File" })?.submenu,
+                      let index = file.items.firstIndex(where: { $0.title == "New Entry in New Window" }) else {
+                    NSLog("NEWENTRY no menu item"); return
+                }
+                file.performActionForItem(at: index)
+            }
+            func saveEnabled() -> String {
+                guard let file = NSApp.mainMenu?.items.first(where: { $0.title == "File" })?.submenu,
+                      let item = file.items.first(where: { $0.title == "Save Entry" }) else { return "missing" }
+                file.update()
+                return item.isEnabled ? "yes" : "no"
+            }
+            // Control: File > Save Entry with text in the main window's Write page.
+            NotificationCenter.default.post(name: .mirrorMacNewEntrySeeded, object: nil, userInfo: ["text": "Synthetic main window text"])
+            try? await Task.sleep(for: .seconds(2.5))
+            NSLog("NEWENTRY main window save item enabled: %@ (key=%@)", saveEnabled(), NSApp.keyWindow === mainWindow() ? "main" : "other")
+            choose()
+            try? await Task.sleep(for: .seconds(2.5))
+            NSLog("NEWENTRY after-first: %d", newEntryWindows().count)
+            mainWindow()?.makeKeyAndOrderFront(nil)
+            try? await Task.sleep(for: .seconds(1))
+            choose()
+            try? await Task.sleep(for: .seconds(2.5))
+            let open = newEntryWindows()
+            NSLog("NEWENTRY after-second: %d key=%@", open.count, open.first?.isKeyWindow == true ? "new-entry" : "other")
+            let windowMenu = NSApp.mainMenu?.items.first(where: { $0.title == "Window" })?.submenu
+            NSLog("NEWENTRY window-menu-item: %@", windowMenu?.items.contains(where: { $0.title == "New Entry" }) == true ? "yes" : "no")
+            open.first?.performClose(nil)
+            try? await Task.sleep(for: .seconds(1.5))
+            NSLog("NEWENTRY after-close: %d", newEntryWindows().count)
+            choose()
+            try? await Task.sleep(for: .seconds(2.5))
+            NSLog("NEWENTRY after-reopen: %d", newEntryWindows().count)
+            // Its draft: typed, closed, reopened = still there; saved (Command-Return), reopened = empty.
+            func editorText(_ w: NSWindow?) -> String {
+                var out: [(text: String, frame: NSRect)] = []
+                axItems(in: w?.contentView, into: &out)
+                return out.map(\.text).first(where: { $0.contains("Synthetic draft") }) ?? ""
+            }
+            if let w = newEntryWindows().first {
+                w.makeKeyAndOrderFront(nil)
+                try? await Task.sleep(for: .seconds(1))
+                for ch in "Synthetic draft" { key(0, String(ch), to: w) }
+                try? await Task.sleep(for: .seconds(1.5))
+                NSLog("NEWENTRY typed: %@", editorText(w).isEmpty ? "no" : "yes")
+                w.performClose(nil)
+                try? await Task.sleep(for: .seconds(1.5))
+                choose()
+                try? await Task.sleep(for: .seconds(2.5))
+                let back = newEntryWindows().first
+                NSLog("NEWENTRY reopened has draft: %@", editorText(back).isEmpty ? "no" : "yes")
+                if let back, let file = NSApp.mainMenu?.items.first(where: { $0.title == "File" })?.submenu,
+                   let save = file.items.firstIndex(where: { $0.title == "Save Entry" }) {
+                    NSApp.activate(ignoringOtherApps: true)
+                    back.makeKeyAndOrderFront(nil)
+                    try? await Task.sleep(for: .seconds(1))
+                    NSLog("NEWENTRY key is new entry: %@", NSApp.keyWindow === back ? "yes" : "no")
+                    file.update()
+                    NSLog("NEWENTRY save item enabled: %@", file.items[save].isEnabled ? "yes" : "no")
+                    // Command-Return from the shell (a real key event, as a person would press it).
+                    NSLog("NEWENTRY READY-SAVE")
+                    try? await Task.sleep(for: .seconds(2))
+                }
+                try? await Task.sleep(for: .seconds(2.5))
+                NSLog("NEWENTRY after save open: %d", newEntryWindows().count)
+                if newEntryWindows().isEmpty { choose(); try? await Task.sleep(for: .seconds(2.5)) }
+                NSLog("NEWENTRY after save reopened empty: %@", editorText(newEntryWindows().first).isEmpty ? "yes" : "no")
+            }
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
         if CommandLine.arguments.contains("--macSnapshotMenusOnly") {
@@ -959,11 +1387,13 @@ enum MacEditorSelfTest {
         var full: String?
         var lastSet: (text: String, body: String)?
         var photoCount = 0
+        /// Pictures the editor handed to Write (drop, paste), one array per hand-off.
+        var attached: [[Data]] = []
         init(text: String, style: Data? = nil, inline: Data? = nil) { self.text = text; self.style = style; self.inline = inline }
     }
 
     @MainActor
-    private static func makeEditor(_ box: Box) -> (MirrorNSTextView, NoteEditorTextView.Coordinator) {
+    private static func makeEditor(_ box: Box, takesPhotos: Bool = false) -> (MirrorNSTextView, NoteEditorTextView.Coordinator) {
         let view = NoteEditorTextView(
             text: Binding(
                 get: { box.full.map { NoteEditorCodec.editorBody(of: $0, lastSet: box.lastSet) } ?? box.text },
@@ -986,8 +1416,8 @@ enum MacEditorSelfTest {
             canRedo: Binding(get: { box.canRedo }, set: { box.canRedo = $0 }),
             fontChoiceRaw: .constant(WritingFontChoice.system.rawValue),
             panelState: FormattingPanelState(),
-            displayMode: .classic,
-            onPhotoTapped: nil
+            onPhotoTapped: nil,
+            onDropPhotos: takesPhotos ? { photos, _ in box.attached.append(photos) } : nil
         )
         let coordinator = NoteEditorTextView.Coordinator(parent: view)
         let textView = NoteEditorTextView.makeConfiguredTextView(coordinator: coordinator)
@@ -1400,7 +1830,320 @@ enum MacEditorSelfTest {
             check("bound: no second token", allPhotoTokens(in: box.full ?? "").count == 1, (box.full ?? "nil").debugDescription)
         }
 
+        // 10. Pasting a picture (3.1.10). AppKit greyed Paste out for an image-only clipboard, so
+        // ⌘V did nothing. A private pasteboard stands in for the clipboard. The Paste-is-on check
+        // proves the override only when it fails: without it, AppKit answers from the real
+        // clipboard, which may hold text.
+        do {
+            let image = NSImage(size: NSSize(width: 4, height: 4), flipped: false) { rect in
+                NSColor.systemTeal.setFill(); rect.fill(); return true
+            }
+            let png = image.tiffRepresentation.flatMap { NSBitmapImageRep(data: $0)?.representation(using: .png, properties: [:]) } ?? Data()
+            let board = NSPasteboard(name: NSPasteboard.Name("org.mirrornotes.selftest.paste"))
+            defer { board.releaseGlobally() }
+            let pasteItem = NSMenuItem(title: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("mirror-paste-selftest-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let pngFile = folder.appendingPathComponent("lake.png"), textFile = folder.appendingPathComponent("notes.txt")
+            try? png.write(to: pngFile)
+            try? Data("words".utf8).write(to: textFile)
+
+            func paste(_ fill: (NSPasteboard) -> Void, takesPhotos: Bool = true) -> (enabled: Bool, box: Box) {
+                let box = Box(text: "Lake")
+                let (tv, _) = makeEditor(box, takesPhotos: takesPhotos)
+                tv.pastePasteboard = board
+                board.clearContents()
+                fill(board)
+                let enabled = tv.validateUserInterfaceItem(pasteItem)
+                tv.setSelectedRange(NSRange(location: 4, length: 0))
+                tv.paste(nil)
+                return (enabled, box)
+            }
+
+            let picture = paste { $0.setData(png, forType: .png) }
+            check("paste: Paste is on for a copied picture", picture.enabled)
+            check("paste: a copied picture is attached", picture.box.attached.map(\.count) == [1] && picture.box.attached.first?.first.flatMap(NSImage.init(data:)) != nil, "\(picture.box.attached.map(\.count))")
+            check("paste: a copied picture leaves the text alone", picture.box.text == "Lake", picture.box.text.debugDescription)
+
+            let withText = paste { $0.setString("caption", forType: .string); $0.setData(png, forType: .png) }
+            check("paste: words with a picture paste as words, nothing attached", withText.box.attached.isEmpty, "\(withText.box.attached.map(\.count))")
+
+            let finderImage = paste { $0.writeObjects([pngFile as NSURL]); $0.setString("lake.png", forType: .string) }
+            check("paste: an image file copied in Finder is attached", finderImage.enabled && finderImage.box.attached.map(\.count) == [1], "enabled \(finderImage.enabled) \(finderImage.box.attached.map(\.count))")
+
+            let finderText = paste { $0.writeObjects([textFile as NSURL]); $0.setString("notes.txt", forType: .string) }
+            check("paste: a file that isn't a picture attaches nothing", finderText.box.attached.isEmpty, "\(finderText.box.attached.map(\.count))")
+
+            // Whether Paste is on here is AppKit's call, made against the real clipboard.
+            let scratch = paste({ $0.setData(png, forType: .png) }, takesPhotos: false)
+            check("paste: an editor without photos attaches nothing", scratch.box.attached.isEmpty, "\(scratch.box.attached.map(\.count))")
+        }
+
         return out
+    }
+}
+
+// MARK: - Insights pages: pointer and keys (DEBUG, backlog 20)
+
+extension MacSnapshot {
+    /// Every accessibility label and value under `root`, with its screen frame.
+    @MainActor
+    private static func axItems(in root: Any?, depth: Int = 0, into out: inout [(text: String, frame: NSRect)]) {
+        guard depth < 60, let element = root as? NSAccessibilityProtocol else { return }
+        let frame = element.accessibilityFrame()
+        if let label = element.accessibilityLabel(), !label.isEmpty { out.append((label, frame)) }
+        if let value = element.accessibilityValue() as? String, !value.isEmpty { out.append((value, frame)) }
+        var children = element.accessibilityChildren() ?? []
+        if children.isEmpty, let view = root as? NSView { children = view.subviews }
+        for child in children { axItems(in: child, depth: depth + 1, into: &out) }
+    }
+
+    @MainActor
+    private static func axTexts(_ window: NSWindow?) -> [(text: String, frame: NSRect)] {
+        var out: [(text: String, frame: NSRect)] = []
+        axItems(in: window?.contentView, into: &out)
+        return out
+    }
+
+    @MainActor
+    private static func key(_ code: UInt16, _ chars: String, to window: NSWindow) {
+        for type in [NSEvent.EventType.keyDown, .keyUp] {
+            if let event = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                            windowNumber: window.windowNumber, context: nil, characters: chars, charactersIgnoringModifiers: chars,
+                                            isARepeat: false, keyCode: code) { window.sendEvent(event) }
+        }
+    }
+
+    @MainActor
+    static func insightsInputPass(context: ModelContext, mainWindow: () -> NSWindow?, go: (String) -> Void) async {
+        // Pointer moves and clicks come from outside (scratchpad mac20i.sh runs cliclick on each
+        // READY line, in top-left screen points): this unsigned copy can't post mouse events.
+        let primaryHeight = NSScreen.screens.first?.frame.height ?? 0
+        func topLeft(_ p: NSPoint) -> String { String(format: "%.0f %.0f", p.x, primaryHeight - p.y) }
+        mainWindow()?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        go("mood")
+        try? await Task.sleep(for: .seconds(3))
+        guard let window = mainWindow() else { NSLog("INPUT no window"); return }
+        let away = NSPoint(x: window.frame.minX + 110, y: window.frame.minY + 120)
+        func header() -> String {
+            let texts = axTexts(window).map(\.text)
+            if texts.contains(where: { $0.contains("Mood over time") }) { return "none" }
+            return texts.first(where: { $0.contains(" · ") && !$0.hasPrefix("1 ·") && !$0.hasPrefix("5 ·") }) ?? "?"
+        }
+        NSLog("INPUT mood start: header=%@ active=%@", header(), NSApp.isActive ? "yes" : "no")
+        if let title = axTexts(window).first(where: { $0.text.contains("Mood over time") })?.frame {
+            let y = title.minY - 90
+            NSLog("INPUT READY-HOVER %@ %@ %@", topLeft(NSPoint(x: title.minX + 40, y: y)), topLeft(NSPoint(x: title.minX + 560, y: y)), topLeft(away))
+            var hits = 0, seen: Set<String> = []
+            for i in 0..<24 {   // the runner moves across for ~5 s, then away
+                try? await Task.sleep(for: .milliseconds(250))
+                let h = header()
+                if h != "none" { hits += 1; seen.insert(h) }
+                if i == 9 { capture(window, name: "input-mood-hover") }
+            }
+            NSLog("INPUT mood hover: %d of 24 samples had a dot, %d different dots", hits, seen.count)
+            try? await Task.sleep(for: .seconds(2))
+            NSLog("INPUT mood pointer left: header=%@", header())
+        } else {
+            NSLog("INPUT mood: no chart on screen")
+        }
+        // Window-relative spots from a 1280 x 800 capture of these pages.
+        func spot(_ x: CGFloat, _ yFromTop: CGFloat) -> String { topLeft(NSPoint(x: window.frame.minX + x, y: window.frame.maxY - yFromTop)) }
+        // The pointer on the 90D button: the hover tint behind the label (capture).
+        NSLog("INPUT READY-MOVE 1 %@", spot(755, 91))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-range-hover")
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        let first = header()
+        NSLog("INPUT mood right: %@", first)
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        let second = header()
+        NSLog("INPUT mood right again: %@ moved=%@", second, second != first ? "yes" : "no")
+        capture(window, name: "input-mood-keys")
+        key(123, "\u{F702}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        NSLog("INPUT mood left: back=%@", header() == first ? "yes" : "no")
+        key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        NSLog("INPUT mood esc: %@", header())
+        key(20, "3", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT mood 3: calendar=%@", axTexts(window).contains { $0.text.contains("Mood calendar") } ? "yes" : "no")
+        key(18, "1", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT mood 1: chart=%@", axTexts(window).contains { $0.text.contains("Mood over time") } ? "yes" : "no")
+        // A dot older than 30 days picked in 90D, then 30D: the selection goes with the range.
+        key(19, "2", to: window); try? await Task.sleep(for: .milliseconds(800))
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(500))
+        NSLog("INPUT mood 90D first dot: %@", header())
+        key(18, "1", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT mood back to 30D: %@", header())
+        capture(window, name: "input-range-switch")
+
+        // Ask: type; the runner clicks the lightbulb; Esc closes the suggestions first, then clears.
+        go("ask")
+        try? await Task.sleep(for: .seconds(2.5))
+        for ch in "abc" { key(0, String(ch), to: window) }
+        try? await Task.sleep(for: .milliseconds(600))
+        func fieldHas(_ text: String) -> Bool { axTexts(window).contains { $0.text == text } }
+        NSLog("INPUT ask typed: %@", fieldHas("abc") ? "yes" : "no")
+        let bulb = axTexts(window).first(where: { $0.text == "Suggested questions" })?.frame
+            ?? NSRect(x: window.frame.maxX - 40, y: window.frame.maxY - 40, width: 28, height: 28)
+        NSLog("INPUT READY-CLICK %@", topLeft(NSPoint(x: bulb.midX, y: bulb.midY)))
+        try? await Task.sleep(for: .seconds(3))
+        capture(window, name: "input-ask-suggestions")
+        // Hover tint on a suggestion chip in the input bar (over the label).
+        NSLog("INPUT READY-MOVE 2 %@", spot(527, 680))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-ask-chip-hover")
+        let open = axTexts(window).count
+        key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        capture(window, name: "input-ask-esc1")
+        NSLog("INPUT ask esc 1: items %d -> %d, question kept=%@", open, axTexts(window).count, fieldHas("abc") ? "yes" : "no")
+        key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT ask esc 2: question cleared=%@", fieldHas("abc") ? "no" : "yes")
+        // Hover tint over the label: a suggestion row.
+        NSLog("INPUT READY-MOVE 3 %@", spot(755, 452))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-ask-row-hover")
+
+        // Esc while a word is still being composed (Japanese, Chinese, Korean): the input method's,
+        // so the question and its marked text stay. Marked text set on the field editor directly.
+        for ch in "abc" { key(0, String(ch), to: window) }
+        try? await Task.sleep(for: .milliseconds(500))
+        if let editor = window.firstResponder as? NSTextView {
+            editor.setMarkedText("\u{3042}", selectedRange: NSRange(location: 1, length: 0),
+                                 replacementRange: NSRange(location: NSNotFound, length: 0))
+            let marked = editor.hasMarkedText()
+            key(53, "\u{1b}", to: window); try? await Task.sleep(for: .milliseconds(800))
+            NSLog("INPUT ask esc composing: marked=%@ question kept=%@", marked ? "yes" : "no",
+                  axTexts(window).contains { $0.text.hasPrefix("abc") } ? "yes" : "no")
+            editor.unmarkText()
+        } else {
+            NSLog("INPUT ask esc composing: no field editor")
+        }
+
+        // Monthly report and Digest (seeded samples): ←/→ months, and the hover tint on their
+        // buttons. Window spots from a 1280 x 800 capture of the seeded pages.
+        SampleData.seedWeeklyDigestSample(into: context)
+        SampleData.seedPriorWeekDigestSample(into: context)
+        SampleData.seedMonthlyReportSample(into: context)
+        try? context.save()
+        go("report")
+        try? await Task.sleep(for: .seconds(3))
+        func month() -> String {
+            axTexts(window).map(\.text).first { $0.range(of: #"^[A-Z][a-z]+ \d{4}$"#, options: .regularExpression) != nil } ?? "?"
+        }
+        let startMonth = month()
+        capture(window, name: "input-report")
+        NSLog("INPUT READY-MOVE 4 %@", spot(458, 108))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-report-prev-hover")
+        NSLog("INPUT READY-MOVE 5 %@", spot(531, 357))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-report-numbers-hover")
+        key(123, "\u{F702}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        let back = month()
+        key(124, "\u{F703}", to: window); try? await Task.sleep(for: .milliseconds(800))
+        NSLog("INPUT report keys: left %@ -> %@, right -> %@", startMonth, back, month())
+
+        go("digest")
+        try? await Task.sleep(for: .seconds(3))
+        capture(window, name: "input-digest")
+        NSLog("INPUT READY-MOVE 6 %@", spot(755, 530))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-digest-less-hover")
+        NSLog("INPUT READY-MOVE 7 %@", spot(529, 617))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-digest-past-hover")
+        // Pointer off the buttons: the same spots without the tint.
+        NSLog("INPUT READY-MOVE 8 %@", spot(300, 700))
+        try? await Task.sleep(for: .seconds(2))
+        capture(window, name: "input-digest-rest")
+
+        NSLog("INPUT DONE")
+    }
+}
+
+// MARK: - Tab order on the Insights pages (DEBUG, backlog 20)
+
+extension MacSnapshot {
+    @MainActor
+    static func tabPass(context: ModelContext, mainWindow: () -> NSWindow?, go: (String) -> Void) async {
+        SampleData.seedWeeklyDigestSample(into: context)
+        SampleData.seedPriorWeekDigestSample(into: context)
+        SampleData.seedMonthlyReportSample(into: context)
+        try? context.save()
+        mainWindow()?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        try? await Task.sleep(for: .seconds(2))
+        guard let window = mainWindow() else { NSLog("TAB no window"); return }
+        NSLog("TAB keyboard navigation: %@", NSApp.isFullKeyboardAccessEnabled ? "on" : "off")
+        // Keys come from the shell (scratchpad tab3.sh answers each READY line with cliclick); a
+        // local monitor counts what actually arrives, so each reading follows its key.
+        final class Counter { var keys = 0 }
+        let counter = Counter()
+        let monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            counter.keys += 1
+            NSLog("TAB key %d flags %lu", Int(event.keyCode), event.modifierFlags.rawValue & NSEvent.ModifierFlags.deviceIndependentFlagsMask.rawValue)
+            return event
+        }
+        defer { if let monitor { NSEvent.removeMonitor(monitor) } }
+        func press(_ what: String, _ tag: String) async {
+            // In-app key events: cliclick's plain Tab and Space never reached this copy (Shift-Tab did).
+            switch what {
+            case "KEY": key(48, "\t", to: window)
+            case "SPACE": key(49, " ", to: window)
+            default:
+                for type in [NSEvent.EventType.keyDown, .keyUp] {
+                    if let e = NSEvent.keyEvent(with: type, location: .zero, modifierFlags: .shift,
+                                                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                                context: nil, characters: "\u{19}", charactersIgnoringModifiers: "\t", isARepeat: false, keyCode: 48) {
+                        window.sendEvent(e)
+                    }
+                }
+            }
+            try? await Task.sleep(for: .milliseconds(600))
+        }
+        func numbers() -> String {
+            axTexts(window).map(\.text).filter { $0.range(of: #"^\d+(\.\d)?d?$"#, options: .regularExpression) != nil }.prefix(4).joined(separator: ",")
+        }
+        func month() -> String {
+            axTexts(window).map(\.text).first { $0.range(of: #"^[A-Z][a-z]+ \d{4}$"#, options: .regularExpression) != nil } ?? "?"
+        }
+        // Action probes past the sidebar's 11 rows: Space on each page stop; a range button changes
+        // the counts, a month arrow the month; the page's own focus does nothing.
+        for page in ["mood", "report"] {
+            go(page)
+            try? await Task.sleep(for: .seconds(3))
+            window.makeFirstResponder(nil)
+            try? await Task.sleep(for: .seconds(1))
+            for _ in 1...11 { await press("KEY", "\(page)-skip") }
+            for stop in 12...17 {
+                await press("KEY", "\(page)-probe")
+                let before = page == "mood" ? numbers() : month()
+                await press("SPACE", "\(page)-probe")
+                try? await Task.sleep(for: .milliseconds(600))
+                let after = page == "mood" ? numbers() : month()
+                NSLog("TAB probe %@ stop %d: Space %@ -> %@", page, stop, before, after)
+                capture(window, name: "tab-probe-\(page)-\(stop)")
+            }
+        }
+        if CommandLine.arguments.contains("--tabProbeOnly") { NSLog("TAB DONE"); return }
+        // The order: 14 Tabs from a cleared focus on each page, a capture after each.
+        for page in ["mood", "report", "digest", "ask", "today"] {
+            go(page)
+            try? await Task.sleep(for: .seconds(3))
+            window.makeFirstResponder(nil)
+            NSLog("TAB READY-PAGE %@", page)
+            try? await Task.sleep(for: .seconds(1))
+            capture(window, name: "tab-\(page)-00")
+            for step in 1...14 {
+                await press("KEY", "\(page)-\(step)")
+                capture(window, name: String(format: "tab-%@-%02d", page, step))
+            }
+            await press("SHIFT", page)
+            capture(window, name: "tab-\(page)-shift")
+        }
+        NSLog("TAB DONE")
     }
 }
 

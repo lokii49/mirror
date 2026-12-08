@@ -76,8 +76,6 @@ enum MirrorTheme {
     static let brainHub    = Color(red: 0.835, green: 0.608, blue: 0.816)  // #D59BD0, 8:1 on the canvas
     /// The Brain lock card's icon, a step lighter than the hub.
     static let brainIcon   = Color(red: 0.867, green: 0.663, blue: 0.851)  // #DDA9D9
-    /// The terminal-style panels of the Sentinel signal-source sheet, dark in both modes.
-    static let inkDeep     = Color(red: 0.043, green: 0.043, blue: 0.063)
 
     // MARK: - Text tokens
 
@@ -393,80 +391,6 @@ private struct ThemedCardModifier: ViewModifier {
     }
 }
 
-/// The Sentinel-mode signature motif — four L-shaped corner brackets, like a
-/// camera viewfinder. Reserved for hero cards only (see themedHeroCard) so
-/// it reads as one deliberate accent per screen, not decoration everywhere.
-/// Faint HUD grid, drawn once per screen as an ignoresSafeArea backdrop.
-/// Never load-bearing for legibility — kept at 5% opacity so it reads as
-/// texture, not noise, behind actual content.
-struct SentinelGridBackground: View {
-    var spacing: CGFloat = 28
-    var lineColor: Color = MirrorTheme.violetLight
-
-    var body: some View {
-        Canvas { context, size in
-            var x: CGFloat = 0
-            while x < size.width {
-                var path = Path()
-                path.move(to: CGPoint(x: x, y: 0))
-                path.addLine(to: CGPoint(x: x, y: size.height))
-                context.stroke(path, with: .color(lineColor.opacity(0.05)), lineWidth: 1)
-                x += spacing
-            }
-            var y: CGFloat = 0
-            while y < size.height {
-                var path = Path()
-                path.move(to: CGPoint(x: 0, y: y))
-                path.addLine(to: CGPoint(x: size.width, y: y))
-                context.stroke(path, with: .color(lineColor.opacity(0.05)), lineWidth: 1)
-                y += spacing
-            }
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-struct ViewfinderCorners: View {
-    var inset: CGFloat = -6
-    var length: CGFloat = 12
-    var color: Color = MirrorTheme.ember
-
-    private func bracket(_ corner: UnitPoint) -> some View {
-        Path { path in
-            switch corner {
-            case .topLeading:
-                path.move(to: CGPoint(x: 0, y: length))
-                path.addLine(to: CGPoint(x: 0, y: 0))
-                path.addLine(to: CGPoint(x: length, y: 0))
-            case .topTrailing:
-                path.move(to: CGPoint(x: -length, y: 0))
-                path.addLine(to: CGPoint(x: 0, y: 0))
-                path.addLine(to: CGPoint(x: 0, y: length))
-            case .bottomLeading:
-                path.move(to: CGPoint(x: 0, y: -length))
-                path.addLine(to: CGPoint(x: 0, y: 0))
-                path.addLine(to: CGPoint(x: length, y: 0))
-            default: // bottomTrailing
-                path.move(to: CGPoint(x: -length, y: 0))
-                path.addLine(to: CGPoint(x: 0, y: 0))
-                path.addLine(to: CGPoint(x: 0, y: -length))
-            }
-        }
-        .stroke(color, style: StrokeStyle(lineWidth: 1.6, lineCap: .round))
-    }
-
-    var body: some View {
-        GeometryReader { geo in
-            bracket(.topLeading).offset(x: inset, y: inset)
-            bracket(.topTrailing).offset(x: geo.size.width - inset, y: inset)
-            bracket(.bottomLeading).offset(x: inset, y: geo.size.height - inset)
-            bracket(.bottomTrailing).offset(x: geo.size.width - inset, y: geo.size.height - inset)
-        }
-        .opacity(0.85)
-        .allowsHitTesting(false)
-    }
-}
-
 /// Serif body text for reading (reflections, Ask answers, digests, reports) that follows the
 /// person's text size; it was a fixed point size, so Dynamic Type left it unchanged (backlog A19).
 /// `size` is the size at the default setting; it scales relative to Body.
@@ -541,7 +465,7 @@ import UIKit
 /// Navigation bar titles (Paper & Ink, owner 2026-11-07): the default theme sets screen titles in
 /// the reflection's serif, inline and large, growing with the reader's text size.
 enum MirrorNavigationAppearance {
-    static func apply(_ mode: DisplayMode) {
+    static func apply() {
         let appearance = UINavigationBarAppearance()
         appearance.configureWithDefaultBackground()
         appearance.shadowColor = UIColor(MirrorTheme.inkBorder)

@@ -14,7 +14,6 @@ struct FormattingPanelSizingTests {
         let host = UIHostingController(rootView: AnyView(
             FormattingPanelView(state: FormattingPanelState(), presentation: .sheet)
                 .dynamicTypeSize(dynamicTypeSize)
-                .environment(\.appDisplayMode, .classic)
         ))
         host.view.frame = CGRect(x: 0, y: 0, width: seWidth, height: 2000)
         let size = host.sizeThatFits(in: CGSize(width: seWidth, height: CGFloat.greatestFiniteMagnitude))

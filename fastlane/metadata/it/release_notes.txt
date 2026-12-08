@@ -1,5 +1,6 @@
-• Widget Ancora aperti: le voci delle liste non spuntate, nella schermata Home. Spuntale lì e risultano spuntate nelle loro voci quando apri MirrorNotes. I suoi pulsanti avviano un elenco di controllo, un elenco numerato o un promemoria con qualsiasi piano; l’elenco richiede Core o Deep.
-• Dimensioni delle foto: tieni premuta una foto e scegli Miniatura, Piccola, Media o Larghezza piena. Le miniature stanno una accanto all’altra, tre per riga, mentre scrivi e quando leggi.
-• Tieni premuta una foto e trascinala per spostarla, anche tra le miniature. La graffetta aggiunge le foto dove si trova il cursore.
-• Copia o taglia del testo con foto: le foto ti seguono quando lo incolli in MirrorNotes.
-• Correzioni: un arresto anomalo quando MirrorNotes passava in background, Ripeti dopo Annulla e una lettera doppia digitando subito dopo una foto.
+• Raccolte: dai a ognuna un’icona e un colore.
+• Chiedi in una raccolta: sceglila dal menu in alto in Chiedi.
+• Il widget piccolo Ancora aperti ha un + per un nuovo elenco di controllo.
+• La ricerca trova le parole giapponesi e cinesi digitate senza spazi.
+• Il check-in dell’umore si apre anche quando avvii MirrorNotes dopo l’ora del check-in, e non si apre più quando sei entrato da un widget o da un controllo.
+• Correzioni: i controlli del Centro di Controllo e il + del widget Ancora aperti ora aprono MirrorNotes; la digitazione in giapponese, cinese e coreano accanto a una foto; le parole digitate subito dopo una foto con link non prendono più il suo link; il registratore non si apre più con i pulsanti fuori dallo schermo quando la tastiera è visibile.

@@ -781,7 +781,6 @@ struct OnboardingFlow: View {
         } else {
             let profile = UserProfile()
             profile.onboardingComplete = true
-            profile.displayMode = .classic
             modelContext.insert(profile)
             createdProfile = profile
         }
@@ -1038,10 +1037,6 @@ extension UserProfile {
               let mine = others.first(where: { $0.persistentModelID == createdHere }),
               mine.contentRank == keeper.contentRank
         else { return }
-        if mine.displayMode != keeper.displayMode {
-            mine.displayMode = keeper.displayMode
-            try? context.save()
-        }
         UserDefaults.standard.removeObject(forKey: onboardingCreatedKey)
     }
 }

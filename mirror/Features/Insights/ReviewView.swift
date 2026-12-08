@@ -6,7 +6,6 @@ import SwiftData
 struct ReviewView: View {
     enum Span: String, CaseIterable, Hashable { case year, month }
 
-    @Environment(\.appDisplayMode) private var displayMode
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
     @Query private var scopeCollections: [JournalCollection]
@@ -59,7 +58,7 @@ struct ReviewView: View {
             if SubscriptionService.unlocksPatternsAndReview(for: subscription.tier) {
                 content
             } else {
-                DeepLockCard(icon: "calendar.badge.checkmark", title: "Year in Review", sentinelTitle: "ANNUAL DEBRIEF",
+                DeepLockCard(icon: "calendar.badge.checkmark", title: "Year in Review",
                              message: "Your year in numbers: entries, words, streaks, the moods and tags that came up most. Year in Review is part of Deep.") {
                     showPaywall = true
                 }
@@ -74,7 +73,7 @@ struct ReviewView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
     }
 
     private var content: some View {

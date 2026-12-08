@@ -11,7 +11,7 @@ struct AskView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var hSizeClass
-    @Environment(\.appDisplayMode) private var displayMode
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     /// The whole journal. Read `entries`, which leaves out collections kept out of insights.
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
     @Query private var scopeCollections: [JournalCollection]
@@ -45,6 +45,14 @@ struct AskView: View {
     @State private var showSmartSearchOffer = SemanticSearchService.consent != .declined && !SemanticSearchService.isModelOnDisk
         && (SemanticSearchService.consent == .accepted || !FoundationModelEngine.isAvailable)
     @FocusState private var isInputFocused: Bool
+    /// Ask inside one collection (3.1.10, backlog 13): nil asks the whole journal. Starts at All
+    /// on every visit; a collection that's deleted or kept out since counts as All.
+    @State private var scopeID: UUID?
+    @State private var scopeItems: [CollectionLookup.Item] = []
+    /// A no-answer from inside a collection. Not saved, so it costs none of the month's questions
+    /// (owner, 2026-12-06): shown until the next question or a change of collection, with
+    /// "Ask all entries instead" under it.
+    @State private var scopedMiss: (question: String, answer: String, date: Date)?
 
     private var monthLimit: Int {
         SubscriptionService.askMonthlyLimit(for: subscriptionService.tier)
@@ -76,6 +84,78 @@ struct AskView: View {
     }
 
     private var remaining: Int { max(0, monthLimit - thisMonthCount) }
+
+    private var inputPrompt: LocalizedStringKey {
+        if remaining == 0 { return "Monthly limit reached" }
+        if let name = activeScope?.name { return "Ask about \(name)…" }
+        return "Ask about your journal…"
+    }
+
+    private var activeScope: CollectionLookup.Item? {
+        guard let scopeID else { return nil }
+        return scopeItems.first { $0.id == scopeID }
+    }
+
+    /// Collections a question can be limited to: all but those kept out of insights.
+    private func refreshScopeItems() {
+        scopeItems = CollectionLookup(scopeCollections.filter { $0.payload?.keepsOutOfInsights != true }).items
+    }
+
+    /// The top-bar menu that limits the next question to one collection. Not shown without a
+    /// collection to pick, nor in Brain View's sheet (it always asks the whole journal).
+    @ViewBuilder private var scopeMenu: some View {
+        if onClose == nil, !scopeItems.isEmpty {
+            Menu {
+                Picker("Ask in", selection: $scopeID) {
+                    Label("All entries", systemImage: "tray.full").tag(UUID?.none)
+                    ForEach(scopeItems) { item in
+                        Label { Text(verbatim: item.name) } icon: { Image(systemName: item.icon) }
+                            .tag(UUID?.some(item.id))
+                    }
+                }
+                .pickerStyle(.inline)
+            } label: {
+                let item = activeScope
+                HStack(spacing: 5) {
+                    Image(systemName: item?.icon ?? "tray.full")
+                        .accessibilityHidden(true)
+                    // At accessibility sizes the name covered the title and Core's count: icon only
+                    // (VoiceOver still reads the name).
+                    if !dynamicTypeSize.isAccessibilitySize {
+                        Text(verbatim: item?.name ?? String(localized: "All entries"))
+                            .lineLimit(1)
+                            .truncationMode(.tail)
+                    }
+                }
+                .scaledFont(13, weight: .medium, design: .default)
+                .foregroundStyle(item.map { CollectionAppearance.swatch($0.colorIndex)?.color ?? MirrorTheme.violetLight }
+                    ?? MirrorTheme.textSecondary)
+                .frame(maxWidth: 150)
+            }
+            .menuIndicator(.hidden)
+            .accessibilityLabel("Ask in")
+            .accessibilityValue(Text(verbatim: activeScope?.name ?? String(localized: "All entries")))
+            .accessibilityIdentifier("ask.scope")
+            #if os(macOS)
+            .help("Ask in one collection")
+            #endif
+        }
+    }
+    #if os(macOS)
+    private func macEscape() -> KeyPress.Result {
+        guard onClose == nil else { return .ignored }
+        // Mid-composition (Japanese, Chinese, Korean input), Esc belongs to the input method.
+        if (NSApp.keyWindow?.firstResponder as? NSTextView)?.hasMarkedText() == true { return .ignored }
+        if showSuggestions {
+            withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) { showSuggestions = false }
+            return .handled
+        }
+        guard !question.isEmpty else { return .ignored }
+        question = ""
+        return .handled
+    }
+    #endif
+
     private var canAsk: Bool {
         remaining > 0 && !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !isLoading
     }
@@ -88,6 +168,8 @@ struct AskView: View {
             .scaledFont(12, weight: .semibold, design: .default)
             .foregroundStyle(isCritical ? .red : isLow ? .orange : MirrorTheme.textSecondary)
             .monospacedDigit()
+            // Beside Ask's collection menu the count keeps its width; the collection's name gives way.
+            .fixedSize()
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(
@@ -121,6 +203,7 @@ struct AskView: View {
         #if os(macOS)
             .macPage("Ask") {
                 if case .ready = viewModel.askState {
+                    scopeMenu
                     if !subscriptionService.isDeep { remainingBadge }
                     suggestionsToggle
                 }
@@ -152,6 +235,9 @@ struct AskView: View {
                 .ignoresSafeArea(.keyboard, edges: .bottom)
                 #if os(iOS)
                 .toolbar {
+                    if onClose == nil, !scopeItems.isEmpty {
+                        ToolbarItem(placement: .topBarTrailing) { scopeMenu }
+                    }
                     if !subscriptionService.isDeep {
                         ToolbarItem(placement: .topBarTrailing) { remainingBadge }
                     }
@@ -174,7 +260,7 @@ struct AskView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
         .onAppear {
             viewModel.loadAskState(entries: entries)
             #if os(macOS)
@@ -202,6 +288,18 @@ struct AskView: View {
         .task(id: allInsights.count) {
             recomputeAskHistoryCache()
         }
+        .task(id: JournalRevision.shared.value) {
+            refreshScopeItems()
+        }
+        .onChange(of: scopeID) { _, _ in
+            scopedMiss = nil
+        }
+        #if os(macOS) && DEBUG
+        .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugAskScope)) { note in
+            refreshScopeItems()
+            scopeID = note.object as? UUID
+        }
+        #endif
     }
 
     private func recomputeAskHistoryCache() {
@@ -308,7 +406,7 @@ struct AskView: View {
 
     @ViewBuilder
     private var content: some View {
-        if askHistory.isEmpty && !isLoading {
+        if askHistory.isEmpty && !isLoading && scopedMiss == nil {
             askEmptyState
         } else {
             ScrollViewReader { proxy in
@@ -323,8 +421,13 @@ struct AskView: View {
                             AskBubblePair(insight: insight)
                         }
 
+                        if let scopedMiss, !isLoading {
+                            AskBubblePair(question: scopedMiss.question, content: scopedMiss.answer, date: scopedMiss.date)
+                            askAllEntriesButton(question: scopedMiss.question)
+                        }
+
                         if isLoading {
-                            LoadingAskBubble(question: pendingQuestion)
+                            LoadingAskBubble(question: pendingQuestion, scopeName: loadingScopeName)
                         }
 
                         Color.clear
@@ -354,6 +457,26 @@ struct AskView: View {
                 }
             }
         }
+    }
+
+    /// Under a "You haven't written about this in <collection> yet.": the same question of the
+    /// whole journal (this one counts toward the month's questions; the no-answer didn't).
+    private func askAllEntriesButton(question: String) -> some View {
+        Button {
+            scopeID = nil
+            Task { await submit(question, scope: nil) }
+        } label: {
+            Text("Ask all entries instead")
+                .scaledFont(13, weight: .medium, design: .default)
+                .foregroundStyle(MirrorTheme.violetLight)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 6)
+                .overlay(Capsule().stroke(MirrorTheme.inkBorder, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(remaining == 0)
+        .accessibilityIdentifier("ask.allEntries")
+        .padding(.leading, 14)
     }
 
     private var askEmptyState: some View {
@@ -412,7 +535,7 @@ struct AskView: View {
                                 .stroke(MirrorTheme.inkBorder, lineWidth: 1)
                         }
                     }
-                    .buttonStyle(.plain)
+                    .insightHoverButton(cornerRadius: 13, overLabel: true)
                 }
             }
             .padding(.horizontal, 4)
@@ -518,7 +641,7 @@ struct AskView: View {
                 HStack(alignment: .bottom, spacing: 10) {
                     HStack(alignment: .center, spacing: 6) {
                         TextField(
-                            remaining == 0 ? "Monthly limit reached" : "Ask about your journal…",
+                            inputPrompt,
                             text: $question, axis: .vertical
                         )
                             .lineLimit(1...5)
@@ -532,6 +655,9 @@ struct AskView: View {
                             #if os(macOS)
                             // Return sends, as in a chat; Shift-Return adds a line.
                             .onSubmit { if canAsk { Task { await submitQuestion() } } }
+                            // Esc closes the suggestions, else clears the question (backlog 20).
+                            // Opened from Brain View, Esc stays Done's (it closes Ask).
+                            .onKeyPress(.escape) { macEscape() }
                             #endif
                             .disabled(remaining == 0)
                             .scaledFont(15, weight: .regular, design: .default)
@@ -577,8 +703,15 @@ struct AskView: View {
     // dedup pattern InsightViewModel already uses for Digest/Monthly Report.
     private static let coordinatorKey = "ask"
 
+    /// The collection named in the loading bubble while a scoped question runs.
+    @State private var loadingScopeName: String?
+
     private func submitQuestion() async {
-        let q = question.trimmingCharacters(in: .whitespacesAndNewlines)
+        await submit(question, scope: activeScope)
+    }
+
+    private func submit(_ text: String, scope: CollectionLookup.Item?) async {
+        let q = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty, remaining > 0 else { return }
         guard InsightGenerationCoordinator.shared.claim(key: Self.coordinatorKey) else { return }
         defer { InsightGenerationCoordinator.shared.release(key: Self.coordinatorKey) }
@@ -586,6 +719,13 @@ struct AskView: View {
         isLoading = true
         error = nil
         languageNotice = nil
+        scopedMiss = nil
+        loadingScopeName = scope?.name
+        defer { loadingScopeName = nil }
+        // Taken now: changing the menu while it runs doesn't change what this question searches.
+        let askScope = scope.map { item in
+            InsightService.AskScope(name: item.name, entryIDs: Set(entries.filter { $0.collectionID == item.id }.map(\.id)))
+        }
         let submitted = q
         pendingQuestion = submitted
         question = ""
@@ -597,9 +737,15 @@ struct AskView: View {
         do {
             // The answer and question are saved encrypted.
             guard MirrorEncryption.canEncrypt(creatingIfNeeded: false) else { throw InsightError.serviceUnavailable("content key unavailable") }
-            let (answer, engine) = try await InsightService.ask(question: submitted, entries: entries)
+            let (answer, engine) = try await InsightService.ask(question: submitted, entries: entries, scope: askScope)
             if InsightService.isUnsupportedLanguageNotice(answer) {
                 languageNotice = InsightService.unsupportedLanguageCardMessage(answer)
+                isLoading = false
+                pendingQuestion = ""
+                return
+            }
+            if let askScope, InsightService.isScopedAskNoAnswer(answer, name: askScope.name) {
+                scopedMiss = (submitted, answer, Date())
                 isLoading = false
                 pendingQuestion = ""
                 return
@@ -664,13 +810,25 @@ struct AskView: View {
 
 
 private struct AskBubblePair: View {
-    let insight: Insight
+    let question: String?
+    let content: String
+    let date: Date
+
+    init(insight: Insight) {
+        self.init(question: insight.question, content: insight.content, date: insight.generatedAt)
+    }
+
+    init(question: String?, content: String, date: Date) {
+        self.question = question
+        self.content = content
+        self.date = date
+    }
 
     private var accent: Color { MirrorTheme.violetLight }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let question = insight.question {
+            if let question {
                 HStack {
                     Spacer(minLength: 48)
                     Text(question)
@@ -704,13 +862,13 @@ private struct AskBubblePair: View {
                 .padding(.vertical, 3)
 
             VStack(alignment: .leading, spacing: 6) {
-                Text(insight.content)
+                Text(content)
                     .readingFont(size: 15)
                     .lineSpacing(6)
                     .foregroundStyle(MirrorTheme.textPrimary)
                     .textSelection(.enabled)
 
-                Text(insight.generatedAt, format: .dateTime.month(.abbreviated).day().hour().minute())
+                Text(date, format: .dateTime.month(.abbreviated).day().hour().minute())
                     .scaledFont(11, weight: .medium, design: .monospaced)
                     .foregroundStyle(MirrorTheme.textTertiary)
             }
@@ -721,6 +879,7 @@ private struct AskBubblePair: View {
 
 private struct LoadingAskBubble: View {
     let question: String
+    var scopeName: String? = nil
 
     private var accent: Color { MirrorTheme.violetLight }
 
@@ -755,7 +914,13 @@ private struct LoadingAskBubble: View {
                     ProgressView()
                         .scaleEffect(0.8)
                         .tint(accent)
-                    Text("Searching your journal")
+                    Group {
+                        if let scopeName {
+                            Text("Looking in \(scopeName)…")
+                        } else {
+                            Text("Searching your journal")
+                        }
+                    }
                         .scaledFont(14, design: .serif)
                         .foregroundStyle(MirrorTheme.textSecondary)
                 }
@@ -877,3 +1042,10 @@ private struct AskEmptyStatePreview: View {
         .background(MirrorTheme.bgBase)
     }
 }
+
+#if os(macOS) && DEBUG
+extension Notification.Name {
+    /// Snapshot mode only: limits Ask to the collection whose id is the object (nil = All), as the menu does.
+    static let mirrorMacDebugAskScope = Notification.Name("mirror.mac.debug.askScope")
+}
+#endif

@@ -148,7 +148,7 @@ private struct MonthlyReportLockedView: View {
             Text("Monthly Deep Report")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(.white)
-            WidgetShared.lockedTierLabel(deep: true, sentinel: false)
+            WidgetShared.lockedTierLabel(deep: true)
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.55))
         }
@@ -198,7 +198,6 @@ struct MirrorMonthlyReportWidget: Widget {
 
 private func seedMonthlyPreview(tier: String) {
     let d = UserDefaults(suiteName: WidgetShared.appGroupID)
-    d?.set("classic", forKey: "widget.displayMode")
     d?.set(tier, forKey: "widget.tier")
 }
 

@@ -5,13 +5,14 @@ import WidgetKit
 #if os(iOS)
 // Controls for Control Center, the Lock Screen and the Action button (iOS 18+; UI pass
 // 2026-10-24). Each one only opens the app on the matching screen through its mirror:// link, so
-// nothing is stored here and both work on every tier.
+// nothing is stored here and they work on every tier. The link goes through `OpenMirrorLinkIntent`
+// (runs in the app), not `OpenURLIntent`, which did nothing on device: it opens universal links only.
 
 @available(iOS 18.0, *)
 struct MirrorNewEntryControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.lokesh.mirror.control.newEntry") {
-            ControlWidgetButton(action: OpenURLIntent(URL(string: "mirror://write")!)) {
+            ControlWidgetButton(action: OpenMirrorLinkIntent(URL(string: "mirror://write")!)) {
                 Label("New Entry", systemImage: "square.and.pencil")
             }
         }
@@ -24,7 +25,7 @@ struct MirrorNewEntryControl: ControlWidget {
 struct MirrorLogMoodControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.lokesh.mirror.control.logMood") {
-            ControlWidgetButton(action: OpenURLIntent(URL(string: "mirror://mood-checkin")!)) {
+            ControlWidgetButton(action: OpenMirrorLinkIntent(URL(string: "mirror://mood-checkin")!)) {
                 Label("Log Mood", systemImage: "face.smiling")
             }
         }
@@ -37,7 +38,7 @@ struct MirrorLogMoodControl: ControlWidget {
 struct MirrorScratchNoteControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: "com.lokesh.mirror.control.scratchNote") {
-            ControlWidgetButton(action: OpenURLIntent(URL(string: "mirror://scratch-note")!)) {
+            ControlWidgetButton(action: OpenMirrorLinkIntent(URL(string: "mirror://scratch-note")!)) {
                 Label("Scratch Note", systemImage: "note.text")
             }
         }

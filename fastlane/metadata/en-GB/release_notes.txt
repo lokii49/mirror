@@ -1,5 +1,6 @@
-• Still Open widget: the checklist items you haven't ticked, on your Home Screen. Tick them there and they're ticked in their entries when you open MirrorNotes. Its buttons start a checklist, a numbered list or a reminder on every plan; the list needs Core or Deep.
-• Photo sizes: hold a photo and choose Thumbnail, Small, Medium or Full Width. Thumbnails sit side by side, three to a row, while you write and when you read.
-• Hold a photo and slide it to move it, between thumbnails too. The paperclip adds photos where your cursor is.
-• Copy or cut text with photos in it, and the photos come along when you paste it in MirrorNotes.
-• Fixes: a crash when MirrorNotes went into the background, Redo after Undo, and a doubled letter when typing right after a photo.
+• Collections: give each one an icon and a colour.
+• Ask inside one collection: pick it from the menu at the top of Ask.
+• The small Still Open widget has a + for a new checklist.
+• Search finds Japanese and Chinese words typed without spaces.
+• The mood check-in also opens when you start MirrorNotes after your check-in time, and no longer opens when a widget or control brought you in.
+• Fixes: the Control Center controls and the Still Open widget's + now open MirrorNotes; Japanese, Chinese and Korean typing next to a photo; words typed right after a linked photo no longer take its link; the recorder no longer opens with its buttons off screen when the keyboard is up.

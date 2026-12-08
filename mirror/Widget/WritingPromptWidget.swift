@@ -94,7 +94,7 @@ private struct PromptLockedView: View {
             Text("Writing Prompt")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(.white)
-            WidgetShared.lockedTierLabel(sentinel: false)
+            WidgetShared.lockedTierLabel()
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.55))
         }

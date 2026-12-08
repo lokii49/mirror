@@ -127,8 +127,7 @@ struct InlineStyleRenderingTests {
             canUndo: Binding(get: { canUndo }, set: { canUndo = $0 }),
             canRedo: Binding(get: { canRedo }, set: { canRedo = $0 }),
             fontChoiceRaw: Binding(get: { fontChoiceRaw }, set: { fontChoiceRaw = $0 }),
-            panelState: FormattingPanelState(),
-            displayMode: .classic
+            panelState: FormattingPanelState()
         )
         let coordinator = editor.makeCoordinator()
         let textView = UITextView()

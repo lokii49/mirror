@@ -130,7 +130,9 @@ struct mirrorApp: App {
                 Task { @MainActor in await GemmaMemoryProbe.run() }
             } else if PerfSeed.draftRecoveryPhase != nil {
                 Task { @MainActor in await PerfSeed.runDraftRecoveryCheck() }
-            } else {
+            } else if !CommandLine.arguments.contains("--macSnapshot") {
+                // The scripted searches are for perf runs; in a capture run they type into
+                // Entries while the capture flow drives it.
                 Task { @MainActor in await PerfSeed.runEntriesScenario() }
             }
         }
@@ -199,27 +201,18 @@ struct mirrorApp: App {
         if ProcessInfo.processInfo.arguments.contains("--clearRichInlineStylesSample") {
             SampleData.clearRichInlineStylesSample(from: sharedModelContainer.mainContext)
         }
-        // Recovery/verification tool: a UI test run that taps the Classic/Sentinel picker
-        // mutates real UserProfile.displayMode, same as a real user tap -- there's no simctl
-        // "undo" for that once the test exits, and screenshot passes need both modes on
-        // demand without a manual tap round-trip. Opt-in via launch arg
-        // (--forceDisplayMode=classic or --forceDisplayMode=sentinel), DEBUG only.
-        if let modeArg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--forceDisplayMode=") }),
-           let mode = DisplayMode(rawValue: String(modeArg.dropFirst("--forceDisplayMode=".count))) {
+        // `--forceDisplayMode=<anything>` (DEBUG): UI tests and capture scripts pass it so a fresh
+        // simulator or test copy starts onboarded. It once chose Classic or Sentinel; since
+        // Sentinel's retirement (3.1.8) it only creates the onboarded profile when there is none.
+        // An existing profile is never touched (onboardingComplete is the first-run gate).
+        if ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("--forceDisplayMode=") }) {
             let context = sharedModelContainer.mainContext
-            if let profile = try? context.fetch(FetchDescriptor<UserProfile>()).first {
-                // Existing profile: only touch the theme, never onboardingComplete —
-                // that's the first-run gate and this arg could be passed on a real device.
-                profile.displayMode = mode
-            } else {
-                // Fresh/erased sim has no profile — make one so this arg also
-                // skips onboarding for screenshot passes, not just sets the theme.
+            if (try? context.fetch(FetchDescriptor<UserProfile>()).first) == nil {
                 let p = UserProfile()
                 p.onboardingComplete = true
-                p.displayMode = mode
                 context.insert(p)
+                try? context.save()
             }
-            try? context.save()
         }
         // Screenshot passes need light/dark on demand without a Settings round-trip.
         // Writes the same AppStorage key the Appearance setting uses. DEBUG only.
@@ -244,8 +237,7 @@ struct mirrorApp: App {
         // Design-review capture for MirrorNotificationContentExtension: fires the real
         // "ready" nudge notification (matching category, App Group mood) a few seconds
         // after launch so a UI test can background the app and screenshot the expanded
-        // Content Extension. Scratch-device only, DEBUG only — delete once screenshots
-        // are captured, this is not a regression test fixture.
+        // Content Extension (NudgeNotificationScreenshotTests). DEBUG only.
         if ProcessInfo.processInfo.arguments.contains("--scheduleTestNudge") {
             let defaults = UserDefaults(suiteName: WidgetShared.appGroupID)
             let today = DateHelpers.dayIdentifier(for: Date())
@@ -258,7 +250,8 @@ struct mirrorApp: App {
                 content.body = "Your daily reflection is ready."
                 content.sound = .default
                 content.categoryIdentifier = "mirror.dailyNudge"
-                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 3, repeats: false)
+                // 8 s: the test presses Home first; the app doesn't show a nudge while it is in front.
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false)
                 let request = UNNotificationRequest(identifier: "mirror.testNudge", content: content, trigger: trigger)
                 center.add(request)
             }
@@ -268,8 +261,7 @@ struct mirrorApp: App {
 
     private func configureNavigationBarAppearance() {
         #if os(iOS)
-        let mode = (try? sharedModelContainer.mainContext.fetch(FetchDescriptor<UserProfile>()).first?.displayMode) ?? .classic
-        MirrorNavigationAppearance.apply(mode)
+        MirrorNavigationAppearance.apply()
         #endif
     }
 
@@ -457,9 +449,13 @@ struct mirrorApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        WindowGroup("New Entry", id: "new-entry") {
+        // One New Entry window (owner, 2026-12-07, backlog 21): a second "New Entry in New
+        // Window" brings it forward, so it never shares its draft slot (`.newEntryWindow`) with a
+        // twin. No Window-menu item of its own (`commandsRemoved`): File's command opens it.
+        Window("New Entry", id: "new-entry") {
             MacNewEntryWindow()
         }
+        .commandsRemoved()
         .handlesExternalEvents(matching: [])
         .modelContainer(sharedModelContainer)
         .windowStyle(.hiddenTitleBar)

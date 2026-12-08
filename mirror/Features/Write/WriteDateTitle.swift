@@ -5,7 +5,6 @@ import SwiftUI
 /// (Debug stack limit on device).
 struct WriteDateTitle: View {
     let date: Date
-    var isSentinel = false
     /// The chevron says the title opens the date picker; the Mac line beside the text has none.
     var showsChevron = true
     var primary: Color = MirrorTheme.textPrimary

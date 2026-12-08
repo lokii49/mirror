@@ -38,18 +38,6 @@ struct SettingsView: View {
     @Environment(\.modelContext) var modelContext
     @Environment(\.dismiss) var dismiss
 
-    var displayModeBinding: Binding<DisplayMode> {
-        Binding(
-            get: { UserProfile.canonical(in: profiles)?.displayMode ?? .classic },
-            set: { newValue in
-                // Every row, should a duplicate profile have synced in (see `UserProfile.canonical`),
-                // so whichever one a device reads shows the theme just chosen.
-                profiles.forEach { $0.displayMode = newValue }
-                try? modelContext.save()
-            }
-        )
-    }
-
     @State var subscriptionService = SubscriptionService.shared
     @State var error: Error?
     @State var showSubscription = false

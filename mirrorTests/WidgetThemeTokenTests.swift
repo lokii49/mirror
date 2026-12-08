@@ -52,14 +52,6 @@ struct WidgetThemeTokenTests {
         #expect(WidgetTheme.moodColor(for: "Not a mood") == nil)
     }
 
-    @Test func sentinelBg_isTheFrozenWidgetOnlyValue() {
-        // No MirrorTheme counterpart — lock the literal so it's a deliberate change if touched.
-        let c = rgb(WidgetTheme.sentinelBg, dark)
-        #expect(abs(c.r - 0x0B / 255.0) < 0.002)
-        #expect(abs(c.g - 0x0B / 255.0) < 0.002)
-        #expect(abs(c.b - 0x0E / 255.0) < 0.002)
-    }
-
     @Test func appGroupID_isStable() {
         #expect(WidgetShared.appGroupID == "group.com.lokesh.mirror")
     }

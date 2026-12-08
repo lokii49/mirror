@@ -1142,9 +1142,13 @@ final class mirrorUITests: XCTestCase {
         let recordButton = app.buttons["recorderRecord"]
         XCTAssertTrue(recordButton.exists, "The recorder must have the record button")
         recordButton.tap()
+        // The microphone alert can match "Allow" twice (the alert's button and its container), so
+        // tap the first match; it is shown by the app process on newer systems, SpringBoard on older.
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        if springboard.buttons["Allow"].waitForExistence(timeout: 2) {
-            springboard.buttons["Allow"].tap()
+        let allow = [app.alerts.buttons["Allow"].firstMatch, springboard.buttons["Allow"].firstMatch]
+            .first { $0.waitForExistence(timeout: 1) }
+        if let allow {
+            allow.tap()
             Thread.sleep(forTimeInterval: 0.5)
             if recordButton.label == "Record" { recordButton.tap() }
         }
@@ -1162,7 +1166,15 @@ final class mirrorUITests: XCTestCase {
             XCTAssertEqual(recordButton.label, "Record", "The red button must pause the recording")
         }
 
-        app.buttons["recorderMore"].tap()
+        // Both header buttons must be on screen: opened over the keyboard, the sheet once pushed
+        // them above the top edge, leaving no way to save or delete the recording.
+        let more = app.buttons["recorderMore"]
+        XCTAssertTrue(more.isHittable, "More must be on screen")
+        XCTAssertTrue(app.buttons["recorderDone"].isHittable, "Done must be on screen")
+        // More is disabled while the paused segment is merged into the recording file.
+        let enabled = expectation(for: NSPredicate(format: "isEnabled == true"), evaluatedWith: more)
+        wait(for: [enabled], timeout: 10)
+        more.tap()
         let delete = app.buttons["Delete Recording"]
         XCTAssertTrue(delete.waitForExistence(timeout: 3), "The more menu must offer Delete Recording")
         delete.tap()

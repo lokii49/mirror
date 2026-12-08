@@ -41,22 +41,24 @@ struct EntryDetailView: View {
     @State private var displayedWordCount: Int = 0
     @State private var searchMatches: [ReaderMatches.Location] = []
     @State private var matchIndex = 0
+    /// The search's words as found in this entry (`EntrySearch.values(of:in:)`).
+    @State private var matchTerms: [String] = []
     private var searchHighlight: ReaderSearchHighlight { .shared }
     private var activeMatch: ReaderMatches.Location? {
         searchMatches.indices.contains(matchIndex) ? searchMatches[matchIndex] : nil
     }
-    private var highlightTerms: [String] { searchMatches.isEmpty ? [] : searchHighlight.terms }
+    private var highlightTerms: [String] { searchMatches.isEmpty ? [] : matchTerms }
 
     private struct MatchKey: Equatable {
         let entryID: UUID
-        let terms: [String]
+        let terms: [EntrySearch.Word]
         let text: String
     }
 
     /// Find the archive search's words in this entry; the reader opens on the first.
     private func locateMatches() {
-        let terms = searchHighlight.terms
-        guard !terms.isEmpty, !entry.textDecryptionFailed else {
+        let words = searchHighlight.terms
+        guard !words.isEmpty, !entry.textDecryptionFailed else {
             searchMatches = []
             matchIndex = 0
             return
@@ -71,6 +73,8 @@ struct EntryDetailView: View {
         for index in entry.additionalVoiceNoteDurations.indices {
             transcripts.append([extraTranscripts.indices.contains(index) ? extraTranscripts[index] : nil, extraTranslations.indices.contains(index) ? extraTranslations[index] : nil].compactMap { $0 })
         }
+        let terms = EntrySearch.values(of: words, in: [entry.text] + transcripts.flatMap { $0 })
+        matchTerms = terms
         searchMatches = ReaderMatches.locate(terms: terms, text: entry.text, transcripts: transcripts)
         matchIndex = 0
     }
@@ -953,7 +957,6 @@ private struct InlineEntryContent: View {
     private var monospacedSize: CGFloat { sizes.monospaced }
     private var markerScale: CGFloat { sizes.marker / 24 }
     #endif
-    @Environment(\.appDisplayMode) private var displayMode
 
     private var paragraphStyles: [NoteParagraphTextStyle] {
         guard let textStyleData,
@@ -1070,8 +1073,8 @@ private struct InlineEntryContent: View {
         }
 
         let paragraphEnd = paragraphStart + ns.length
-        let highlightColors = HighlightPalette.colors(for: displayMode)
-        let textColors = TextColorPalette.colors(for: displayMode)
+        let highlightColors = HighlightPalette.colors
+        let textColors = TextColorPalette.colors
 
         for range in inlineRanges {
             let start = max(range.location, paragraphStart)

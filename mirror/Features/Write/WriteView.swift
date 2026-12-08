@@ -32,7 +32,6 @@ struct WriteView: View {
     @Environment(\.modelContext) var modelContext
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var scenePhase
-    @Environment(\.appDisplayMode) var displayMode
     @Environment(\.horizontalSizeClass) var horizontalSizeClass
 
     /// There is no keyboard to appear on Mac, and the row must stay put while a button is clicked.
@@ -398,7 +397,6 @@ struct WriteView: View {
                             canRedo: $canRedo,
                             fontChoiceRaw: $entryFontChoiceRaw,
                             panelState: panelState,
-                            displayMode: displayMode,
                             panelAsPopover: usesPopoverPanel,
                             onPhotoTapped: { idx in fullscreenPhotoIndex = idx },
                             onDropPhotos: { photos, paragraph in
@@ -594,9 +592,6 @@ struct WriteView: View {
             }
         }
         #endif
-        .onReceive(NotificationCenter.default.publisher(for: .mirrorMacPasteImage)) { note in
-            if let data = note.userInfo?["data"] as? Data { macAttachPhoto(data: data) }
-        }
         .focusedSceneValue(\.macEditorActions, MacEditorActions(
             canSave: hasDraftContent,
             save: { if entry == nil { saveDraft() } else { saveAndDismiss() } },
@@ -740,7 +735,6 @@ struct WriteView: View {
             VoiceRecorderSheet { data, duration in
                 appendVoiceNote(data: data, duration: duration)
             }
-            .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showDocumentScanner) {
             DocumentScannerController { result in
@@ -765,11 +759,9 @@ struct WriteView: View {
                     }
                 }
             }
-            .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showTalkItOutPaywall) {
             PaywallView(initialTier: .core)
-                .environment(\.appDisplayMode, displayMode)
         }
         // Replaces the old OK-only "try again in a moment" alert, which gave no way to act on
         // the actual cause. ModelNotInstalledCard is the same reusable download-state UI
@@ -791,7 +783,6 @@ struct WriteView: View {
                     }
                 }
             }
-            .environment(\.appDisplayMode, displayMode)
         }
         .fullScreenCover(item: Binding(
             get: { fullscreenPhotoIndex.map { IdentifiableIndex(value: $0) } },
@@ -799,7 +790,6 @@ struct WriteView: View {
         )) { item in
             if item.value < photoDataArray.count {
                 FullscreenPhotoView(photoData: photoDataArray[item.value])
-                    .environment(\.appDisplayMode, displayMode)
             }
         }
         .alert("Photo not attached", isPresented: Binding(

@@ -4,7 +4,6 @@ import SwiftData
 /// Patterns (Deep): which mood comes up most, by day of the week, time of day, tag, collection
 /// and entry length (`PatternsService`). Plain sentences with a share meter, no model text.
 struct PatternsView: View {
-    @Environment(\.appDisplayMode) private var displayMode
     @Environment(\.horizontalSizeClass) private var hSizeClass
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
     @Query private var scopeCollections: [JournalCollection]
@@ -29,7 +28,7 @@ struct PatternsView: View {
             if SubscriptionService.unlocksPatternsAndReview(for: subscription.tier) {
                 content
             } else {
-                DeepLockCard(icon: "square.grid.3x3.topleft.filled", title: "Patterns", sentinelTitle: "PATTERNS",
+                DeepLockCard(icon: "square.grid.3x3.topleft.filled", title: "Patterns",
                              message: "See which moods come with which days, times, tags and collections. Patterns are part of Deep.") {
                     showPaywall = true
                 }
@@ -44,7 +43,7 @@ struct PatternsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
     }
 
     private var content: some View {
@@ -214,7 +213,6 @@ private struct PatternsEmptyCard: View {
 struct DeepLockCard: View {
     let icon: String
     let title: LocalizedStringKey
-    let sentinelTitle: LocalizedStringKey
     let message: LocalizedStringKey
     let unlock: () -> Void
 

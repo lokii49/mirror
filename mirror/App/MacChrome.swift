@@ -67,22 +67,55 @@ struct MacIcon: View {
 /// Pointer feedback without changing the size or selected state of a control.
 struct MacHoverButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    var cornerRadius: CGFloat = 7
+    /// Over the label instead of behind it, for buttons that draw their own fill (a card, a
+    /// capsule): behind it the tint wouldn't show.
+    var overLabel = false
 
     func makeBody(configuration: Configuration) -> some View {
-        HoverLabel(label: configuration.label, pressed: configuration.isPressed, enabled: isEnabled)
+        HoverLabel(label: configuration.label, pressed: configuration.isPressed, enabled: isEnabled,
+                   cornerRadius: cornerRadius, overLabel: overLabel)
     }
 
     private struct HoverLabel: View {
         let label: ButtonStyleConfiguration.Label
         let pressed: Bool
         let enabled: Bool
+        let cornerRadius: CGFloat
+        let overLabel: Bool
         @State private var hovered = false
 
+        private var tint: Color {
+            MacTokens.controlInk.opacity(enabled ? (pressed ? 0.16 : hovered ? 0.08 : 0) : 0)
+        }
+
         var body: some View {
-            label
-                .background(MacTokens.controlInk.opacity(enabled ? (pressed ? 0.16 : hovered ? 0.08 : 0) : 0),
-                            in: RoundedRectangle(cornerRadius: 7, style: .continuous))
-                .onHover { hovered = $0 }
+            let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+            Group {
+                if overLabel {
+                    label.overlay { shape.fill(tint).allowsHitTesting(false) }
+                } else {
+                    label.background(tint, in: shape)
+                }
+            }
+            .onHover { hovered = $0 }
+        }
+    }
+}
+
+extension View {
+    /// The Mac keyboard focus mark on Insights pages (backlog 20, owner option A, 2026-12-07): a
+    /// 2 pt ring in the accent with a 2 pt gap. Drawn only with Keyboard navigation on (System
+    /// Settings › Keyboard), as macOS's own rings are, so the pointer never sees it. Pass a
+    /// `@FocusState` reading: `\.isFocused` in a button style marked several buttons at once.
+    func macFocusRing(_ focused: Bool, cornerRadius: CGFloat) -> some View {
+        overlay {
+            if focused && NSApp.isFullKeyboardAccessEnabled {
+                RoundedRectangle(cornerRadius: cornerRadius + 4, style: .continuous)
+                    .strokeBorder(MacTokens.accent, lineWidth: 2)
+                    .padding(-4)
+                    .allowsHitTesting(false)
+            }
         }
     }
 }
@@ -157,6 +190,36 @@ struct MacSidebar: View {
     @State private var subscription = SubscriptionService.shared
     /// This month's Ask answers, to show how many questions Core has left.
     @Query private var thisMonth: [Insight]
+    @Environment(\.modelContext) private var modelContext
+    @Query private var collections: [JournalCollection]
+    @Query private var savedViews: [SavedEntryView]
+    @State private var library = MacSidebarLibrary()
+    @State private var scope = MacEntriesScope.shared
+    @State private var appLock = AppLock.shared
+
+    /// Collections and saved views get rows only when there are some, and never while App Lock
+    /// covers the journal: a journal without them keeps the sidebar it had.
+    /// The collection Entries shows is gone (deleted from its Settings sheet, Organize or another
+    /// device): back to All entries, not an empty "Missing collection". Fetched, not read from
+    /// `collections`, so a collection made a moment ago (not yet in the query) isn't taken for gone.
+    private func dropMissingCollection() {
+        guard case .collection(let id) = scope.shown else { return }
+        var descriptor = FetchDescriptor<JournalCollection>(predicate: #Predicate { $0.id == id })
+        descriptor.fetchLimit = 1
+        guard let count = try? modelContext.fetchCount(descriptor), count == 0 else { return }
+        scope.pending = .scope(.all)
+    }
+
+    private var showsLibrary: Bool {
+        !appLock.hidesContent && (!library.collections.isEmpty || !library.views.isEmpty)
+    }
+
+    private struct LibraryKey: Equatable {
+        var revision: Int
+        var collections: Int
+        var views: Int
+        var locked: Bool
+    }
 
     init(selection: Binding<MacDestination>) {
         _selection = selection
@@ -174,29 +237,58 @@ struct MacSidebar: View {
         VStack(alignment: .leading, spacing: 0) {
             Color.clear.frame(height: MacTokens.chromeHeight)   // room for the traffic lights
 
-            VStack(spacing: 2) {
-                row(.write)
-                row(.entries)
-            }
+            // Scrolls once collections make it taller than the window; the traffic-light space
+            // and the footer stay put.
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(spacing: 2) {
+                        row(.write)
+                        if showsLibrary {
+                            // Entries is All entries; its collections follow it (backlog 18).
+                            row(.entries, trailing: "\(library.total)",
+                                selected: selection == .entries && scope.shown == .all && scope.activeViewID == nil) {
+                                selection = .entries
+                                scope.pending = .scope(.all)
+                            }
+                            MacSidebarLibrarySection(selection: $selection, library: library)
+                        } else {
+                            row(.entries)
+                        }
+                    }
 
-            Text("INSIGHTS")
-                .font(.system(size: 11, weight: .semibold))
-                .tracking(0.66)
-                .foregroundStyle(MacTokens.secondaryInk)
-                .padding(.horizontal, 10)
-                .padding(.top, 18)
-                .padding(.bottom, 6)
+                    Text("INSIGHTS")
+                        .font(.system(size: 11, weight: .semibold))
+                        .tracking(0.66)
+                        .foregroundStyle(MacTokens.secondaryInk)
+                        .padding(.horizontal, 10)
+                        .padding(.top, 18)
+                        .padding(.bottom, 6)
 
-            VStack(spacing: 2) {
-                row(.today)
-                row(.digest)
-                row(.report)
-                row(.mood)
-                row(.patterns)
-                row(.review)
-                row(.ask, trailing: asksLeft.map { String(localized: "\($0) left") })
-                row(.brain)
+                    VStack(spacing: 2) {
+                        row(.today)
+                        row(.digest)
+                        row(.report)
+                        row(.mood)
+                        row(.patterns)
+                        row(.review)
+                        row(.ask, trailing: asksLeft.map { String(localized: "\($0) left") })
+                        row(.brain)
+                    }
+                }
             }
+            .scrollIndicators(.automatic)
+            .scrollBounceBehavior(.basedOnSize)
+            .task(id: LibraryKey(revision: JournalRevision.shared.value, collections: collections.count,
+                                 views: savedViews.count, locked: appLock.hidesContent)) {
+                library = appLock.hidesContent ? MacSidebarLibrary()
+                    : MacSidebarLibrary.load(collections: collections, views: savedViews, context: modelContext)
+                // The collection Entries shows is gone (deleted from its Settings sheet, Organize
+                // or another device): back to All entries, not an empty "Missing collection".
+                dropMissingCollection()
+            }
+            // A saved view can point at a deleted collection too: check when the list changes
+            // collection, not only at the next journal change (which then cleared the view late).
+            .onChange(of: scope.shown) { _, _ in dropMissingCollection() }
 
             Spacer(minLength: 0)
 
@@ -222,11 +314,12 @@ struct MacSidebar: View {
         }
     }
 
-    private func row(_ destination: MacDestination, trailing: String? = nil) -> some View {
-        let isSelected = selection == destination
+    private func row(_ destination: MacDestination, trailing: String? = nil, selected: Bool? = nil,
+                     action: (() -> Void)? = nil) -> some View {
+        let isSelected = selected ?? (selection == destination)
         let locked = destination.isLocked(for: subscription.tier)
         return Button {
-            selection = destination
+            if let action { action() } else { selection = destination }
         } label: {
             HStack(spacing: 9) {
                 MacIcon(name: destination.icon)
@@ -236,7 +329,7 @@ struct MacSidebar: View {
                 if let trailing {
                     Text(trailing)
                         .font(.system(size: 11))
-                        .foregroundStyle(MacTokens.secondaryInk)
+                        .foregroundStyle(isSelected ? Color.white.opacity(0.8) : MacTokens.secondaryInk)
                 }
                 if locked {
                     MacIcon(name: "lock", size: 13)

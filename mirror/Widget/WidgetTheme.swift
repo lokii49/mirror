@@ -26,10 +26,6 @@ enum WidgetTheme {
     static let violetLight    = hex(0xD8A3D4)  // MirrorTheme.violetLight (dark)
     static let ember          = hex(0xF97B8B)  // MirrorTheme.ember (dark)
 
-    /// Widget-only. No `MirrorTheme` counterpart — `inkBase` (dark) is #141012,
-    /// a near-black with a plum cast; Sentinel widgets want a flatter neutral.
-    static let sentinelBg     = hex(0x0B0B0E)
-
     /// `MirrorTheme.moodColor(for:)`, frozen: the twelve mood colours, with the six difficult
     /// moods dusted (2026-10-21 design review). Until then the map widgets painted moods in
     /// system colours (`.yellow`, `.indigo`, `.gray.opacity(0.5)`…) that never matched the
@@ -82,18 +78,12 @@ enum WidgetShared {
     /// A locked state's second line: "Core · 2,99 €/mo" in the storefront's own currency, or
     /// just "Core" while no price has been published. Never a typed-in dollar amount: Apple
     /// charges each country its own price, so "$2.99" was wrong everywhere but the US.
-    static func lockedTierLabel(deep: Bool = false, sentinel: Bool) -> Text {
+    static func lockedTierLabel(deep: Bool = false) -> Text {
         let price = UserDefaults(suiteName: appGroupID)?.string(forKey: deep ? deepPriceKey : corePriceKey)
-        switch (deep, sentinel) {
-        case (false, false): return price.map { Text("Core · \($0)/mo") } ?? Text("Core")
-        case (false, true):  return price.map { Text("CORE · \($0)/MO") } ?? Text("CORE")
-        case (true, false):  return price.map { Text("Deep · \($0)/mo") } ?? Text("Deep")
-        case (true, true):   return price.map { Text("DEEP · \($0)/MO") } ?? Text("DEEP")
+        if deep {
+            return price.map { Text("Deep · \($0)/mo") } ?? Text("Deep")
         }
-    }
-
-    static func isSentinel() -> Bool {
-        UserDefaults(suiteName: appGroupID)?.string(forKey: "widget.displayMode") == "sentinel"
+        return price.map { Text("Core · \($0)/mo") } ?? Text("Core")
     }
 
     /// "free" | "core" | "deep"

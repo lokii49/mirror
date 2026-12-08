@@ -29,7 +29,6 @@ struct NoteEditorTextView: UIViewRepresentable {
     // re-invoke updateUIView when it changes.
     @Binding var fontChoiceRaw: String
     var panelState: FormattingPanelState
-    var displayMode: DisplayMode
     /// WriteView's `usesPopoverPanel`: a popover off the Aa button where there's room,
     /// otherwise the panel replaces the keyboard.
     var panelAsPopover = false
@@ -93,6 +92,15 @@ struct NoteEditorTextView: UIViewRepresentable {
             textView.pasteFragment = { [weak coordinator, weak textView] fragment in
                 guard let coordinator, let textView else { return }
                 coordinator.pasteFragment(fragment, in: textView)
+            }
+        }
+        // Words an input method composed beside a photo move off its line once committed. Run
+        // after the commit returns: the editor itself commits inside its delegate (Return).
+        let commitCoordinator = context.coordinator
+        textView.compositionCommitted = { [weak commitCoordinator, weak textView] in
+            DispatchQueue.main.async {
+                guard let commitCoordinator, let textView else { return }
+                commitCoordinator.keepPhotoOffComposedLine(in: textView)
             }
         }
         // Writing Tools in its panel, plain-text results, photos and list markers left alone
@@ -792,6 +800,9 @@ struct NoteEditorTextView: UIViewRepresentable {
 
         func textViewDidChange(_ textView: UITextView) {
             guard !isApplyingStyledText else { return }
+            if textView.markedTextRange != nil, photoLineAfterComposition?.sawMarkedText == false {
+                photoLineAfterComposition?.sawMarkedText = true
+            }
             lastLinkableSelection = nil
             if let paste = pastedIntoList {
                 let nsText = (textView.text ?? "") as NSString
@@ -802,6 +813,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                     if paste.level > 0 { textView.textStorage.addAttribute(Self.indentLevelAttribute, value: paste.level, range: paragraphs) }
                 }
             }
+            dropPhotoLinkBeforeCaret(in: textView)
             if renderDeferredForComposition {
                 // Stored styles changed while an input method was composing and the view hasn't
                 // shown them yet: reading styles back from it would undo that change. Keep the
@@ -817,6 +829,14 @@ struct NoteEditorTextView: UIViewRepresentable {
                 invalidateRenderedCache()
                 applyStyledText(to: textView, preservingSelection: true)
             }
+            // A word composed beside a photo is finished: the line break goes in first, so the
+            // photo is never redrawn as sharing its line. The insert's own textViewDidChange
+            // records everything; carry on here only if UIKit didn't call it.
+            if composedWordIsFinished(in: textView),
+               keepPhotoOffComposedLine(in: textView), parent.text == logicalText(from: textView) {
+                scrollCaretToVisible(in: textView)
+                return
+            }
             parent.text = logicalText(from: textView)
             textStyleData = encodedTextStyleData(from: textView)
             parent.inlineStyleData = extractedInlineStyleData(from: textView)
@@ -824,14 +844,20 @@ struct NoteEditorTextView: UIViewRepresentable {
             updatePlaceholder(in: textView)
             updateTypingAttributes(for: textView)
             refreshActiveInlineStyles(in: textView)
-            if !changeWasGrouped { groupTypedChange(range: nil, replacement: nil) }
+            // A report with nothing new in it (a commit that changed no text) is no undo step:
+            // after a line break ends the typing run it would add one that undoes nothing.
+            if !changeWasGrouped, committedSnapshot.map({ !$0.hasSameContent(as: currentSnapshot(of: textView)) }) ?? true {
+                groupTypedChange(range: nil, replacement: nil)
+            }
             changeWasGrouped = false
             if pastedIntoList != nil {
                 // Draw the markers for the pasted lines, keeping the caret at the same place in
                 // the text (each new marker shifts display offsets after it).
                 pastedIntoList = nil
                 redrawKeepingCaret(in: textView)
-            } else if photoTilesAreStale(in: textView) {
+            } else if photoLineAfterComposition == nil, photoTilesAreStale(in: textView) {
+                // (Not while a word is being composed beside a photo: redrawing would end it, and
+                // its line break is still to come.)
                 // Typing made or broke a row of photos (Return or words between two tiles,
                 // Backspace joining two photo lines): a tile that would now be drawn full width
                 // keeps being a tile; then draw them as the rule says.
@@ -976,6 +1002,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                     return true
                 }
             }
+            if !replacement.isEmpty { dropPhotoLink(fromTypingAt: range.location, in: textView) }
             if replacement.contains("\u{FFFC}") {
                 // Text copied with a photo in it pastes the photo's placeholder character with no
                 // photo behind it; every such character must be a photo here, so it's dropped.
@@ -1001,6 +1028,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                     }
                 }
             } else {
+                photoLineAfterComposition = nil   // the change didn't go in
                 commitUndoPoint(in: textView)
             }
             return allowed
@@ -1009,14 +1037,107 @@ struct NoteEditorTextView: UIViewRepresentable {
         /// While `keepsPhotoOnItsLine` makes its own edits.
         private var isSplittingPhotoLine = false
 
+
+        /// The keyboard's language (its `primaryLanguage`). Tests set it: they have no keyboard.
+        var inputLanguage: (UITextView) -> String? = { $0.textInputMode?.primaryLanguage }
+
+        /// A composing keyboard began a word on a photo's line: the photo (its place among the
+        /// text's photos), whether the words are after it or before it, and whether the keyboard
+        /// has shown marked text since (Japanese and Chinese do; the Korean keyboard builds each
+        /// syllable by replacing the letters before the caret, with no marked text).
+        private var photoLineAfterComposition: (photo: Int, wordsAfter: Bool, sawMarkedText: Bool)?
+
+        /// Whether the composed word beside the photo is finished, so the line break can go in
+        /// without breaking it. With marked text: once it is committed. Without (Korean): once
+        /// the character before the caret isn't a letter or digit (a space, Return, punctuation);
+        /// a break added after the first letter split 한 into ㅎㅏㄴ (simulator, 2026-12-06).
+        private func composedWordIsFinished(in textView: UITextView) -> Bool {
+            guard let pending = photoLineAfterComposition, textView.markedTextRange == nil else { return false }
+            if pending.sawMarkedText { return true }
+            let ns = (textView.text ?? "") as NSString
+            let caret = textView.selectedRange.location
+            guard caret > 0, caret <= ns.length, let scalar = UnicodeScalar(ns.character(at: caret - 1)) else { return true }
+            return !CharacterSet.alphanumerics.contains(scalar)
+        }
+
+        /// Whether a caret offset is on a line (`lineRange` output): inside it, or at the end of
+        /// a last line that has no line break.
+        static func caret(_ location: Int, isOn line: NSRange, in text: String) -> Bool {
+            if NSLocationInRange(location, line) { return true }
+            let ns = text as NSString
+            return location == NSMaxRange(line) && (line.length == 0 || ns.character(at: NSMaxRange(line) - 1) != 10)
+        }
+
+        /// The pending photo's display offset and its line.
+        private func pendingPhotoLine(in textView: UITextView) -> (photoAt: Int, line: NSRange)? {
+            guard let pending = photoLineAfterComposition else { return nil }
+            let ns = (textView.text ?? "") as NSString
+            var seen = -1
+            for i in 0..<ns.length where ns.character(at: i) == 0xFFFC {
+                seen += 1
+                if seen == pending.photo { return (i, ns.lineRange(for: NSRange(location: i, length: 0))) }
+            }
+            return nil
+        }
+
+        /// Once a word composed beside a photo is finished (`composedWordIsFinished`), or the
+        /// caret leaves its line, or editing ends, the line break the photo-line rule would have
+        /// kept goes in between the photo and the words (3.1.10 item 4: Japanese, Chinese and
+        /// Korean words stayed on the photo's line, which drew a Thumbnail full width and dropped
+        /// it from its row). The break joins the words' undo step: undoing it alone would put the
+        /// words back on the photo's line, and nothing would move them again. Before a photo the
+        /// break goes right before it, after any spaces, so the caret stays on the words' line
+        /// (put before the spaces, the caret ended up beside the photo and each next Korean word
+        /// split onto a line of its own). Returns true when it added the break.
+        @discardableResult
+        func keepPhotoOffComposedLine(in textView: UITextView) -> Bool {
+            guard let pending = photoLineAfterComposition, textView.markedTextRange == nil else { return false }
+            let located = pendingPhotoLine(in: textView)
+            photoLineAfterComposition = nil
+            let ns = (textView.text ?? "") as NSString
+            guard let attributed = textView.attributedText, attributed.length == ns.length,
+                  let (photoAt, line) = located else { return false }
+            var lineEnd = NSMaxRange(line)
+            if lineEnd > line.location, ns.character(at: lineEnd - 1) == 10 { lineEnd -= 1 }
+            func isSpace(_ i: Int) -> Bool { ns.character(at: i) == 32 || ns.character(at: i) == 9 }
+            let at: Int
+            if pending.wordsAfter {
+                var i = photoAt + 1
+                while i < lineEnd, isSpace(i) { i += 1 }
+                guard i < lineEnd else { return false }   // nothing after the photo now
+                at = i
+            } else {
+                let contentStart = line.location + displayedMarkerLength(of: line, in: attributed)
+                var i = photoAt
+                while i > contentStart, isSpace(i - 1) { i -= 1 }
+                guard i > contentStart else { return false }   // nothing before the photo now
+                at = photoAt
+            }
+            let caret = textView.selectedRange
+            isSplittingPhotoLine = true
+            defer { isSplittingPhotoLine = false }
+            // No undo step of its own (see above); the next keystroke starts a new one.
+            typingGroup = nil
+            changeWasGrouped = true
+            textView.selectedRange = NSRange(location: at, length: 0)
+            dropPhotoLink(fromTypingAt: at, in: textView)
+            textView.insertText("\n")
+            let moved = caret.location > at ? 1 : 0
+            textView.selectedRange = bounded(NSRange(location: caret.location + moved, length: caret.length), in: textView.text ?? "")
+            keyboardContextChanged(textView)
+            return true
+        }
+
         /// A photo keeps a line of its own (one token per line: 3.1.7's reader and the Mac codec
         /// read photo lines alone, and a Thumbnail sharing its line with words is drawn full
         /// width; 2026-11-14). Words typed right after a photo go on a new line under it, words
         /// typed right before one on a new line above it. Backspace that would pull words onto a
         /// photo's line (or the photo onto the words' line) moves the caret across the line break
-        /// instead; another Backspace then removes the photo, as before. Not for input methods
-        /// that compose (Japanese, Chinese, Korean): re-inserting their first keystroke would
-        /// commit it unfinished. Returns true when it handled the change.
+        /// instead; another Backspace then removes the photo, as before. Input methods that
+        /// compose (Japanese, Chinese, Korean) are left to build the word: re-inserting their
+        /// first keystroke would commit it unfinished. The line break goes in once the
+        /// composition is committed (`keepPhotoOffComposedLine`). Returns true when it handled
+        /// the change.
         private func keepsPhotoOnItsLine(_ textView: UITextView, range: NSRange, replacement: String) -> Bool {
             let ns = (textView.text ?? "") as NSString
             let length = ns.length
@@ -1024,9 +1145,10 @@ struct NoteEditorTextView: UIViewRepresentable {
             // A selection with a photo in it is `handleChange`'s (the photo is removed first).
             let removed = ns.substring(with: range)
             guard !removed.contains("\u{FFFC}") else { return false }
-            // Composing keyboards build the word in place; splitting the line would end it.
-            if range.length == 0, let language = textView.textInputMode?.primaryLanguage,
-               ["ja", "zh", "ko", "yue"].contains(where: { language.hasPrefix($0) }) { return false }
+            // Composing keyboards build the word in place; splitting the line now would end it.
+            let composing = range.length == 0 && inputLanguage(textView).map { language in
+                ["ja", "zh", "ko", "yue"].contains(where: { language.hasPrefix($0) })
+            } == true
             // The lines the edit touches, list markers left out (a photo's line may carry a
             // list style): `head` before the edit on its first line, `tail` after it on its last.
             // A photo line is one photo, spaces aside.
@@ -1065,6 +1187,14 @@ struct NoteEditorTextView: UIViewRepresentable {
             }
             guard sharesPhotoLine(head + replacement + tail), !sharedBefore else { return false }
             let tailFirst = tail.contains("\u{FFFC}") && !head.contains("\u{FFFC}")
+            if composing {
+                // Which photo (counted in text order) and which side the words go: the break goes
+                // in when the composition is committed.
+                var photosBefore = 0
+                for i in 0..<range.location where ns.character(at: i) == 0xFFFC { photosBefore += 1 }
+                photoLineAfterComposition = (photo: tailFirst ? photosBefore : photosBefore - 1, wordsAfter: !tailFirst, sawMarkedText: false)
+                return false
+            }
             let candidates = tailFirst
                 ? [(replacement + "\n", true), ("\n" + replacement, false), ("\n" + replacement + "\n", true)]
                 : [("\n" + replacement, false), (replacement + "\n", true), ("\n" + replacement + "\n", true)]
@@ -1101,6 +1231,7 @@ struct NoteEditorTextView: UIViewRepresentable {
             groupTypedChange(range: range, replacement: safe)
             changeWasGrouped = true
             textView.selectedRange = range
+            dropPhotoLink(fromTypingAt: range.location, in: textView)
             textView.insertText(safe)
             if caretBeforeBreak {
                 textView.selectedRange = NSRange(location: max(0, textView.selectedRange.location - 1), length: 0)
@@ -1891,6 +2022,13 @@ struct NoteEditorTextView: UIViewRepresentable {
             // The caret moves inside the composition; clamping it or rewriting typing attributes
             // there would break the input method.
             guard textView.markedTextRange == nil else { return }
+            if let (_, line) = pendingPhotoLine(in: textView), !Self.caret(textView.selectedRange.location, isOn: line, in: textView.text ?? "") {
+                // The caret left the line of a word composed beside a photo: the word is done.
+                DispatchQueue.main.async { [weak self, weak textView] in
+                    guard let self, let textView else { return }
+                    self.keepPhotoOffComposedLine(in: textView)
+                }
+            }
             clampCursorPastListMarker(in: textView)
             updateTypingAttributes(for: textView)
             refreshActiveParagraphStyle(in: textView)
@@ -1944,6 +2082,7 @@ struct NoteEditorTextView: UIViewRepresentable {
         }
 
         func textViewDidEndEditing(_ textView: UITextView) {
+            keepPhotoOffComposedLine(in: textView)
             parent.isFocused = false
         }
 
@@ -2947,11 +3086,57 @@ struct NoteEditorTextView: UIViewRepresentable {
             return .body
         }
 
+        /// A photo's link (a Suggestion's map) belongs to that photo, like its size: words typed
+        /// right after it must not carry it. UIKit takes the typing attributes from the character
+        /// before the caret, so with the caret just after a linked photo the next words (and the
+        /// line break the photo-line rule adds) were stored as a link to the map.
+        private func dropPhotoLink(fromTypingAt location: Int, in textView: UITextView) {
+            let shown = (textView.text ?? "") as NSString
+            guard location > 0, location <= shown.length, shown.character(at: location - 1) == 0xFFFC,
+                  textView.typingAttributes[.link] != nil else { return }
+            textView.typingAttributes.removeValue(forKey: .link)
+        }
+
+        /// After each change: words typed on the caret's line right after a linked photo lose the
+        /// link they took from it (only characters between that photo and the caret carrying the
+        /// photo's own link). Clean typing attributes aren't enough: the phone's Korean keyboard
+        /// reports the letter at the caret, then swaps the syllable in itself with the photo's
+        /// attributes (14 Pro, 2026-12-06: 하 at the photo's link while the typing attributes had
+        /// none). Never while composing.
+        private func dropPhotoLinkBeforeCaret(in textView: UITextView) {
+            guard !parent.photoDataArray.isEmpty, textView.markedTextRange == nil, textView.selectedRange.length == 0 else { return }
+            let storage = textView.textStorage
+            let shown = storage.string as NSString
+            let caret = min(textView.selectedRange.location, shown.length)
+            var start = caret
+            while start > 0 {
+                let character = shown.character(at: start - 1)
+                if character == 10 { return }
+                if character == 0xFFFC { break }
+                start -= 1
+            }
+            guard start > 0, start < caret,
+                  let link = storage.attribute(.link, at: start - 1, effectiveRange: nil) as? NSObject else { return }
+            var at = start
+            while at < caret {
+                var run = NSRange()
+                let value = storage.attribute(.link, at: at, effectiveRange: &run) as? NSObject
+                let end = min(NSMaxRange(run), caret)
+                if value?.isEqual(link) == true { storage.removeAttribute(.link, range: NSRange(location: at, length: end - at)) }
+                at = end
+            }
+            dropPhotoLink(fromTypingAt: start, in: textView)
+            if textView.typingAttributes[.link] as? NSObject == link { textView.typingAttributes.removeValue(forKey: .link) }
+        }
+
         private func updateTypingAttributes(for textView: UITextView) {
             guard textView.markedTextRange == nil else { return }
             // A photo's size belongs to that photo: text typed after it (Return included) never
             // carries it, or a size range would grow over later photos.
-            defer { textView.typingAttributes.removeValue(forKey: Self.photoSizeAttribute) }
+            defer {
+                textView.typingAttributes.removeValue(forKey: Self.photoSizeAttribute)
+                dropPhotoLink(fromTypingAt: textView.selectedRange.location, in: textView)
+            }
             // A checklist marker's spacer is kerned (ChecklistMarkerSpacing); typed text must not be.
             if textView.typingAttributes[.kern] != nil { textView.typingAttributes.removeValue(forKey: .kern) }
             let nsText = (textView.text ?? "") as NSString
@@ -3009,12 +3194,12 @@ struct NoteEditorTextView: UIViewRepresentable {
             var typing = textView.typingAttributes
             var changed = false
             if typing[Self.highlightIndexAttribute] == nil, let idx = previous.highlightIndex,
-               typingColor(typing[.backgroundColor], matches: HighlightPalette.colors(for: parent.displayMode), at: idx, traits: textView.traitCollection) {
+               typingColor(typing[.backgroundColor], matches: HighlightPalette.colors, at: idx, traits: textView.traitCollection) {
                 typing[Self.highlightIndexAttribute] = idx
                 changed = true
             }
             if typing[Self.textColorIndexAttribute] == nil, let idx = previous.textColorIndex,
-               typingColor(typing[.foregroundColor], matches: TextColorPalette.colors(for: parent.displayMode), at: idx, traits: textView.traitCollection) {
+               typingColor(typing[.foregroundColor], matches: TextColorPalette.colors, at: idx, traits: textView.traitCollection) {
                 typing[Self.textColorIndexAttribute] = idx
                 changed = true
             }
@@ -3069,12 +3254,12 @@ struct NoteEditorTextView: UIViewRepresentable {
             }
             if inline.underline { typing[.underlineStyle] = NSUnderlineStyle.single.rawValue }
             if inline.strikethrough { typing[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
-            let highlights = HighlightPalette.colors(for: parent.displayMode)
+            let highlights = HighlightPalette.colors
             if let index = inline.highlightIndex, highlights.indices.contains(index) {
                 typing[.backgroundColor] = UIColor(highlights[index])
                 typing[Self.highlightIndexAttribute] = index
             }
-            let textColors = TextColorPalette.colors(for: parent.displayMode)
+            let textColors = TextColorPalette.colors
             if let index = inline.textColorIndex, textColors.indices.contains(index) {
                 typing[.foregroundColor] = UIColor(textColors[index])
                 typing[Self.textColorIndexAttribute] = index
@@ -3653,6 +3838,7 @@ struct NoteEditorTextView: UIViewRepresentable {
             if hasUserEdited { pushUndo(committed) }
             committedSnapshot = current
             typingGroup = nil
+            photoLineAfterComposition = nil   // its photo count no longer holds
         }
 
         func undoEdit(in textView: UITextView) {
@@ -3674,6 +3860,7 @@ struct NoteEditorTextView: UIViewRepresentable {
             if parent.photoDataArray.map(\.count) != snapshot.photos.map(\.count) { parent.photoDataArray = snapshot.photos }
             pendingTypingInline = nil
             typingGroup = nil
+            photoLineAfterComposition = nil
             invalidateRenderedCache()
             applyStyledText(to: textView, preservingSelection: false)
             isApplyingStyledText = true
@@ -3832,7 +4019,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 mutable.removeAttribute(Self.highlightIndexAttribute, range: applyRange)
                 mutable.removeAttribute(.backgroundColor, range: applyRange)
                 if let idx = index {
-                    let uiColor = UIColor(HighlightPalette.colors(for: parent.displayMode)[idx])
+                    let uiColor = UIColor(HighlightPalette.colors[idx])
                     mutable.addAttribute(.backgroundColor, value: uiColor, range: applyRange)
                     mutable.addAttribute(Self.highlightIndexAttribute, value: idx, range: applyRange)
                 }
@@ -3845,7 +4032,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 typing.removeValue(forKey: Self.highlightIndexAttribute)
                 typing.removeValue(forKey: .backgroundColor)
                 if let idx = index {
-                    typing[.backgroundColor] = UIColor(HighlightPalette.colors(for: parent.displayMode)[idx])
+                    typing[.backgroundColor] = UIColor(HighlightPalette.colors[idx])
                     typing[Self.highlightIndexAttribute] = idx
                 }
                 textView.typingAttributes = typing
@@ -3882,7 +4069,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 let applyRange = bounded(selRange, in: mutable.string)
                 mutable.removeAttribute(Self.textColorIndexAttribute, range: applyRange)
                 if let idx = index {
-                    let uiColor = UIColor(TextColorPalette.colors(for: parent.displayMode)[idx])
+                    let uiColor = UIColor(TextColorPalette.colors[idx])
                     mutable.addAttribute(.foregroundColor, value: uiColor, range: applyRange)
                     mutable.addAttribute(Self.textColorIndexAttribute, value: idx, range: applyRange)
                 } else {
@@ -3906,7 +4093,7 @@ struct NoteEditorTextView: UIViewRepresentable {
                 var typing = textView.typingAttributes
                 typing.removeValue(forKey: Self.textColorIndexAttribute)
                 if let idx = index {
-                    typing[.foregroundColor] = UIColor(TextColorPalette.colors(for: parent.displayMode)[idx])
+                    typing[.foregroundColor] = UIColor(TextColorPalette.colors[idx])
                     typing[Self.textColorIndexAttribute] = idx
                 } else {
                     let cursorLoc = min(textView.selectedRange.location, max(0, attributed.length - 1))
@@ -4532,8 +4719,8 @@ struct NoteEditorTextView: UIViewRepresentable {
                   !doc.ranges.isEmpty else { return }
 
             let logicalOffsets = buildLogicalOffsetMap(from: attributed)
-            let highlightColors = HighlightPalette.colors(for: parent.displayMode)
-            let textColors = TextColorPalette.colors(for: parent.displayMode)
+            let highlightColors = HighlightPalette.colors
+            let textColors = TextColorPalette.colors
 
             for styleRange in doc.ranges {
                 let displayStart = logicalToDisplay(logical: styleRange.location, map: logicalOffsets)
@@ -4816,7 +5003,6 @@ struct NoteEditorTextView: UIViewRepresentable {
                     let hc = UIHostingController(rootView: AnyView(
                         FormattingPanelView(state: parent.panelState, presentation: .sheet,
                                             onClose: { [weak self] in self?.parent.showFormattingPanel = false })
-                            .environment(\.appDisplayMode, parent.displayMode)
                     ))
                     hc.view.backgroundColor = .clear
                     // The card sits 8pt above the screen edge like Notes' does, over the home
@@ -5302,6 +5488,15 @@ final class MirrorEditorTextView: UITextView {
     var photoFragment: ((NSRange) -> PhotoFragment?)?
     var cutRange: ((NSRange) -> Void)?
     var pasteFragment: ((PhotoFragment) -> Void)?
+    /// Set by the editor: an input method committed its composition.
+    var compositionCommitted: (() -> Void)?
+
+    /// A commit that leaves the text as it was (Return or a tap on the word in Japanese) may not
+    /// report a text change, so the editor hears of it here too.
+    override func unmarkText() {
+        super.unmarkText()
+        compositionCommitted?()
+    }
 
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if action == #selector(paste(_:)), acceptsPastedImages, UIPasteboard.general.hasImages { return true }

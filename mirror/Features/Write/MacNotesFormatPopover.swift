@@ -11,7 +11,6 @@ struct MacNotesFormatPopover: View {
     @Bindable var state: FormattingPanelState
     /// Closes the popover (the link editor opens as its own sheet, so the popover goes first).
     var dismiss: (() -> Void)? = nil
-    @Environment(\.appDisplayMode) private var displayMode
 
     private func send(_ command: NoteTextCommand) { state.onCommand?(command) }
 
@@ -38,12 +37,12 @@ struct MacNotesFormatPopover: View {
                 checklistActions
             }
             Divider()
-            swatchRow(row: "Highlight", noneLabel: "No highlight", colors: HighlightPalette.colors(for: displayMode),
+            swatchRow(row: "Highlight", noneLabel: "No highlight", colors: HighlightPalette.colors,
                       active: state.activeHighlightIndex, asLetter: false,
-                      name: { HighlightPalette.name(for: $0, displayMode: displayMode) }) { send(.highlight(index: $0)) }
-            swatchRow(row: "Text color", noneLabel: "Default text color", colors: TextColorPalette.colors(for: displayMode),
+                      name: { HighlightPalette.name(for: $0) }) { send(.highlight(index: $0)) }
+            swatchRow(row: "Text color", noneLabel: "Default text color", colors: TextColorPalette.colors,
                       active: state.activeTextColorIndex, asLetter: true,
-                      name: { TextColorPalette.name(for: $0, displayMode: displayMode) }) { send(.textColor(index: $0)) }
+                      name: { TextColorPalette.name(for: $0) }) { send(.textColor(index: $0)) }
             Divider()
             bottomRow
         }

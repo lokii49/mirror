@@ -388,7 +388,7 @@ private struct FormatPanelDemo: View {
                 Text("Morning pages")
                     .font(.system(size: phase >= 1 ? 22 : 16, weight: phase >= 1 ? .bold : .regular))
                     .padding(.horizontal, phase >= 2 ? 4 : 0)
-                    .background(phase >= 2 ? HighlightPalette.colors(for: .classic)[1] : Color.clear,
+                    .background(phase >= 2 ? HighlightPalette.colors[1] : Color.clear,
                                 in: RoundedRectangle(cornerRadius: 4))
                 Spacer(minLength: 0)
             }
@@ -411,7 +411,7 @@ private struct FormatPanelDemo: View {
             HStack(spacing: 8) {
                 ForEach(0..<5, id: \.self) { i in
                     Circle()
-                        .fill(HighlightPalette.colors(for: .classic)[i])
+                        .fill(HighlightPalette.colors[i])
                         .frame(width: 22, height: 22)
                         .overlay(Circle().stroke(i == 1 && phase >= 2 ? accent : Color.clear, lineWidth: 2).padding(-3))
                         .padding(3)

@@ -12,10 +12,7 @@ struct EntrySelectionBar: View {
     let delete: () -> Void
     let done: () -> Void
 
-    @Environment(\.modelContext) private var modelContext
     @State private var creating = false
-    @State private var name = ""
-    @State private var failed = false
 
     private var accent: Color { Color.accentColor }
 
@@ -38,7 +35,6 @@ struct EntrySelectionBar: View {
                     }
                     Divider()
                     Button("New collection…", systemImage: "folder.badge.plus") {
-                        name = ""
                         creating = true
                     }
                 } label: {
@@ -67,27 +63,8 @@ struct EntrySelectionBar: View {
             .padding(.vertical, 8)
         }
         .background(.bar)
-        .alert("New collection", isPresented: $creating) {
-            TextField("Name", text: $name)
-            Button("Create and move") { create() }
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("Couldn't save", isPresented: $failed) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("This device can't encrypt right now. Try again once it's unlocked.")
-        }
-    }
-
-    private func create() {
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        name = ""
-        guard !trimmed.isEmpty else { return }
-        do {
-            let collection = try JournalOrganizationStore.createCollection(name: trimmed, in: modelContext)
-            move(collection.id)
-        } catch {
-            failed = true
+        .sheet(isPresented: $creating) {
+            NewCollectionSheet(confirmTitle: "Create and move") { move($0.id) }
         }
     }
 }

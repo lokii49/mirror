@@ -34,6 +34,17 @@ enum JournalOrganizationStore {
         try save(context)
     }
 
+    /// The collection's icon and colour (`CollectionAppearance`). Everything else in the payload,
+    /// including fields a later version wrote, is kept.
+    static func setAppearance(_ collection: JournalCollection, icon: String, colorIndex: Int, in context: ModelContext) throws {
+        guard var payload = collection.payload else { throw StoreError.keyUnavailable }
+        guard payload.icon != icon || payload.colorIndex != colorIndex else { return }
+        payload.icon = icon
+        payload.colorIndex = colorIndex
+        guard collection.setPayload(payload) else { throw StoreError.keyUnavailable }
+        try save(context)
+    }
+
     /// Keeps the collection's entries out of reflections and insights, or lets them back in.
     /// Nothing already generated changes.
     static func setKeepsOutOfInsights(_ collection: JournalCollection, _ keepOut: Bool, in context: ModelContext) throws {

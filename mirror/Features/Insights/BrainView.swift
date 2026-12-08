@@ -6,7 +6,6 @@ struct BrainView: View {
 
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.appDisplayMode) private var displayMode
     /// The whole journal. Read `entries`, which leaves out collections kept out of insights.
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
     @Query private var scopeCollections: [JournalCollection]
@@ -88,7 +87,7 @@ struct BrainView: View {
             }
         }
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
         .sheet(item: $selectedNode) { node in
             BrainNodeDetailSheet(
                 node: node,
@@ -98,13 +97,11 @@ struct BrainView: View {
                     askPrefill = AskPrefill(question: question)
                 }
             )
-            .environment(\.appDisplayMode, displayMode)
         }
         .sheet(item: $askPrefill) { prefill in
             NavigationStack {
                 AskView(viewModel: viewModel, initialQuestion: prefill.question, onClose: { askPrefill = nil })
             }
-            .environment(\.appDisplayMode, displayMode)
             #if os(iOS)
             // Shows the sheet can be swiped down: Ask has no close button on iPhone (owner, 2026-10-24).
             .presentationDragIndicator(.visible)

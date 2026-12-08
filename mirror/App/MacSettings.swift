@@ -99,7 +99,6 @@ struct MacSettingsRoot: View {
         .background(MacTokens.windowBackground)
         .background(MacSettingsWindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
-        .environment(\.appDisplayMode, .classic)
     }
 
     // MARK: Title row and tabs

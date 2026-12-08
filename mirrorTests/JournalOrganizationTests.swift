@@ -230,4 +230,36 @@ struct JournalOrganizationTests {
         #expect(JournalOrganizationStore.moveDropped(["Some dragged text", UUID().uuidString], to: UUID(), in: context) == 0)
         #expect(a.collectionID == nil)
     }
+
+    @Test func appearanceIsSavedAndSurvivesRenameAndKeepOut() throws {
+        let context = try context()
+        let collection = try JournalOrganizationStore.createCollection(name: "Synthetic", icon: "leaf", colorIndex: 4, in: context)
+        #expect(collection.payload?.icon == "leaf")
+        #expect(collection.payload?.colorIndex == 4)
+        try JournalOrganizationStore.setAppearance(collection, icon: "airplane", colorIndex: 6, in: context)
+        try JournalOrganizationStore.rename(collection, to: "Synthetic trips", in: context)
+        try JournalOrganizationStore.setKeepsOutOfInsights(collection, true, in: context)
+        #expect(collection.payload?.icon == "airplane")
+        #expect(collection.payload?.colorIndex == 6)
+        #expect(collection.payload?.name == "Synthetic trips")
+    }
+
+    @Test func laterVersionsColorIsKeptAndDrawsAsNone() throws {
+        let context = try context()
+        let collection = try JournalOrganizationStore.createCollection(name: "Synthetic", colorIndex: 42, in: context)
+        try JournalOrganizationStore.rename(collection, to: "Synthetic 2", in: context)
+        #expect(collection.payload?.colorIndex == 42)
+        #expect(CollectionAppearance.swatch(42) == nil)
+        #expect(CollectionAppearance.swatch(-1) == nil)
+        #expect(CollectionAppearance.swatch(0) == nil)
+    }
+
+    @Test func paletteOrderIsFrozen() {
+        // The index syncs: reordering would recolour every collection on every device.
+        #expect(CollectionAppearance.swatches.map(\.index) == Array(0..<8))
+        #expect(CollectionAppearance.swatches.map(\.name.key) == ["No color", "Rose", "Sand", "Olive", "Mint", "Aqua", "Sky", "Iris"])
+        #expect(Set(CollectionAppearance.icons.map(\.symbol)).count == CollectionAppearance.icons.count)
+        #expect(CollectionAppearance.icons.first?.symbol == "folder")
+        #expect(CollectionAppearance.icons.contains { $0.symbol == JournalOrganizationStore.scratchIcon })
+    }
 }

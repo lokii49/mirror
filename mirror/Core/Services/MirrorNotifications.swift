@@ -17,9 +17,11 @@ final class MirrorNotificationDelegate: NSObject, UNUserNotificationCenterDelega
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
         #if os(macOS)
-        // A Mac has no foreground auto-prompt for the check-in (ContentView), so the reminder
-        // must show even while MirrorNotes is the frontmost app.
-        let showsInForeground: Set = ["mirror.moodAlert", "mirror.moodCheckIn"]
+        // The check-in reminder shows while MirrorNotes is frontmost only when its main window
+        // isn't open (menu bar, New Entry window). With the main window open the app opens the
+        // check-in itself (MacMoodCheckInTrigger), so the banner and the sheet never both show.
+        let showsInForeground: Set<String> = Self.macCheckInHandledInApp
+            ? ["mirror.moodAlert"] : ["mirror.moodAlert", "mirror.moodCheckIn"]
         #else
         let showsInForeground: Set = ["mirror.moodAlert"]
         #endif

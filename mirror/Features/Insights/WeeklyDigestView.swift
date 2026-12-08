@@ -9,7 +9,6 @@ struct WeeklyDigestView: View {
     /// fresh one." It used to sit above the card as a loose label; inside the header it is
     /// part of the card's grammar.
     var note: LocalizedStringKey? = nil
-    var sentinelNote: LocalizedStringKey? = nil
     var onToggleExpanded: (() -> Void)? = nil
 
     private var sections: [(title: String, body: String)] {
@@ -75,7 +74,6 @@ struct WeeklyDigestView: View {
             if let onToggleExpanded {
                 InsightCardAction(
                     title: isExpanded ? "Show Less" : "Read Full Digest",
-                    sentinelTitle: isExpanded ? "SHOW LESS" : "FULL DIGEST",
                     systemImage: isExpanded ? "chevron.up" : "chevron.down",
                     action: onToggleExpanded
                 )

@@ -1,5 +1,6 @@
-• Widget Encore à faire : les éléments non cochés de vos listes, sur votre écran d’accueil. Cochez-les là, et ils sont cochés dans leurs entrées dès que vous ouvrez MirrorNotes. Ses boutons lancent une liste de tâches, une liste numérotée ou un rappel avec tous les abonnements ; la liste demande Core ou Deep.
-• Tailles des photos : maintenez une photo et choisissez Miniature, Petite, Moyenne ou Pleine largeur. Les miniatures se placent côte à côte, trois par ligne, quand vous écrivez comme quand vous lisez.
-• Maintenez une photo et faites-la glisser pour la déplacer, y compris entre des miniatures. Le trombone ajoute des photos là où se trouve votre curseur.
-• Copiez ou coupez du texte qui contient des photos : elles suivent quand vous le collez dans MirrorNotes.
-• Corrections : un plantage quand MirrorNotes passait en arrière-plan, Rétablir après Annuler, et une lettre doublée en tapant juste après une photo.
+• Collections : donnez à chacune une icône et une couleur.
+• Demandez dans une collection : choisissez-la dans le menu en haut de Demander.
+• Le petit widget Encore à faire a un + pour une nouvelle liste de tâches.
+• La recherche trouve les mots japonais et chinois tapés sans espaces.
+• Le point d’humeur s’ouvre aussi quand vous lancez MirrorNotes après votre heure de point, et ne s’ouvre plus quand un widget ou une commande vous a amené là.
+• Corrections : les commandes du Centre de contrôle et le + du widget Encore à faire ouvrent maintenant MirrorNotes ; la saisie en japonais, chinois et coréen à côté d’une photo ; les mots tapés juste après une photo avec lien ne prennent plus son lien ; l’enregistreur ne s’ouvre plus avec ses boutons hors de l’écran quand le clavier est affiché.

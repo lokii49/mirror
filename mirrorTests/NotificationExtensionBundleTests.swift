@@ -24,7 +24,7 @@ struct NotificationExtensionBundleTests {
     func buttonsAndMoodsAreTranslated(_ language: String) throws {
         let appex = try #require(Self.appex)
         let lproj = try #require(appex.path(forResource: language, ofType: "lproj").flatMap(Bundle.init(path:)))
-        for key in ["Write now", "Open log", "Content", "Anxious", "Numb"] {
+        for key in ["Write now", "Content", "Anxious", "Numb"] {
             let text = lproj.localizedString(forKey: key, value: nil, table: nil)
             #expect(text != key, "\(language): \(key) is untranslated in the extension")
         }

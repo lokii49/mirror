@@ -116,7 +116,6 @@ struct MacQuickCaptureView: View {
         .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(MacTokens.popoverBorder, lineWidth: 1) }
         .onAppear { focused = true }
         .onExitCommand { NSApp.keyWindow?.close() }
-        .environment(\.appDisplayMode, .classic)
     }
 
     // MARK: Pieces

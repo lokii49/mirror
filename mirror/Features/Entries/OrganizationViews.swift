@@ -7,16 +7,27 @@ struct CollectionLookup {
         let id: UUID
         let name: String
         let icon: String
+        var colorIndex: Int = 0
     }
     let items: [Item]
 
     init(_ collections: [JournalCollection]) {
         items = collections
             .sorted { ($0.sortIndex, $0.createdAt) < ($1.sortIndex, $1.createdAt) }
-            .map { Item(id: $0.id, name: $0.payload?.name ?? String(localized: "Locked collection"), icon: $0.payload?.icon ?? "folder") }
+            .map { collection in
+                let payload = collection.payload
+                return Item(id: collection.id, name: payload?.name ?? String(localized: "Locked collection"),
+                            icon: payload?.icon ?? "folder", colorIndex: payload?.colorIndex ?? 0)
+            }
     }
 
     func name(for id: UUID) -> String? { items.first { $0.id == id }?.name }
+
+    /// The collection a scope shows, if it is one that exists.
+    func item(for scope: EntryFilterCriteria.CollectionScope) -> Item? {
+        if case .collection(let id) = scope { return items.first { $0.id == id } }
+        return nil
+    }
 
     /// Chip label for a scope; a collection that no longer exists says so instead of
     /// silently showing everything.
@@ -47,7 +58,7 @@ struct CollectionsBar: View {
                 chip(.all, title: String(localized: "All entries"), icon: "tray.full")
                 chip(.unfiled, title: String(localized: "Unfiled"), icon: "tray")
                 ForEach(lookup.items) { item in
-                    chip(.collection(item.id), title: item.name, icon: item.icon)
+                    chip(.collection(item.id), title: item.name, icon: item.icon, colorIndex: item.colorIndex)
                 }
                 Button(action: manage) {
                     Image(systemName: "folder.badge.gearshape")
@@ -69,22 +80,14 @@ struct CollectionsBar: View {
         .onChange(of: scope, initial: true) { _, scope in WriteCollectionDefault.viewed = scope }
     }
 
-    private func chip(_ value: EntryFilterCriteria.CollectionScope, title: String, icon: String) -> some View {
+    private func chip(_ value: EntryFilterCriteria.CollectionScope, title: String, icon: String,
+                      colorIndex: Int = 0) -> some View {
         let selected = scope == value
-        let accent = MirrorTheme.violetLight
+        let accent = CollectionAppearance.swatch(colorIndex)?.color ?? MirrorTheme.violetLight
         return Button {
             withAnimation(.easeInOut(duration: 0.2)) { scope = selected && value != .all ? .all : value }
         } label: {
-            Label(title, systemImage: icon)
-                .scaledFont(12, weight: .medium, design: .default)
-                .textCase(nil)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
-                .background(
-                    selected ? MirrorTheme.violetDim : MirrorTheme.inkRaised,
-                    in: AnyShape(Capsule())
-                )
-                .foregroundStyle(selected ? accent : MirrorTheme.textSecondary)
+            CollectionChipLabel(title: title, icon: icon, colorIndex: colorIndex, selected: selected)
                 #if os(macOS)
                 .overlay {
                     if dropTarget == value {
@@ -259,10 +262,14 @@ struct OrganizationManagerSheet: View {
                     ForEach(sortedCollections) { collection in
                         NavigationLink(value: collection.id) {
                             HStack {
-                                Label(collection.payload?.name ?? String(localized: "Locked collection"),
-                                      systemImage: collection.payload?.icon ?? "folder")
+                                let payload = collection.payload
+                                Label {
+                                    Text(verbatim: payload?.name ?? String(localized: "Locked collection"))
+                                } icon: {
+                                    CollectionTile(icon: payload?.icon ?? "folder", colorIndex: payload?.colorIndex ?? 0)
+                                }
                                 Spacer()
-                                if collection.payload?.keepsOutOfInsights == true {
+                                if payload?.keepsOutOfInsights == true {
                                     Image(systemName: "eye.slash")
                                         .foregroundStyle(.secondary)
                                         .accessibilityLabel("Kept out of reflections")
@@ -290,7 +297,6 @@ struct OrganizationManagerSheet: View {
                         try? JournalOrganizationStore.reorderCollections(ordered, in: modelContext)
                     }
                     Button("New collection…", systemImage: "folder.badge.plus") {
-                        nameDraft = ""
                         creatingCollection = true
                     }
                     if !hasKeptOutCollection {
@@ -372,10 +378,8 @@ struct OrganizationManagerSheet: View {
                 ToolbarItem(placement: .topBarLeading) { EditButton() }
                 #endif
             }
-            .alert("New collection", isPresented: $creatingCollection) {
-                TextField("Name", text: $nameDraft)
-                Button("Create") { create() }
-                Button("Cancel", role: .cancel) {}
+            .sheet(isPresented: $creatingCollection) {
+                NewCollectionSheet { _ in }
             }
             .alert("Rename", isPresented: Binding(get: { renamingCollection != nil || renamingView != nil },
                                                   set: { if !$0 { renamingCollection = nil; renamingView = nil } })) {
@@ -420,12 +424,6 @@ struct OrganizationManagerSheet: View {
         renamingView = view
     }
 
-    private func create() {
-        let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        perform { try JournalOrganizationStore.createCollection(name: name, in: modelContext) }
-    }
-
     private func commitRename() {
         let name = nameDraft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return }
@@ -449,6 +447,8 @@ struct CollectionSettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var keepOut = false
+    @State private var icon = "folder"
+    @State private var colorIndex = 0
     @State private var confirmDelete = false
     @State private var errorMessage: String?
 
@@ -463,6 +463,8 @@ struct CollectionSettingsView: View {
                 Text("Name")
                 #endif
             }
+            CollectionAppearancePicker(name: name, icon: Binding(get: { icon }, set: { setAppearance(icon: $0) }),
+                                       colorIndex: Binding(get: { colorIndex }, set: { setAppearance(colorIndex: $0) }))
             Section {
                 Toggle("Keep out of reflections", isOn: Binding(get: { keepOut }, set: setKeepOut))
                     .accessibilityIdentifier("collection.keepOut")
@@ -482,6 +484,8 @@ struct CollectionSettingsView: View {
         .onAppear {
             name = collection.payload?.name ?? ""
             keepOut = collection.payload?.keepsOutOfInsights ?? false
+            icon = collection.payload?.icon ?? "folder"
+            colorIndex = collection.payload?.colorIndex ?? 0
         }
         .onDisappear(perform: saveName)
         .confirmationDialog(String(localized: "Delete “\(collection.payload?.name ?? "")”?"), isPresented: $confirmDelete,
@@ -505,6 +509,17 @@ struct CollectionSettingsView: View {
         perform {
             try JournalOrganizationStore.setKeepsOutOfInsights(collection, value, in: modelContext)
             keepOut = value
+        }
+    }
+
+    /// Saved on each tap, like the toggle.
+    private func setAppearance(icon newIcon: String? = nil, colorIndex newIndex: Int? = nil) {
+        guard collection.modelContext != nil, !collection.isDeleted else { return }
+        let nextIcon = newIcon ?? icon, nextIndex = newIndex ?? colorIndex
+        perform {
+            try JournalOrganizationStore.setAppearance(collection, icon: nextIcon, colorIndex: nextIndex, in: modelContext)
+            icon = nextIcon
+            colorIndex = nextIndex
         }
     }
 
@@ -533,18 +548,12 @@ struct OrganizationPrompts: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .alert("New collection", isPresented: Binding(get: { newCollectionFor != nil }, set: { if !$0 { newCollectionFor = nil } })) {
-                TextField("Name", text: $name)
-                Button("Create and move") {
-                    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !trimmed.isEmpty, let entry = newCollectionFor,
-                       let collection = try? JournalOrganizationStore.createCollection(name: trimmed, in: modelContext) {
+            .sheet(isPresented: Binding(get: { newCollectionFor != nil }, set: { if !$0 { newCollectionFor = nil } })) {
+                NewCollectionSheet(confirmTitle: "Create and move") { collection in
+                    if let entry = newCollectionFor {
                         try? JournalOrganizationStore.move([entry], to: collection.id, in: modelContext)
                     }
-                    name = ""
-                    newCollectionFor = nil
                 }
-                Button("Cancel", role: .cancel) { name = "" }
             }
             .alert("Save current view", isPresented: $savingView) {
                 TextField("Name", text: $name)

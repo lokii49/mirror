@@ -627,6 +627,11 @@ struct EntriesTabView: View {
             }
             #if os(macOS)
             .onReceive(NotificationCenter.default.publisher(for: .mirrorMacFocusSearch)) { _ in macSearchFocused = true }
+            .modifier(MacEntriesScopeSync(
+                collection: filters.collection,
+                activeKey: MacActiveViewKey(filters: filters, query: debouncedSearchText, sort: sortOrder.rawValue,
+                                            views: savedViewModels.map(\.id), revision: JournalRevision.shared.value),
+                apply: applyMacScopeRequest, updateActive: updateMacActiveView))
             #if DEBUG
             .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugEntriesState)) { note in
                 if let open = note.userInfo?["calendar"] as? Bool { macShowCalendar = open }
@@ -723,7 +728,9 @@ struct EntriesTabView: View {
     private var activeFilterChips: some View {
         HStack(spacing: 8) {
             if filters.collection != .all {
-                filterChip(label: collectionLookup.label(for: filters.collection), systemImage: "folder") { filters.collection = .all }
+                let item = collectionLookup.item(for: filters.collection)
+                filterChip(label: collectionLookup.label(for: filters.collection), systemImage: item?.icon ?? "folder",
+                           color: item.flatMap { CollectionAppearance.swatch($0.colorIndex)?.color }) { filters.collection = .all }
             }
             if filters.dateScope != .allTime {
                 filterChip(label: dateFilterLabel, systemImage: "calendar") { filters.selectDay(nil) }
@@ -1899,14 +1906,43 @@ extension Notification.Name {
     static let mirrorMacFocusSearch = Notification.Name("mirror.mac.focusSearch")
 }
 
+/// What decides which saved view the Mac list matches.
+struct MacActiveViewKey: Equatable {
+    var filters: EntryFilterCriteria
+    var query: String
+    var sort: String
+    var views: [UUID]
+    var revision: Int
+}
+
+/// Keeps the Mac sidebar and the Entries page in step (backlog 18): applies a sidebar click when
+/// the page appears or the click changes, and reports the page's collection and saved view back.
+/// The page's collection is also where a new entry in Write starts (the chips used to set it).
+struct MacEntriesScopeSync: ViewModifier {
+    let collection: EntryFilterCriteria.CollectionScope
+    let activeKey: MacActiveViewKey
+    let apply: () -> Void
+    let updateActive: () -> Void
+    @State private var scope = MacEntriesScope.shared
+
+    func body(content: Content) -> some View {
+        content
+            .onChange(of: scope.pending, initial: true) { _, _ in apply() }
+            .onChange(of: collection, initial: true) { _, value in
+                scope.shown = value
+                WriteCollectionDefault.viewed = value
+            }
+            .onChange(of: activeKey, initial: true) { _, _ in updateActive() }
+            .onDisappear { scope.pageGone() }
+    }
+}
+
 extension EntriesTabView {
     private func macColumn(_ snapshot: EntryListSnapshot) -> some View {
         VStack(spacing: 0) {
-            macHeader
+            macHeader(shownCount: snapshot.filteredEntries.count)
             macSearchField
-            if !collectionModels.isEmpty {
-                CollectionsBar(lookup: collectionLookup, scope: $filters.collection) { showOrganizer = true }
-            }
+            // Collections are sidebar rows on Mac (backlog 18), not chips over the list.
             macCalendarDisclosure
             if macShowCalendar {
                 VStack(spacing: 8) {
@@ -2009,6 +2045,47 @@ extension EntriesTabView {
     }
 
     /// The rows in the order they are drawn: pinned first, then each month.
+    /// A sidebar click (backlog 18): show that collection, or open that saved view.
+    fileprivate func applyMacScopeRequest() {
+        guard let request = MacEntriesScope.shared.pending else { return }
+        MacEntriesScope.shared.pending = nil
+        switch request {
+        case .scope(let scope):
+            // Leaving a saved view opened from the sidebar drops its filters and search (clicking
+            // Entries from a view must leave it, and its moods and dates mustn't ride into a
+            // collection). Anything the user typed or picked stays, even when it happens to match
+            // a saved view: a search for "coffee" carries into the collection clicked next
+            // (owner, 2026-12-07).
+            let shared = MacEntriesScope.shared
+            let leavingView = shared.openedViewID != nil && shared.openedViewID == shared.activeViewID
+            shared.openedViewID = nil
+            withAnimation(.easeInOut(duration: 0.2)) {
+                if leavingView { clearFiltersAndSearch() }
+                filters.collection = scope
+            }
+        case .view(let id):
+            if let payload = savedViewModels.first(where: { $0.id == id })?.payload {
+                applySavedView(payload)
+                MacEntriesScope.shared.openedViewID = id
+            }
+        }
+    }
+
+    /// Which saved view the list shows now, for the sidebar's highlight and the title.
+    fileprivate func updateMacActiveView() {
+        let ordered = savedViewModels.sorted { ($0.sortIndex, $0.createdAt) < ($1.sortIndex, $1.createdAt) }
+        for view in ordered {
+            if let payload = view.payload,
+               payload.isShown(filters: filters, query: debouncedSearchText, sort: sortOrder.rawValue) {
+                MacEntriesScope.shared.activeViewID = view.id
+                MacEntriesScope.shared.activeViewName = payload.name
+                return
+            }
+        }
+        MacEntriesScope.shared.activeViewID = nil
+        MacEntriesScope.shared.activeViewName = nil
+    }
+
     private func macOrderedEntries(_ snapshot: EntryListSnapshot) -> [Entry] {
         var seen = Set<UUID>()
         return (snapshot.pinnedRows + snapshot.groupedByMonth.flatMap(\.rows)).filter { seen.insert($0.id).inserted }.map(\.entry)
@@ -2049,12 +2126,20 @@ extension EntriesTabView {
         macPendingDelete = nil
     }
 
-    fileprivate var macHeader: some View {
+    /// The saved view the list matches, or the collection it shows (the sidebar's row), else Entries.
+    private var macListTitle: String? {
+        MacEntriesScope.shared.activeViewName ?? (filters.collection == .all ? nil : collectionLookup.label(for: filters.collection))
+    }
+
+    fileprivate func macHeader(shownCount: Int) -> some View {
         HStack(spacing: 8) {
-            Text("Entries")
+            Group {
+                if let title = macListTitle { Text(verbatim: title) } else { Text("Entries") }
+            }
                 .scaledFont(17, weight: .medium, design: .serif)
                 .foregroundStyle(MacTokens.ink)
-            Text("\(entries.count)")
+                .lineLimit(1)
+            Text("\(macListTitle == nil ? entries.count : shownCount)")
                 .scaledFont(12)
                 .foregroundStyle(MacTokens.secondaryInk)
             Spacer(minLength: 0)

@@ -19,7 +19,6 @@ struct NotBackedUpBanner: View {
         NoticeBanner(
             systemImage: "icloud.slash",
             title: title,
-            sentinelTitle: sentinelTitle,
             message: Text(message)
         )
     }
@@ -27,11 +26,6 @@ struct NotBackedUpBanner: View {
     private var title: Text {
         guard failing, let exportError else { return Text("Not backed up to iCloud yet") }
         return exportError.isQuotaExceeded ? Text("iCloud storage is full") : Text("iCloud upload is failing")
-    }
-
-    private var sentinelTitle: Text {
-        guard failing, let exportError else { return Text("UPLINK PENDING") }
-        return exportError.isQuotaExceeded ? Text("UPLINK STORAGE FULL") : Text("UPLINK FAILING")
     }
 
     private var message: LocalizedStringKey {
@@ -70,9 +64,6 @@ struct RestoreFromDeviceBanner: View {
                 title: offer.entries > 0
                     ? Text("^[\(offer.entries) entry](inflect: true) can be restored from this device")
                     : Text("^[\(offer.checkIns) mood check-in](inflect: true) can be restored from this device"),
-                sentinelTitle: offer.entries > 0
-                    ? Text("^[\(offer.entries) LOG ENTRY](inflect: true) RECOVERABLE")
-                    : Text("^[\(offer.checkIns) CHECK-IN](inflect: true) RECOVERABLE"),
                 message: Text("This device kept a copy of entries that are no longer in your journal, likely because iCloud was turned off or signed out. Restoring adds them back; nothing is removed.")
             ) {
                 HStack(spacing: 16) {

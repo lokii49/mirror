@@ -1,19 +1,6 @@
 import SwiftUI
 import SwiftData
 
-/// Exposes the user's display mode down the view
-/// tree. Root-level so any screen can branch without re-querying UserProfile.
-private struct DisplayModeKey: EnvironmentKey {
-    static let defaultValue: DisplayMode = .classic
-}
-
-extension EnvironmentValues {
-    var appDisplayMode: DisplayMode {
-        get { self[DisplayModeKey.self] }
-        set { self[DisplayModeKey.self] = newValue }
-    }
-}
-
 private enum AppSidebarItem: String, CaseIterable, Hashable {
     case entries, write, insights, settings
 
@@ -58,6 +45,8 @@ struct ContentView: View {
     @State private var showRatePrompt = false
     @State private var reviewPromptCoordinator = ReviewPromptCoordinator.shared
     @State private var showMoodCheckIn = false
+    /// When a root sheet last went away (`presentMoodCheckInIfClear` waits for it to finish).
+    @State private var rootSheetClosedAt = Date.distantPast
     @State private var moodCheckInPresenter = MoodCheckInPresenter.shared
     @State private var scratchNotePresenter = ScratchNotePresenter.shared
     /// The Scratch Note sheet slot shows the Still Open page instead (the widget's list link).
@@ -83,15 +72,14 @@ struct ContentView: View {
     @AppStorage("mirrorAppearanceMode") private var appearanceMode: String = "system"
 
     // Auto mood check-in prompt: if the user hasn't logged a mood today and it's
-    // past their preferred check-in time, surface the sheet the next time the app
-    // comes to the foreground. `moodCheckInShownDay` is stamped at the single
+    // past their preferred check-in time, surface the sheet on launch or the next
+    // time the app comes to the foreground. `MoodCheckInShownDay` is stamped at the single
     // presentation site below (any path — auto, notification tap, manual button),
     // so the prompt fires at most once per day and a dismissed reminder isn't
     // re-nagged an hour later.
     @AppStorage("moodCheckInEnabled") private var moodCheckInEnabled: Bool = true
     @AppStorage("moodCheckInHour") private var moodCheckInHour: Int = 9
     @AppStorage("moodCheckInMinute") private var moodCheckInMinute: Int = 0
-    @AppStorage("moodCheckInShownDay") private var moodCheckInShownDay: String = ""
 
     private func applyColorScheme(_ mode: String) {
         #if os(macOS)
@@ -134,6 +122,24 @@ struct ContentView: View {
         #endif
     }
 
+    /// DEBUG `--testMoodCheckInPrompt`: the Mac opens the check-in by itself under `--uitesting`
+    /// too, for the devmac captures (every Mac run passes `--uitesting`).
+    private static var isMoodCheckInPromptTestLaunch: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--testMoodCheckInPrompt")
+        #else
+        return false
+        #endif
+    }
+
+    private func presentMoodCheckInIfClear() {
+        guard canPresentMoodCheckIn, !showRatePrompt else { return }
+        moodCheckInPresenter.pending = false
+        // Here and, through iCloud key-value storage, on the person's other devices.
+        MoodCheckInShownDay.stamp(at: Date())
+        showMoodCheckIn = true
+    }
+
     /// Opens What's New now if the screen is clear, else as soon as it is.
     private func presentWhatsNewWhenClear() {
         guard featureCardService.shouldShowWhatsNew, !showWhatsNew else { return }
@@ -173,14 +179,6 @@ struct ContentView: View {
         #endif
     }
 
-    /// Widgets run in a separate process with no SwiftUI environment of their
-    /// own, so appDisplayMode never reaches them directly — mirrors the
-    /// existing widget.tier pattern (SubscriptionService writes, widgets read)
-    /// to hand them just enough to pick their own Sentinel/Classic chrome.
-    private func syncWidgetDisplayMode() {
-        UserDefaults(suiteName: "group.com.lokesh.mirror")?.set(displayMode.rawValue, forKey: "widget.displayMode")
-    }
-
     /// Set once the user taps Get started, cleared when they finish. A profile synced from iCloud
     /// (already onboarded on another device) used to close the flow on whatever screen it reached,
     /// skipping the mode choice and dropping a typed first entry; while this is set the flow stays
@@ -201,7 +199,7 @@ struct ContentView: View {
         ReviewRequestManager.canPresentPrompt(
             pending: reviewPromptCoordinator.isPending,
             alreadyShown: ReviewRequestManager.hasShownEntryMilestonePrompt,
-            rootSheetUp: showPaywall || showWhatsNew || showRatePrompt || showMoodCheckIn || showScratchNote,
+            rootSheetUp: rootSheetUp,
             childSheetUp: moodCheckInPresenter.blockedByOtherSheet,
             onboardingComplete: onboardingComplete
         )
@@ -211,9 +209,15 @@ struct ContentView: View {
     /// Scratch Note control or the check-in reminder opens that sheet first; presenting both
     /// fails and can leave a flag stuck). It isn't marked seen, so it shows on a later launch.
     private var canPresentWhatsNew: Bool {
-        !showPaywall && !showWhatsNew && !showRatePrompt && !showMoodCheckIn && !showScratchNote
+        !rootSheetUp
             && !scratchNotePresenter.pending && !scratchNotePresenter.stillOpenPending && !moodCheckInPresenter.pending
             && !moodCheckInPresenter.blockedByOtherSheet
+    }
+
+    /// A sheet on the root view is up. SwiftUI shows one at a time and drops a second, so every
+    /// root sheet waits for this to clear (the Prompt widget's Write sheet included, 3.1.10 review).
+    private var rootSheetUp: Bool {
+        showPaywall || showWhatsNew || showRatePrompt || showMoodCheckIn || showScratchNote || showWriteFromWidgetPrompt
     }
 
     /// The mood check-in sheet is triggered by tapping the daily reminder —
@@ -221,7 +225,7 @@ struct ContentView: View {
     /// in this session, `pending` simply carries to the next launch/tap.
     private var canPresentMoodCheckIn: Bool {
         moodCheckInPresenter.pending
-            && !showPaywall && !showWhatsNew && !showRatePrompt && !showMoodCheckIn && !showScratchNote
+            && !rootSheetUp
             && !moodCheckInPresenter.blockedByOtherSheet
             && onboardingComplete
     }
@@ -230,17 +234,9 @@ struct ContentView: View {
     /// screen is free of other modals. Until then `pending` waits, like the mood check-in.
     private var canPresentScratchNote: Bool {
         (scratchNotePresenter.pending || scratchNotePresenter.stillOpenPending)
-            && !showPaywall && !showWhatsNew && !showRatePrompt && !showMoodCheckIn && !showScratchNote
+            && !rootSheetUp
             && !moodCheckInPresenter.blockedByOtherSheet
             && onboardingComplete
-    }
-
-    private var displayMode: DisplayMode {
-        #if os(macOS)
-        return .classic
-        #else
-        return UserProfile.canonical(in: profiles)?.displayMode ?? .classic
-        #endif
     }
 
     /// Runs on every foreground. Sets `MoodCheckInPresenter.pending` — which the
@@ -249,40 +245,29 @@ struct ContentView: View {
     /// books for today yet.
     private func maybeAutoPromptMoodCheckIn() {
         #if os(macOS)
-        // Off on Mac: "active" fires on every switch back to the app, so the sheet would pop up
-        // unprompted. The Mac gets the check-in reminder as a notification instead (shown even
-        // while the app is frontmost; clicking it opens this sheet), plus Go > Log Mood… (⌥⌘M).
+        // The Mac has its own trigger (MacMoodCheckInTrigger, on macLayout): at the check-in time
+        // when MirrorNotes is in front, else on coming back, and never over typing in Write.
         return
         #else
-        guard onboardingComplete, moodCheckInEnabled, !isUITesting else { return }
+        guard onboardingComplete, moodCheckInEnabled, !isUITesting, !moodCheckInPresenter.openedByLink else { return }
         // Don't race the What's New sheet: SwiftUI drops the second concurrent sheet.
         guard !featureCardService.shouldShowWhatsNew else { return }
 
-        let now = Date()
-        let cal = Calendar.current
-        let todayKey = DateHelpers.dayIdentifier(for: now)
-        guard moodCheckInShownDay != todayKey, !moodCheckInPresenter.pending else { return }
-        guard let preferred = cal.date(bySettingHour: moodCheckInHour, minute: moodCheckInMinute, second: 0, of: now),
-              now >= preferred else { return }
+        guard !moodCheckInPresenter.pending, !showMoodCheckIn,
+              MoodCheckInPrompt.isDue(now: Date(), hour: moodCheckInHour, minute: moodCheckInMinute,
+                                      shownToday: MoodCheckInShownDay.isShownToday()) else { return }
 
-        let startOfDay = cal.startOfDay(for: now)
         Task { @MainActor in
             // Let the legacy check-in migration (its own Task in mirrorApp's
             // `.active` block) land first, so a check-in imported for today isn't missed.
             try? await Task.sleep(for: .seconds(2))
-            guard moodCheckInShownDay != todayKey, !moodCheckInPresenter.pending else { return }
-
-            let checkIns = (try? modelContext.fetch(
-                FetchDescriptor<MoodCheckIn>(predicate: #Predicate { $0.createdAt >= startOfDay })
-            )) ?? []
-            // A note kept out of insights doesn't answer "how are you today?".
-            let todaysEntries = InsightScope(context: modelContext).filter((try? modelContext.fetch(
-                FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= startOfDay })
-            )) ?? [])
-            // Single "what was the mood, and when" rule — merges both sources.
-            let byDay = MoodLog.dailyMoods(entries: todaysEntries, checkIns: checkIns, calendar: cal)
-            guard byDay[startOfDay] == nil else { return }
-
+            // Another device may have shown it meanwhile (isShownToday pulls iCloud's mark).
+            let now = Date()
+            // A widget or control link can land after the scene went active.
+            guard !moodCheckInPresenter.pending, !showMoodCheckIn, !moodCheckInPresenter.openedByLink,
+                  MoodCheckInPrompt.isDue(now: now, hour: moodCheckInHour, minute: moodCheckInMinute,
+                                          shownToday: MoodCheckInShownDay.isShownToday(now: now)),
+                  !MoodCheckInPrompt.hasMoodToday(context: modelContext, now: now) else { return }
             moodCheckInPresenter.pending = true
         }
         #endif
@@ -302,21 +287,18 @@ struct ContentView: View {
             }
             #endif
         }
-        // Undo after a delete (it goes to Recently Deleted without asking first). Inside the
-        // display-mode environment below, so the toast follows the theme.
+        // Undo after a delete (it goes to Recently Deleted without asking first).
         .modifier(TrashUndoToast())
-        .environment(\.appDisplayMode, displayMode)
         #if os(iOS)
-        // Bars made after a theme switch take its title font (open screens keep theirs until reopened).
-        .onChange(of: displayMode, initial: true) { _, mode in
-            MirrorNavigationAppearance.apply(mode)
+        .onAppear {
+            MirrorNavigationAppearance.apply()
             // Sentinel was retired in 3.1.8: remember whether this device had it on, so What's New
             // explains the change only to those people.
             if profiles.contains(where: \.hadChosenSentinel),
                !UserDefaults.standard.bool(forKey: DeviceFeature.usedSentinelKey) {
                 UserDefaults.standard.set(true, forKey: DeviceFeature.usedSentinelKey)
-                // Sentinel forced Appearance to Dark, and leaving it set it back to System (the
-                // displayMode onChange below, which can't fire now). Once, on the first launch
+                // Sentinel forced Appearance to Dark, and leaving it set it back to System (a
+                // handler removed in 3.1.10, which couldn't fire any more). Once, on the first launch
                 // that finds Sentinel retired, so Paper & Ink opens as the person's system does.
                 if appearanceMode == "dark" {
                     appearanceMode = "system"
@@ -330,7 +312,6 @@ struct ContentView: View {
         .overlay {
             if appLock.hidesContent {
                 AppLockScreen(interactive: false)
-                    .environment(\.appDisplayMode, displayMode)
             }
         }
         #if os(iOS)
@@ -339,14 +320,8 @@ struct ContentView: View {
         .onAppear {
             PerfSignpost.endLaunchIfNeeded()
             applyColorScheme(appearanceMode)
-            syncWidgetDisplayMode()
         }
         .onChange(of: appearanceMode) { _, new in applyColorScheme(new) }
-        .onChange(of: displayMode) { _, _ in
-            appearanceMode = "system"
-            applyColorScheme(appearanceMode)
-            syncWidgetDisplayMode()
-        }
         .fullScreenCover(isPresented: .constant(!onboardingComplete && !isUITesting)) {
             OnboardingFlow(
                 onBegin: { onboardingInProgress = true },
@@ -355,11 +330,9 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView()
-                .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(mode: .whatsNew)
-                .environment(\.appDisplayMode, displayMode)
         }
         #if os(iOS)
         // Write focuses its editor on launch, and these sheets open over it a moment later: put the
@@ -373,12 +346,10 @@ struct ContentView: View {
         .sheet(isPresented: $showRatePrompt) {
             // Neither UI tests nor the DEBUG --showRatePrompt launch may spend the real prompt.
             RateUsPromptSheet(consumesMilestone: !isUITesting && !Self.isRatePromptLaunch)
-                .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showScratchNote) {
             if scratchSheetShowsStillOpen {
                 LibrarySheet(page: .stillOpen)
-                    .environment(\.appDisplayMode, displayMode)
                     // Tapping an item's words: close this sheet and open its entry in Entries.
                     .onReceive(NotificationCenter.default.publisher(for: .mirrorOpenEntryFromLibrary)) { note in
                         showScratchNote = false
@@ -386,7 +357,6 @@ struct ContentView: View {
                     }
             } else {
                 ScratchNoteSheet()
-                    .environment(\.appDisplayMode, displayMode)
             }
         }
         .onChange(of: canPresentScratchNote, initial: true) { _, canPresent in
@@ -398,7 +368,6 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showMoodCheckIn) {
             MoodCheckInView()
-                .environment(\.appDisplayMode, displayMode)
         }
         .sheet(isPresented: $showWriteFromWidgetPrompt) {
             NavigationStack {
@@ -406,7 +375,6 @@ struct ContentView: View {
                     showWriteFromWidgetPrompt = false
                 }
             }
-            .environment(\.appDisplayMode, displayMode)
         }
         .onChange(of: canPresentRatePrompt) { _, canPresent in
             // UI tests and synthetic runs must not consume the once-per-install prompt.
@@ -422,12 +390,25 @@ struct ContentView: View {
             // rate sheet swallows this presentation, the daily reminder repeats
             // — the next tap re-sets `pending`.
             guard canPresent, !showRatePrompt else { return }
-            moodCheckInPresenter.pending = false
-            moodCheckInShownDay = DateHelpers.dayIdentifier(for: Date())
-            showMoodCheckIn = true
+            // Right after another sheet closed, let it finish going away first, as What's New
+            // does: two at once drops one, and the day would be marked shown for a sheet never seen.
+            let settle = 0.6 - Date().timeIntervalSince(rootSheetClosedAt)
+            guard settle > 0 else { presentMoodCheckInIfClear(); return }
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(settle))
+                presentMoodCheckInIfClear()
+            }
+        }
+        .onChange(of: rootSheetUp) { _, up in
+            if !up { rootSheetClosedAt = Date() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { maybeAutoPromptMoodCheckIn() }
+            #if os(iOS)
+            if phase == .background { moodCheckInPresenter.openedByLink = false }
+            #endif
+            guard phase == .active else { return }
+            MoodCheckInShownDay.sync()
+            maybeAutoPromptMoodCheckIn()
         }
         // A profile that synced in beside one this device's onboarding made (UserProfile.mergeDuplicates).
         .onChange(of: profiles.count, initial: true) { _, _ in
@@ -462,6 +443,13 @@ struct ContentView: View {
             }
         }
         .onAppear {
+            // Another device's "shown today" mark: listen from launch, not only from the first
+            // scene-phase change.
+            MoodCheckInShownDay.sync()
+            // A fresh launch after the check-in time asks too (owner, 2026-12-07): a cold launch
+            // doesn't always deliver a scene-phase change. Same rules; the 2 s re-check inside
+            // stops a second sheet when the scene's `.active` also fires.
+            maybeAutoPromptMoodCheckIn()
             if !onboardingComplete && !Self.hasLaunchTabOverride {
                 selectedTab = 0
                 selectedSidebarItem = .entries
@@ -515,52 +503,64 @@ struct ContentView: View {
             macDestination = .write
             #endif
         }
-        .onOpenURL { url in
-            guard url.scheme == "mirror" else { return }
-            #if os(macOS)
-            if macHandleWidgetURL(url) { return }
-            #endif
-            switch url.host {
-            case "write":
-                if let indexString = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                    .queryItems?.first(where: { $0.name == "promptIndex" })?.value,
-                   let index = Int(indexString), WritingPrompts.all.indices.contains(index) {
-                    widgetPromptText = WritingPrompts.all[index]
-                    showWriteFromWidgetPrompt = true
-                } else {
-                    selectedTab = 1
-                    selectedSidebarItem = .write
-                }
-            case "entries":
+        .onOpenURL { openMirrorURL($0) }
+        // The small Still Open widget's "+" and the controls (`OpenMirrorLinkIntent`): running, or a cold launch.
+        .onReceive(NotificationCenter.default.publisher(for: MirrorOpenRequest.notification)) { _ in
+            if let url = MirrorOpenRequest.take() { openMirrorURL(url) }
+        }
+        .onAppear {
+            if let url = MirrorOpenRequest.take() { openMirrorURL(url) }
+        }
+    }
+
+    /// A `mirror://` link: widgets, controls, notifications.
+    private func openMirrorURL(_ url: URL) {
+        guard url.scheme == "mirror" else { return }
+        // Opened for something: no check-in by itself over it this visit (owner, 2026-12-07).
+        moodCheckInPresenter.openedByLink = true
+        #if os(macOS)
+        if macHandleWidgetURL(url) { return }
+        #endif
+        switch url.host {
+        case "write":
+            if let indexString = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "promptIndex" })?.value,
+               let index = Int(indexString), WritingPrompts.all.indices.contains(index) {
+                widgetPromptText = WritingPrompts.all[index]
+                showWriteFromWidgetPrompt = true
+            } else {
+                selectedTab = 1
+                selectedSidebarItem = .write
+            }
+        case "entries":
+            selectedTab = 0
+            selectedSidebarItem = .entries
+        case "mood-checkin":
+            // The Log Mood control; presents once the screen is free (canPresentMoodCheckIn).
+            moodCheckInPresenter.pending = true
+        case "scratch-note":
+            // The Scratch Note control and the Still Open widget's buttons (`?start=`); presents
+            // once the screen is free (canPresentScratchNote).
+            scratchNotePresenter.start = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "start" })?.value.flatMap(ScratchNoteStart.init(rawValue:))
+            scratchNotePresenter.pending = true
+        case "still-open":
+            // The Still Open widget; in the Scratch Note's sheet slot, so it waits the same way.
+            scratchNotePresenter.stillOpenPending = true
+        case "insights", "nudge":
+            selectedTab = 2
+            selectedSidebarItem = .insights
+        case "upgrade":
+            showPaywall = true
+        case "entry":
+            if let idString = url.pathComponents.dropFirst().first,
+               let uuid = UUID(uuidString: idString) {
+                deepLinkEntryID = uuid
                 selectedTab = 0
                 selectedSidebarItem = .entries
-            case "mood-checkin":
-                // The Log Mood control; presents once the screen is free (canPresentMoodCheckIn).
-                moodCheckInPresenter.pending = true
-            case "scratch-note":
-                // The Scratch Note control and the Still Open widget's buttons (`?start=`); presents
-                // once the screen is free (canPresentScratchNote).
-                scratchNotePresenter.start = URLComponents(url: url, resolvingAgainstBaseURL: false)?
-                    .queryItems?.first(where: { $0.name == "start" })?.value.flatMap(ScratchNoteStart.init(rawValue:))
-                scratchNotePresenter.pending = true
-            case "still-open":
-                // The Still Open widget; in the Scratch Note's sheet slot, so it waits the same way.
-                scratchNotePresenter.stillOpenPending = true
-            case "insights", "nudge":
-                selectedTab = 2
-                selectedSidebarItem = .insights
-            case "upgrade":
-                showPaywall = true
-            case "entry":
-                if let idString = url.pathComponents.dropFirst().first,
-                   let uuid = UUID(uuidString: idString) {
-                    deepLinkEntryID = uuid
-                    selectedTab = 0
-                    selectedSidebarItem = .entries
-                }
-            default:
-                break
             }
+        default:
+            break
         }
     }
 
@@ -742,6 +742,12 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacToggleSidebar)) { _ in
             macSidebarVisible.toggle()
         }
+        .modifier(MacMoodCheckInTrigger(
+            destination: macDestination,
+            // A UI-test run never shows What's New, so a test launch doesn't wait for it.
+            ready: onboardingComplete && (isUITesting
+                ? Self.isMoodCheckInPromptTestLaunch
+                : !featureCardService.shouldShowWhatsNew)))
         .modifier(MacPlaceMemory(destination: $macDestination, sidebarVisible: $macSidebarVisible,
                                  entryID: $macSelectedEntryID, sceneStarted: $macSceneStarted,
                                  selectedEntry: $macSelectedEntry))

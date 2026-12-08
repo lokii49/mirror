@@ -41,8 +41,7 @@ struct FormattingActiveStateTests {
             canUndo: Binding(get: { box.canUndo }, set: { box.canUndo = $0 }),
             canRedo: Binding(get: { box.canRedo }, set: { box.canRedo = $0 }),
             fontChoiceRaw: Binding(get: { box.fontChoiceRaw }, set: { box.fontChoiceRaw = $0 }),
-            panelState: box.panelState,
-            displayMode: .classic
+            panelState: box.panelState
         )
         let coordinator = editor.makeCoordinator()
         let textView = UITextView()
@@ -306,8 +305,7 @@ struct LaggingStyleBindingTests {
             canUndo: Binding(get: { box.canUndo }, set: { box.canUndo = $0 }),
             canRedo: Binding(get: { box.canRedo }, set: { box.canRedo = $0 }),
             fontChoiceRaw: Binding(get: { box.fontChoiceRaw }, set: { box.fontChoiceRaw = $0 }),
-            panelState: box.panelState,
-            displayMode: .classic
+            panelState: box.panelState
         )
         let c = editor.makeCoordinator()
         let tv = UITextView()

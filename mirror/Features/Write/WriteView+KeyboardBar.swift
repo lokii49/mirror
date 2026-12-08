@@ -25,7 +25,6 @@ extension WriteView {
                     FormattingPanelView(state: panelState, presentation: .popover)
                         .frame(minWidth: 340, idealWidth: 370, maxWidth: 390)
                         .presentationCompactAdaptation(.popover)
-                        .environment(\.appDisplayMode, displayMode)
                 }
 
                 checklistButton
@@ -81,7 +80,7 @@ extension WriteView {
         // The row is wider than a phone, so it fades at the capsule's ends instead of cutting a
         // button in half; that reads as "scrolls", not as cropped. Masks the row, not the glass.
         .horizontalEdgeFade(14)
-        .barSurface(isSentinel: false)
+        .barSurface()
         .padding(.horizontal, 10)
         .padding(.vertical, 8)
         .animation(.easeInOut(duration: 0.15), value: panelState.activeParagraphStyle)
@@ -214,8 +213,11 @@ extension WriteView {
             Divider()
             // Opens the recorder sheet, as Notes' Record Audio does. A voice note is an audio
             // memo, transcribed afterwards; the keyboard's own mic key dictates into the text.
+            // The keyboard goes first: a sheet opened over it keeps the keyboard's height, and the
+            // recorder's column then overflowed upward, hiding More and Done above the top edge, so
+            // a recording could be neither saved nor deleted (the sheet can't be swiped away then).
             Button {
-                showRecorderSheet = true
+                presentAfterKeyboard { showRecorderSheet = true }
             } label: {
                 Label("Record Audio", systemImage: "waveform")
             }
@@ -290,7 +292,7 @@ private struct BarGlyph: View {
 private extension View {
     /// Liquid Glass on iOS 26, a material capsule before it.
     @ViewBuilder
-    func barSurface(isSentinel: Bool) -> some View {
+    func barSurface() -> some View {
         if #available(iOS 26, *) {
             self
                 .clipShape(Capsule())

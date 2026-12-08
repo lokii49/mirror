@@ -73,7 +73,6 @@ extension WriteView {
                     }
                     .popover(isPresented: $showFormattingPanel, arrowEdge: .bottom) {
                         MacNotesFormatPopover(state: panelState, dismiss: { showFormattingPanel = false })
-                            .environment(\.appDisplayMode, displayMode)
                     }
                     macToolbarButton(label: "Checklist", isOn: panelState.activeParagraphStyle == .checklistUnchecked
                                      || panelState.activeParagraphStyle == .checklistChecked) {

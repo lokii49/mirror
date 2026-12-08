@@ -16,8 +16,6 @@ private enum NudgeExtensionTheme {
     static let violetLight = hex(0xD8A3D4)
     /// Under white text (MirrorTheme.buttonFill, dark): white at 7.4:1.
     static let buttonFill = hex(0x8A3769)
-    static let ember = hex(0xF97B8B)
-    static let sentinelBg = hex(0x0B0B0E)
 }
 
 // Mirrors MirrorTheme.moodColor(for:) (mirror/Core/Utilities/MirrorTheme.swift) — app-target only,
@@ -60,13 +58,11 @@ private func localizedMoodName(for mood: String) -> String {
 }
 
 struct NudgeContentState {
-    let isSentinel: Bool
     let bodyText: String
     let mood: String?
 
     init(content: UNNotificationContent) {
         let defaults = UserDefaults(suiteName: appGroupID)
-        isSentinel = defaults?.string(forKey: "widget.displayMode") == "sentinel"
         // Today's mood is only meaningful alongside today's actual nudge — a stale mood from a
         // previous day would mismatch whatever body text this notification is currently showing.
         let moodDate = defaults?.string(forKey: "widget.nudge.date")
@@ -88,36 +84,29 @@ struct NudgeContentView: View {
     var body: some View {
         ZStack(alignment: .topLeading) {
             background
-            if !state.isSentinel { quoteMark }
+            quoteMark
             VStack(alignment: .leading, spacing: 12) {
                 if let mood = state.mood {
                     HStack(spacing: 7) {
                         Circle().fill(moodColor(for: mood)).frame(width: 9, height: 9)
-                        Text(state.isSentinel ? localizedMoodName(for: mood).uppercased() : localizedMoodName(for: mood))
-                            .font(state.isSentinel
-                                ? .system(size: 11, weight: .medium, design: .monospaced)
-                                : .system(size: 12, weight: .regular, design: .serif).italic())
-                            .foregroundStyle(state.isSentinel ? Color(white: 0.55) : Color(white: 0.80))
+                        Text(localizedMoodName(for: mood))
+                            .font(.system(size: 12, weight: .regular, design: .serif).italic())
+                            .foregroundStyle(Color(white: 0.80))
                     }
                 }
                 Text(state.bodyText)
-                    .font(state.isSentinel
-                        ? .system(size: 13, weight: .regular, design: .monospaced)
-                        : .system(size: 15, weight: .regular, design: .serif).italic())
-                    .foregroundStyle(state.isSentinel ? Color(white: 0.85) : Color(white: 0.95))
+                    .font(.system(size: 15, weight: .regular, design: .serif).italic())
+                    .foregroundStyle(Color(white: 0.95))
                     .fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Spacer()
                     Button(action: onWriteNow) {
-                        Text(state.isSentinel ? "Open log" : "Write now")
-                            .font(state.isSentinel
-                                ? .system(size: 12, weight: .medium, design: .monospaced)
-                                : .system(size: 13, weight: .semibold))
-                            .textCase(state.isSentinel ? .uppercase : nil)
-                            .foregroundStyle(state.isSentinel ? NudgeExtensionTheme.ember : .white)
+                        Text("Write now")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(.white)
                             .padding(.horizontal, 16)
                             .padding(.vertical, 8)
-                            .background(ctaBackground)
+                            .background(Capsule().fill(NudgeExtensionTheme.buttonFill))
                     }
                     .buttonStyle(.plain)
                 }
@@ -127,16 +116,10 @@ struct NudgeContentView: View {
     }
 
     private var background: some View {
-        Group {
-            if state.isSentinel {
-                NudgeExtensionTheme.sentinelBg
-            } else {
-                LinearGradient(
-                    colors: [NudgeExtensionTheme.inkRaised, NudgeExtensionTheme.inkMid],
-                    startPoint: .top, endPoint: .bottom
-                )
-            }
-        }
+        LinearGradient(
+            colors: [NudgeExtensionTheme.inkRaised, NudgeExtensionTheme.inkMid],
+            startPoint: .top, endPoint: .bottom
+        )
     }
 
     private var quoteMark: some View {
@@ -144,15 +127,5 @@ struct NudgeContentView: View {
             .font(.system(size: 72, weight: .black, design: .serif))
             .foregroundStyle(NudgeExtensionTheme.violetLight.opacity(0.13))
             .offset(x: 4, y: -14)
-    }
-
-    private var ctaBackground: some View {
-        Group {
-            if state.isSentinel {
-                RoundedRectangle(cornerRadius: 5).strokeBorder(NudgeExtensionTheme.ember, lineWidth: 1)
-            } else {
-                Capsule().fill(NudgeExtensionTheme.buttonFill)
-            }
-        }
     }
 }

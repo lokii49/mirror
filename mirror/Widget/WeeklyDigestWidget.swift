@@ -133,7 +133,7 @@ private struct DigestLockedView: View {
             Text("Weekly Digest")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(.white)
-            WidgetShared.lockedTierLabel(sentinel: false)
+            WidgetShared.lockedTierLabel()
                 .font(.system(size: 11))
                 .foregroundStyle(.white.opacity(0.55))
         }
@@ -189,7 +189,6 @@ struct MirrorWeeklyDigestWidget: Widget {
 
 private func seedWidgetPreview(tier: String) {
     let d = UserDefaults(suiteName: WidgetShared.appGroupID)
-    d?.set("classic", forKey: "widget.displayMode")
     d?.set(tier, forKey: "widget.tier")
 }
 

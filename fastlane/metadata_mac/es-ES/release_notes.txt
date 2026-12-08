@@ -1,2 +1,8 @@
-• Edita entradas con fotos: las entradas con fotos al final, o entre líneas como puede colocarlas el iPhone, ya se pueden editar. Las fotos entre líneas se quedan en su sitio mientras editas las palabras de alrededor.
-• Tamaños de foto: elige Miniatura, Pequeña, Mediana o Ancho completo en el menú de una foto, bajo el editor. Al leer, las miniaturas se colocan una al lado de otra, tres por fila.
+• Colecciones y vistas guardadas en la barra lateral.
+• Hoy muestra tu racha de escritura, el ánimo de esta semana y Registrar ánimo.
+• Con el recordatorio de registro diario activado, el registro se abre solo a tu hora de registro mientras MirrorNotes está abierto.
+• Colecciones: dale a cada una un icono y un color. Pregunta dentro de una colección.
+• Pega una imagen en una entrada para adjuntarla.
+• Perspectivas: señala un punto de ánimo para ver su entrada, usa las flechas en la cronología del estado de ánimo y ve dónde está el Tab.
+• La búsqueda encuentra palabras en japonés y chino escritas sin espacios.
+• Corrección: dos ventanas de Nueva entrada ya no comparten un mismo borrador.

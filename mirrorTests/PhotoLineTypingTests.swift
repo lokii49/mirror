@@ -30,8 +30,7 @@ struct PhotoLineTypingTests {
             command: .constant(nil), commandRevision: .constant(0), isFocused: .constant(false),
             activeParagraphStyle: .constant(.body), activeInlineStyles: .constant(InlineStyleSet()),
             showFormattingPanel: .constant(false), canUndo: .constant(false), canRedo: .constant(false),
-            fontChoiceRaw: .constant(WritingFontChoice.system.rawValue), panelState: FormattingPanelState(),
-            displayMode: .classic
+            fontChoiceRaw: .constant(WritingFontChoice.system.rawValue), panelState: FormattingPanelState()
         )
         let coordinator = editor.makeCoordinator()
         let textView = UITextView(frame: CGRect(x: 0, y: 0, width: 390, height: 800))
@@ -298,5 +297,215 @@ struct PhotoLineTypingTests {
         let ranges = store.inline.flatMap { try? JSONDecoder().decode(InlineStyleDocument.self, from: $0) }?.ranges ?? []
         #expect(store.text == "a")
         #expect(ranges.contains { $0.bold && $0.location == 0 && $0.length == 1 }, "bold still on \"a\": \(ranges)")
+    }
+
+    // MARK: Input methods that compose (Japanese, Chinese, Korean)
+
+    /// What UIKit does for a composition keystroke: ask the delegate, mark the text, report it.
+    /// UIKit's own `setMarkedText`/`unmarkText`; the keyboard's language is set on the editor,
+    /// since a test has no keyboard.
+    private func compose(_ marked: String, in textView: UITextView, _ coordinator: NoteEditorTextView.Coordinator) {
+        let range = textView.markedTextRange.map { tr in
+            NSRange(location: textView.offset(from: textView.beginningOfDocument, to: tr.start),
+                    length: textView.offset(from: tr.start, to: tr.end))
+        } ?? textView.selectedRange
+        if coordinator.textView(textView, shouldChangeTextIn: range, replacementText: marked) {
+            textView.setMarkedText(marked, selectedRange: NSRange(location: (marked as NSString).length, length: 0))
+        }
+        coordinator.textViewDidChange(textView)
+    }
+
+    private func commit(_ textView: UITextView, _ coordinator: NoteEditorTextView.Coordinator) {
+        textView.unmarkText()
+        coordinator.textViewDidChange(textView)
+    }
+
+    private func composingHarness(_ text: String, photos: Int, language: String, inline: Data? = nil)
+        -> (NoteEditorTextView.Coordinator, UITextView, Store) {
+        let (coordinator, textView, store) = harness(text, photos: photos, inline: inline)
+        coordinator.inputLanguage = { _ in language }
+        return (coordinator, textView, store)
+    }
+
+    /// Japanese typed right after a photo: the composition stays whole while it's being built,
+    /// and once it's committed the words move to the line under the photo (3.1.10 item 4).
+    @Test func japaneseComposedAfterAPhotoEndsUpUnderIt() {
+        let (coordinator, textView, store) = composingHarness(p0, photos: 1, language: "ja-JP")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        for step in ["か", "かん", "漢字"] { compose(step, in: textView, coordinator) }
+        #expect(textView.markedTextRange != nil, "nothing interrupts the composition")
+        commit(textView, coordinator)
+        #expect(store.text == "\(p0)\n漢字")
+        #expect(textView.selectedRange.location == 4, "caret after the composed words")
+        #expect(store.inline == nil, "a lone photo needs no stored size")
+    }
+
+    @Test func chineseComposedBeforeAPhotoEndsUpAboveIt() {
+        let (coordinator, textView, store) = composingHarness("Day\n\(p0)", photos: 1, language: "zh-Hans")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        for step in ["n", "ni", "你"] { compose(step, in: textView, coordinator) }
+        commit(textView, coordinator)
+        #expect(store.text == "Day\n你\n\(p0)")
+        #expect(textView.selectedRange.location == 5, "caret after the composed word, above the photo")
+    }
+
+    /// The Korean keyboard shows no marked text: it types each letter, then replaces the letters
+    /// before the caret with the syllable they make (ㅎ, 하, 한). Driven that way here.
+    private func koreanKey(_ replacing: Int, with syllable: String, in textView: UITextView, _ coordinator: NoteEditorTextView.Coordinator) {
+        let caret = textView.selectedRange.location
+        let range = NSRange(location: caret - replacing, length: replacing)
+        textView.selectedRange = range
+        if coordinator.textView(textView, shouldChangeTextIn: range, replacementText: syllable) {
+            textView.textStorage.replaceCharacters(in: range, with: syllable)
+            textView.selectedRange = NSRange(location: range.location + (syllable as NSString).length, length: 0)
+            coordinator.textViewDidChange(textView)
+        }
+    }
+
+    /// Korean after a photo: nothing moves while the word is typed (a line break after ㅎ split
+    /// 한 into ㅎㅏㄴ on the simulator's Korean keyboard); the space that ends it moves the word
+    /// under the photo.
+    @Test func koreanWordAfterAPhotoMovesWhenItIsFinished() {
+        let (coordinator, textView, store) = composingHarness(p0, photos: 1, language: "ko-KR")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        koreanKey(0, with: "ㅎ", in: textView, coordinator)
+        koreanKey(1, with: "하", in: textView, coordinator)
+        koreanKey(1, with: "한", in: textView, coordinator)
+        koreanKey(0, with: "ㄱ", in: textView, coordinator)
+        koreanKey(1, with: "구", in: textView, coordinator)
+        koreanKey(1, with: "국", in: textView, coordinator)
+        #expect(store.text == "\(p0)한국", "nothing moves mid-word")
+        type(" ", at: textView.selectedRange.location, in: textView, coordinator)
+        #expect(store.text == "\(p0)\n한국 ")
+        #expect(textView.selectedRange.location == 5, "caret after the space")
+    }
+
+    @Test func koreanWordBeforeAPhotoMovesOnReturn() {
+        let (coordinator, textView, store) = composingHarness("Day\n\(p0)", photos: 1, language: "ko-KR")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        koreanKey(0, with: "ㄴ", in: textView, coordinator)
+        koreanKey(1, with: "나", in: textView, coordinator)
+        #expect(store.text == "Day\n나\(p0)")
+        type("\n", at: textView.selectedRange.location, in: textView, coordinator)
+        #expect(store.text == "Day\n나\n\(p0)", "got \(store.text.debugDescription)")
+    }
+
+    /// A space ends a Korean word before a photo: the break goes in before the photo, the caret
+    /// stays after the word and its space, and the next word joins the same line (it used to
+    /// land beside the photo and split off again, one word per line; 3.1.10 review).
+    @Test func koreanWordsBeforeAPhotoStayOnOneLine() {
+        let (coordinator, textView, store) = composingHarness("Day\n\(p0)", photos: 1, language: "ko-KR")
+        textView.selectedRange = NSRange(location: 4, length: 0)
+        koreanKey(0, with: "ㄴ", in: textView, coordinator)
+        koreanKey(1, with: "나", in: textView, coordinator)
+        type(" ", at: textView.selectedRange.location, in: textView, coordinator)
+        #expect(store.text == "Day\n나 \n\(p0)", "got \(store.text.debugDescription)")
+        #expect(textView.selectedRange.location == 6, "caret after the space, above the photo")
+        koreanKey(0, with: "ㄷ", in: textView, coordinator)
+        koreanKey(1, with: "다", in: textView, coordinator)
+        type(" ", at: textView.selectedRange.location, in: textView, coordinator)
+        #expect(store.text == "Day\n나 다 \n\(p0)", "got \(store.text.debugDescription)")
+    }
+
+    /// Leaving the editor with an unfinished Korean word beside a photo still moves it.
+    @Test func koreanWordMovesWhenEditingEnds() {
+        let (coordinator, textView, store) = composingHarness(p0, photos: 1, language: "ko-KR")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        koreanKey(0, with: "ㅎ", in: textView, coordinator)
+        koreanKey(1, with: "하", in: textView, coordinator)
+        coordinator.textViewDidEndEditing(textView)
+        #expect(store.text == "\(p0)\n하")
+    }
+
+    /// Between two tiles, a composition ends the same way as typing in English: words on their
+    /// own line, both photos keep their thumbnail look.
+    @Test func composedBetweenTwoTilesMatchesTyping() {
+        let (english, englishView, englishStore) = harness("\(p0)\n\(p1)", photos: 2)
+        type("字", at: 1, in: englishView, english)
+        let (coordinator, textView, store) = composingHarness("\(p0)\n\(p1)", photos: 2, language: "ja-JP")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        for step in ["じ", "字"] { compose(step, in: textView, coordinator) }
+        commit(textView, coordinator)
+        #expect(store.text == englishStore.text, "got \(store.text.debugDescription)")
+        #expect(store.text == "\(p0)\n字\n\(p1)")
+        #expect(tiles(textView) == [true, true])
+        #expect(PhotoSizes.storedSizes(text: store.text, inlineStyleData: store.inline)
+                == PhotoSizes.storedSizes(text: englishStore.text, inlineStyleData: englishStore.inline))
+    }
+
+    /// A Suggestion's map is a linked photo. Words typed right after it, by any keyboard, must
+    /// not pick up its link (they were stored as a link to the map and drawn in the link color:
+    /// 14 Pro, 2026-12-06, backlog 4a).
+    private var linkedPhoto: Data {
+        let link = InlineStyleRange(location: 0, length: 1, bold: false, italic: false, underline: false, strikethrough: false,
+                                    highlightIndex: nil, linkURL: "https://maps.apple.com/?q=x")
+        return try! JSONEncoder().encode(InlineStyleDocument(ranges: [link]))
+    }
+
+    private func links(_ store: Store) -> [InlineStyleRange] {
+        guard let data = store.inline, let doc = try? JSONDecoder().decode(InlineStyleDocument.self, from: data) else { return [] }
+        return doc.ranges.filter { $0.linkURL != nil }
+    }
+
+    /// The 14 Pro's Korean keyboard, as a probe saw it (2026-12-06): it asks about the letter at
+    /// the caret, then swaps the syllable in over the letters before it, with the attributes of
+    /// the character before them (a photo's link included), whatever the typing attributes say.
+    private func koreanKeyAsOnThePhone(_ letter: String, replacing: Int, with syllable: String,
+                                       in textView: UITextView, _ coordinator: NoteEditorTextView.Coordinator) {
+        let caret = textView.selectedRange.location
+        guard coordinator.textView(textView, shouldChangeTextIn: NSRange(location: caret, length: 0), replacementText: letter) else { return }
+        let range = NSRange(location: caret - replacing, length: replacing)
+        var attributes = range.location > 0 ? textView.textStorage.attributes(at: range.location - 1, effectiveRange: nil) : [:]
+        attributes.removeValue(forKey: .attachment)
+        textView.textStorage.replaceCharacters(in: range, with: NSAttributedString(string: syllable, attributes: attributes))
+        textView.selectedRange = NSRange(location: range.location + (syllable as NSString).length, length: 0)
+        coordinator.textViewDidChange(textView)
+    }
+
+    @Test func wordsTypedAfterALinkedPhotoAreNotLinked() {
+        let (english, englishView, englishStore) = harness(p0, photos: 1, inline: linkedPhoto)
+        type("h", at: 1, in: englishView, english)
+        type("i", at: englishView.selectedRange.location, in: englishView, english)
+        #expect(englishStore.text == "\(p0)\nhi")
+        #expect(links(englishStore).map { [$0.location, $0.length] } == [[0, 1]], "English: \(links(englishStore))")
+
+        let (japanese, japaneseView, japaneseStore) = composingHarness(p0, photos: 1, language: "ja-JP", inline: linkedPhoto)
+        japaneseView.selectedRange = NSRange(location: 1, length: 0)
+        for step in ["か", "かん", "漢字"] { compose(step, in: japaneseView, japanese) }
+        commit(japaneseView, japanese)
+        #expect(japaneseStore.text == "\(p0)\n漢字")
+        #expect(links(japaneseStore).map { [$0.location, $0.length] } == [[0, 1]], "Japanese: \(links(japaneseStore))")
+
+        let (korean, koreanView, koreanStore) = composingHarness(p0, photos: 1, language: "ko-KR", inline: linkedPhoto)
+        koreanView.selectedRange = NSRange(location: 1, length: 0)
+        koreanKeyAsOnThePhone("ㅎ", replacing: 0, with: "ㅎ", in: koreanView, korean)
+        koreanKeyAsOnThePhone("ㅏ", replacing: 1, with: "하", in: koreanView, korean)
+        type(" ", at: koreanView.selectedRange.location, in: koreanView, korean)
+        #expect(koreanStore.text == "\(p0)\n하 ")
+        #expect(links(koreanStore).map { [$0.location, $0.length] } == [[0, 1]], "Korean: \(links(koreanStore))")
+    }
+
+    /// A line that already had words beside its photo (older entries) is left as it is.
+    @Test func compositionOnALineThatAlreadySharedIsLeftAlone() {
+        let (coordinator, textView, store) = composingHarness("\(p0) old", photos: 1, language: "ja-JP")
+        textView.selectedRange = NSRange(location: 5, length: 0)
+        compose("か", in: textView, coordinator)
+        commit(textView, coordinator)
+        #expect(store.text == "\(p0) oldか")
+    }
+
+    /// One Undo takes the words and their line break together, back to the photo alone: undoing
+    /// the break alone left the words on the photo's line for good (3.1.10 review). Redo brings
+    /// both back.
+    @Test func composedWordsAndTheirLineBreakUndo() {
+        let (coordinator, textView, store) = composingHarness(p0, photos: 1, language: "ja-JP")
+        textView.selectedRange = NSRange(location: 1, length: 0)
+        compose("か", in: textView, coordinator)
+        commit(textView, coordinator)
+        #expect(store.text == "\(p0)\nか")
+        coordinator.apply(.undo, to: textView)
+        #expect(store.text == p0, "got \(store.text.debugDescription)")
+        coordinator.apply(.redo, to: textView)
+        #expect(store.text == "\(p0)\nか", "got \(store.text.debugDescription)")
     }
 }

@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import AppIntents
 
 /// The Still Open widget's data in the app group. Built into the app and the widget extension.
 ///
@@ -97,5 +98,55 @@ nonisolated enum StillOpenWidgetData {
             current.append(tick)
         }
         setTicks(current, in: defaults)
+    }
+}
+
+// MARK: - Opening the app from a widget button or a control
+
+/// Opens MirrorNotes at one of its `mirror://` screens from a widget button (the small Still Open
+/// widget's "+", backlog 15) or a Control Center / Lock Screen control. Built into the app and the
+/// widget extension, so with `openAppWhenRun` it runs in the app, which hands the link to its own
+/// `mirror://` handler (`MirrorOpenRequest`), as a tap on a widget's body (`widgetURL`) does.
+///
+/// Not `OpenURLIntent`: it opens universal links, and the app has only the `mirror://` scheme. On
+/// the 14 Pro (2026-12-07) the "+" and the New Entry control both did nothing with it, while a tap
+/// on the widget's body opened the app. Only `mirror://` links are taken (`MirrorOpenRequest.post`).
+struct OpenMirrorLinkIntent: AppIntent {
+    static let title: LocalizedStringResource = "Open MirrorNotes"
+    static let isDiscoverable = false
+    static let openAppWhenRun = true
+
+    @Parameter(title: "Link") var link: String
+
+    init() {}
+
+    init(_ url: URL) {
+        link = url.absoluteString
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        if let url = URL(string: link) { MirrorOpenRequest.post(url) }
+        return .result()
+    }
+}
+
+/// A link a widget button or control asks the app to open: kept until ContentView takes it (a cold
+/// launch runs the intent before the window is up) and announced for a running app.
+@MainActor
+enum MirrorOpenRequest {
+    static let notification = Notification.Name("mirror.openRequest")
+    private(set) static var pending: URL?
+
+    static func post(_ url: URL) {
+        guard url.scheme == "mirror" else { return }
+        pending = url
+        NotificationCenter.default.post(name: notification, object: nil)
+    }
+
+    /// The waiting link, once.
+    static func take() -> URL? {
+        defer { pending = nil }
+        return pending
     }
 }

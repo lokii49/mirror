@@ -91,7 +91,7 @@ enum MacEditorStyle {
         model: NoteEditorCodec.ParagraphModel,
         bold: Bool, italic: Bool,
         highlightIndex: Int?, textColorIndex: Int?,
-        entryFont: WritingFontChoice, displayMode: DisplayMode
+        entryFont: WritingFontChoice
     ) -> [NSAttributedString.Key: Any] {
         let choice = model.fontChoice ?? entryFont
         var attrs: [NSAttributedString.Key: Any] = [
@@ -100,11 +100,11 @@ enum MacEditorStyle {
             .paragraphStyle: paragraphStyle(for: model),
         ]
         if let idx = textColorIndex {
-            let colors = TextColorPalette.colors(for: displayMode)
+            let colors = TextColorPalette.colors
             if colors.indices.contains(idx) { attrs[.foregroundColor] = NSColor(colors[idx]) }
         }
         if let idx = highlightIndex {
-            let colors = HighlightPalette.colors(for: displayMode)
+            let colors = HighlightPalette.colors
             if colors.indices.contains(idx) { attrs[.backgroundColor] = NSColor(colors[idx]) }
         }
         return attrs
@@ -122,7 +122,7 @@ enum MacEditorStyle {
 
     /// Recomputes fonts, colors, paragraph styles and highlights for `range` from the model
     /// attributes. Call after any edit; it never changes the model attributes themselves.
-    static func restyle(_ storage: NSMutableAttributedString, in range: NSRange, entryFont: WritingFontChoice, displayMode: DisplayMode) {
+    static func restyle(_ storage: NSMutableAttributedString, in range: NSRange, entryFont: WritingFontChoice) {
         let full = NSRange(location: 0, length: storage.length)
         let target = NSIntersectionRange(range, full)
         guard target.length > 0 else { return }
@@ -136,7 +136,7 @@ enum MacEditorStyle {
                 italic: attrs[NoteEditorCodec.italicKey] as? Bool ?? false,
                 highlightIndex: highlight,
                 textColorIndex: attrs[NoteEditorCodec.textColorIndexKey] as? Int,
-                entryFont: entryFont, displayMode: displayMode
+                entryFont: entryFont
             )
             updates.append((run, visual, highlight == nil))
         }
@@ -290,17 +290,26 @@ final class MirrorNSTextView: NSTextView {
         }
     }
 
+    private static let imageFileOptions: [NSPasteboard.ReadingOptionKey: Any] = [
+        .urlReadingFileURLsOnly: true, .urlReadingContentsConformToTypes: [UTType.image.identifier],
+    ]
+    private static let imageDataTypes: [NSPasteboard.PasteboardType] = [
+        .tiff, .png, NSPasteboard.PasteboardType(UTType.jpeg.identifier), NSPasteboard.PasteboardType(UTType.heic.identifier),
+    ]
+
+    private func imageFiles(from pasteboard: NSPasteboard) -> [Data] {
+        guard let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: Self.imageFileOptions) as? [URL] else { return [] }
+        return urls.compactMap { url in (try? Data(contentsOf: url)).flatMap { NSImage(data: $0) != nil ? $0 : nil } }
+    }
+
+    private func imageData(from pasteboard: NSPasteboard) -> [Data] {
+        (pasteboard.readObjects(forClasses: [NSImage.self]) as? [NSImage])?.compactMap(\.tiffRepresentation) ?? []
+    }
+
     private func droppedImages(from pasteboard: NSPasteboard) -> [Data] {
         guard onDropImages != nil else { return [] }
-        if let urls = pasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true,
-                                                                                 .urlReadingContentsConformToTypes: [UTType.image.identifier]]) as? [URL],
-           !urls.isEmpty {
-            return urls.compactMap { url in (try? Data(contentsOf: url)).flatMap { NSImage(data: $0) != nil ? $0 : nil } }
-        }
-        if let images = pasteboard.readObjects(forClasses: [NSImage.self]) as? [NSImage] {
-            return images.compactMap(\.tiffRepresentation)
-        }
-        return []
+        let files = imageFiles(from: pasteboard)
+        return files.isEmpty ? imageData(from: pasteboard) : files
     }
 
     /// Image files (Finder), or image data (Photos, Safari). Finder and Safari also put a string
@@ -308,12 +317,8 @@ final class MirrorNSTextView: NSTextView {
     /// carries no image data.
     private func hasDroppableImages(_ pasteboard: NSPasteboard) -> Bool {
         guard onDropImages != nil else { return false }
-        if pasteboard.canReadObject(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true,
-                                                                        .urlReadingContentsConformToTypes: [UTType.image.identifier]]) {
-            return true
-        }
-        return pasteboard.availableType(from: [.tiff, .png, NSPasteboard.PasteboardType(UTType.jpeg.identifier),
-                                               NSPasteboard.PasteboardType(UTType.heic.identifier)]) != nil
+        if pasteboard.canReadObject(forClasses: [NSURL.self], options: Self.imageFileOptions) { return true }
+        return pasteboard.availableType(from: Self.imageDataTypes) != nil
     }
 
     override func draggingEntered(_ sender: NSDraggingInfo) -> NSDragOperation {
@@ -332,16 +337,44 @@ final class MirrorNSTextView: NSTextView {
         return true
     }
 
-    /// Anything pasted is plain text: rich pasteboard content would bring fonts, colors and
-    /// attachments that bypass the model attributes and would never survive a save.
+    /// Where Paste reads from; the editor self-test sets a private pasteboard.
+    var pastePasteboard: NSPasteboard = .general
+
+    /// Pictures on the clipboard, in an editor that takes them (Write): image files (Finder's
+    /// Copy, which also carries the file name as text), or image data with no text beside it (a
+    /// copied picture), as on iPhone. Anything else pastes as text.
+    private func hasPastableImages(_ pasteboard: NSPasteboard) -> Bool {
+        guard onDropImages != nil else { return false }
+        if pasteboard.canReadObject(forClasses: [NSURL.self], options: Self.imageFileOptions) { return true }
+        return pasteboard.string(forType: .string) == nil && pasteboard.availableType(from: Self.imageDataTypes) != nil
+    }
+
+    private func pastedImages(from pasteboard: NSPasteboard) -> [Data] {
+        guard hasPastableImages(pasteboard) else { return [] }
+        let files = imageFiles(from: pasteboard)
+        if !files.isEmpty { return files }
+        return pasteboard.string(forType: .string) == nil ? imageData(from: pasteboard) : []
+    }
+
+    /// Paste stays on for a picture (3.1.10): the editor is rich text with `importsGraphics`
+    /// off, so AppKit found no type it reads in an image-only clipboard and greyed Paste out,
+    /// and ⌘V never reached `paste(_:)`.
+    override func validateUserInterfaceItem(_ item: NSValidatedUserInterfaceItem) -> Bool {
+        if item.action == #selector(paste(_:)), hasPastableImages(pastePasteboard) { return true }
+        return super.validateUserInterfaceItem(item)
+    }
+
+    /// Pictures attach to this editor's entry (`onDropImages`, as a drop does). Anything else
+    /// pasted is plain text: rich pasteboard content would bring fonts, colors and attachments
+    /// that bypass the model attributes and would never survive a save.
     override func paste(_ sender: Any?) {
-        let pasteboard = NSPasteboard.general
-        if pasteboard.string(forType: .string) == nil,
-           let image = NSImage(pasteboard: pasteboard), let data = image.tiffRepresentation {
-            NotificationCenter.default.post(name: .mirrorMacPasteImage, object: nil, userInfo: ["data": data])
+        let images = pastedImages(from: pastePasteboard)
+        if !images.isEmpty {
+            onDropImages?(images)
             return
         }
-        pasteAsPlainText(sender)
+        // The system's paste reads the clipboard; the self-test's private board never reaches it.
+        if pastePasteboard == .general { pasteAsPlainText(sender) }
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -430,7 +463,6 @@ struct NoteEditorTextView: NSViewRepresentable {
     @Binding var canRedo: Bool
     @Binding var fontChoiceRaw: String
     var panelState: FormattingPanelState
-    var displayMode: DisplayMode
     /// Shared with iOS's call site; the Mac always shows the popover.
     var panelAsPopover = true
     var onPhotoTapped: ((Int) -> Void)?
@@ -582,7 +614,6 @@ struct NoteEditorTextView: NSViewRepresentable {
         init(parent: NoteEditorTextView) { self.parent = parent }
 
         private var entryFont: WritingFontChoice { WritingFontChoice(rawValue: parent.fontChoiceRaw) ?? .system }
-        private var displayMode: DisplayMode { parent.displayMode }
         private var layout: MirrorLayoutManager? { textView?.layoutManager as? MirrorLayoutManager }
 
         func clamped(_ range: NSRange, in textView: NSTextView) -> NSRange {
@@ -615,7 +646,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                 inlineStyleData: parent.inlineStyleData, entryFont: entryFont
             )
             MacEditorStyle.restyle(rendered.attributed, in: NSRange(location: 0, length: rendered.attributed.length),
-                                   entryFont: entryFont, displayMode: displayMode)
+                                   entryFont: entryFont)
             attachPhotoTiles(to: rendered.attributed)
             isApplying = true
             if undoable {
@@ -780,7 +811,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                 textStorage.removeAttribute(NoteEditorCodec.indentLevelKey, range: one)
                 textStorage.removeAttribute(NoteEditorCodec.fontChoiceKey, range: one)
                 textStorage.addAttributes(model.attributes, range: one)
-                MacEditorStyle.restyle(textStorage, in: one, entryFont: entryFont, displayMode: displayMode)
+                MacEditorStyle.restyle(textStorage, in: one, entryFont: entryFont)
                 cursor = max(NSMaxRange(one), cursor + 1)
             }
         }
@@ -815,7 +846,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                 let range = text.paragraphRange(for: NSIntersectionRange(composed, NSRange(location: 0, length: text.length)))
                 if range.length > 0 {
                     storage.beginEditing()
-                    MacEditorStyle.restyle(storage, in: range, entryFont: entryFont, displayMode: displayMode)
+                    MacEditorStyle.restyle(storage, in: range, entryFont: entryFont)
                     storage.endEditing()
                 }
             }
@@ -916,7 +947,7 @@ struct NoteEditorTextView: NSViewRepresentable {
             let (model, _) = caretModel(in: textView)
             var attrs = MacEditorStyle.visualAttributes(
                 model: model, bold: false, italic: false, highlightIndex: nil, textColorIndex: nil,
-                entryFont: entryFont, displayMode: displayMode
+                entryFont: entryFont
             )
             for (key, value) in model.attributes { attrs[key] = value }
             textView.typingAttributes = attrs
@@ -1140,7 +1171,7 @@ struct NoteEditorTextView: NSViewRepresentable {
             guard let storage = textView.textStorage, textView.shouldChangeText(in: range, replacementString: nil) else { return }
             storage.beginEditing()
             change(storage)
-            MacEditorStyle.restyle(storage, in: range, entryFont: entryFont, displayMode: displayMode)
+            MacEditorStyle.restyle(storage, in: range, entryFont: entryFont)
             storage.endEditing()
             textView.didChangeText()
         }
@@ -1244,7 +1275,7 @@ struct NoteEditorTextView: NSViewRepresentable {
                     italic: typing[NoteEditorCodec.italicKey] as? Bool ?? false,
                     highlightIndex: typing[NoteEditorCodec.highlightIndexKey] as? Int,
                     textColorIndex: typing[NoteEditorCodec.textColorIndexKey] as? Int,
-                    entryFont: entryFont, displayMode: displayMode)
+                    entryFont: entryFont)
                 for (k, v) in visual { typing[k] = v }
                 textView.typingAttributes = typing
                 publishActiveState(in: textView)

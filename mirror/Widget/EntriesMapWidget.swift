@@ -158,7 +158,7 @@ struct EntriesMapWidgetView: View {
                 Image(systemName: "lock.fill")
                     .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(.white.opacity(0.35))
-                WidgetShared.lockedTierLabel(sentinel: false)
+                WidgetShared.lockedTierLabel()
                     .font(.system(size: 11, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.45))
             }

@@ -6,7 +6,6 @@ import Accessibility
 struct MoodTimelineView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.horizontalSizeClass) private var hSizeClass
-    @Environment(\.appDisplayMode) private var displayMode
     /// The whole journal. Read `entries`, which leaves out collections kept out of insights.
     @Query(sort: \Entry.createdAt, order: .reverse) private var journalEntries: [Entry]
     @Query private var scopeCollections: [JournalCollection]
@@ -21,6 +20,14 @@ struct MoodTimelineView: View {
     @State private var subscriptionService = SubscriptionService.shared
     @State private var showPaywall = false
     @State private var selectedRange: TimeRange = .thirtyDays
+    #if os(macOS)
+    /// The page takes ← → Esc for the chart and 1–3 for the range (backlog 20).
+    @FocusState private var macTimelineFocused: Bool
+    /// The range button Tab is on; the page's own focus reads true then too.
+    @FocusState private var macRangeFocus: TimeRange?
+    private var macPageRing: Bool { macTimelineFocused && macRangeFocus == nil }
+    @State private var macChartKey: MoodChartKeyCommand?
+    #endif
 
     // Full-history heatmap data — independent of selectedRange, but was being
     // recomputed from scratch on every body re-eval (range taps, paywall sheet, etc).
@@ -209,13 +216,28 @@ struct MoodTimelineView: View {
         .background(MirrorTheme.bgBase)
         #if os(macOS)
         .macPage("Mood timeline")
+        // Page keys (backlog 20), on the page as Monthly report has them: focus on the scroll view
+        // itself kept Tab from reaching the range buttons inside it.
+        .focusable()
+        .focusEffectDisabled()
+        .focused($macTimelineFocused)
+        .onAppear { macTimelineFocused = true }
+        .onKeyPress(.leftArrow) { sendChartKey(.previous) }
+        .onKeyPress(.rightArrow) { sendChartKey(.next) }
+        .onKeyPress(.escape) { sendChartKey(.clear) }
+        .onKeyPress(characters: CharacterSet(charactersIn: "123")) { press in
+            guard subscriptionService.isDeep, let digit = Int(press.characters),
+                  TimeRange.allCases.indices.contains(digit - 1) else { return .ignored }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.75)) { selectedRange = TimeRange.allCases[digit - 1] }
+            return .handled
+        }
         #endif
         .navigationTitle("Mood Timeline")
         .navigationBarTitleDisplayMode(.inline)
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView().environment(\.appDisplayMode, displayMode) }
+        .sheet(isPresented: $showPaywall) { PaywallView() }
     }
 
     private var mainContent: some View {
@@ -257,6 +279,15 @@ struct MoodTimelineView: View {
             recomputeStreakCaches()
         }
     }
+
+    #if os(macOS)
+    /// Only while the dot chart is on screen (30D and 90D with two or more readings).
+    private func sendChartKey(_ action: MoodChartKeyCommand.Action) -> KeyPress.Result {
+        guard selectedRange != .allTime, points.count >= 2 else { return .ignored }
+        macChartKey = MoodChartKeyCommand(action: action)
+        return .handled
+    }
+    #endif
 
     private var moodAlertBanner: some View {
         HStack(spacing: 12) {
@@ -305,7 +336,11 @@ struct MoodTimelineView: View {
                             in: RoundedRectangle(cornerRadius: 10, style: .continuous)
                         )
                 }
-                .buttonStyle(.plain)
+                .insightHoverButton(cornerRadius: 10)
+                #if os(macOS)
+                .focused($macRangeFocus, equals: range)
+                .macFocusRing(macRangeFocus == range, cornerRadius: 10)
+                #endif
             }
         }
         .padding(4)
@@ -409,7 +444,13 @@ struct MoodTimelineView: View {
     // MARK: - Scatter chart (30D / 90D)
 
     private var moodChartCard: some View {
+        #if os(macOS)
+        MoodChartCard(points: points, entry: { id in entries.first { $0.id == id } }, keyCommand: macChartKey)
+            // The page's own Tab stop, where ← → Esc step through the dots.
+            .macFocusRing(macPageRing, cornerRadius: 22)
+        #else
         MoodChartCard(points: points) { id in entries.first { $0.id == id } }
+        #endif
     }
 
     // MARK: - Calendar heatmap (All)
@@ -444,6 +485,9 @@ struct MoodTimelineView: View {
         }
         .padding(18)
         .themedCard(cornerRadius: 22)
+        #if os(macOS)
+        .macFocusRing(macPageRing, cornerRadius: 22)
+        #endif
     }
 
     @ViewBuilder
@@ -814,11 +858,36 @@ struct MoodChartDescriptor: AXChartDescriptorRepresentable {
     }
 }
 
+/// A key pressed on the Mac Mood timeline page for its chart (backlog 20). Each press is a new
+/// value, so pressing → twice steps twice.
+struct MoodChartKeyCommand: Equatable {
+    enum Action { case next, previous, clear }
+    let action: Action
+    let id = UUID()
+}
+
 private struct MoodChartCard: View {
     let points: [MoodPoint]
     /// The entry behind a held dot; nil (the locked preview) turns holding off.
     var entry: ((UUID) -> Entry?)? = nil
+    /// Mac arrow keys and Esc from the page.
+    var keyCommand: MoodChartKeyCommand? = nil
     @State private var selected: MoodDot?
+
+    /// ← and → walk the dots in time order (two on one day: lower first); Esc clears.
+    private func apply(_ command: MoodChartKeyCommand) {
+        guard entry != nil, !points.isEmpty else { return }
+        let ordered = points.sorted { ($0.date, $0.score) < ($1.date, $1.score) }
+        let current = selected.flatMap { dot in ordered.firstIndex { $0.id == dot.id } }
+        switch command.action {
+        case .clear:
+            selected = nil
+        case .next:
+            selected = ordered[current.map { min($0 + 1, ordered.count - 1) } ?? 0]
+        case .previous:
+            selected = ordered[current.map { max($0 - 1, 0) } ?? ordered.count - 1]
+        }
+    }
 
     private var dailyLine: [MoodDayMean] {
         MoodChartSeries.dailyMeans(points.map { (date: $0.date, score: $0.score) })
@@ -914,6 +983,11 @@ private struct MoodChartCard: View {
             }
             .chartYScale(domain: 0...6)
             .accessibilityChartDescriptor(MoodChartDescriptor(line: dailyLine, summary: MoodChartSummary.text(points)))
+            .onChange(of: keyCommand) { _, command in
+                if let command { apply(command) }
+            }
+            // Another range: a dot from the old one would keep its rule mark off this axis.
+            .onChange(of: points.map(\.id)) { _, _ in selected = nil }
             .chartOverlay { proxy in
                 if let entry {
                     MoodDotScrubOverlay(proxy: proxy, dots: points, selected: $selected) { dot in

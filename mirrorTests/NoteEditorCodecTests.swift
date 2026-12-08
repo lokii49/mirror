@@ -126,7 +126,6 @@ struct NoteEditorCodecTests {
             canRedo: .constant(false),
             fontChoiceRaw: .constant(fixture.entryFont.rawValue),
             panelState: FormattingPanelState(),
-            displayMode: .classic,
             onPhotoTapped: nil
         )
         let coordinator = NoteEditorTextView.Coordinator(parent: view)

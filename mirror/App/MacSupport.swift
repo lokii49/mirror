@@ -21,8 +21,6 @@ extension Notification.Name {
     static let mirrorMacNewEntrySeeded = Notification.Name("mirror.mac.newEntrySeeded")
     /// Edit the entry the reader is showing (Return in the Entries list, Edit in the menu).
     static let mirrorMacEditEntry = Notification.Name("mirror.mac.editEntry")
-    /// userInfo["data"]: image data pasted into the editor.
-    static let mirrorMacPasteImage = Notification.Name("mirror.mac.pasteImage")
 }
 
 // MARK: - What the focused window offers the menu bar
@@ -250,7 +248,6 @@ struct MacNewEntryWindow: View {
         WriteView(autoFocus: true) {
             NSApp.keyWindow?.close()
         }
-        .environment(\.appDisplayMode, .classic)
         .environment(\.macStandaloneWindow, true)
         .background(MacWindowConfigurator())
         .ignoresSafeArea(.container, edges: .top)
@@ -295,7 +292,6 @@ struct MacEntryWindow: View {
                 ContentUnavailableView("Entry not found", systemImage: "book.closed")
             }
         }
-        .environment(\.appDisplayMode, .classic)
         .background(MacWindowConfigurator())
         .frame(minWidth: 560, minHeight: 480)
     }
