@@ -16,6 +16,11 @@ struct MonthlyReportView: View {
     @State private var selectedMonth: Date = Calendar.current.startOfMonth(Date())
     #if os(macOS)
     @FocusState private var macReportFocused: Bool
+    #if os(macOS)
+    private enum MacReportControl: Hashable { case previous, next, numbers }
+    /// The control Tab is on; the page's own focus reads true then too.
+    @FocusState private var macReportControl: MacReportControl?
+    #endif
     #endif
     var viewModel: InsightViewModel
 
@@ -80,6 +85,10 @@ struct MonthlyReportView: View {
                             .contentShape(Rectangle())
                     }
                     .insightHoverButton(cornerRadius: 10)
+                    #if os(macOS)
+                    .focused($macReportControl, equals: .numbers)
+                    .macFocusRing(macReportControl == .numbers, cornerRadius: 10)
+                    #endif
                     .accessibilityIdentifier("report.monthInNumbers")
                 }
             }
@@ -136,6 +145,8 @@ struct MonthlyReportView: View {
             .insightHoverButton(cornerRadius: 16, overLabel: true)
             .disabled(!canGoBack)
             #if os(macOS)
+            .focused($macReportControl, equals: .previous)
+            .macFocusRing(macReportControl == .previous, cornerRadius: 16)
             .keyboardShortcut(.leftArrow, modifiers: [])
             .help("Previous month")
             #endif
@@ -166,12 +177,18 @@ struct MonthlyReportView: View {
             .insightHoverButton(cornerRadius: 16, overLabel: true)
             .disabled(!canGoForward)
             #if os(macOS)
+            .focused($macReportControl, equals: .next)
+            .macFocusRing(macReportControl == .next, cornerRadius: 16)
             .keyboardShortcut(.rightArrow, modifiers: [])
             .help("Next month")
             #endif
         }
         .padding(20)
         .themedCard(cornerRadius: 22)
+        #if os(macOS)
+        // The page's own Tab stop, where ← → change month.
+        .macFocusRing(macReportFocused && macReportControl == nil, cornerRadius: 22)
+        #endif
     }
 
     @ViewBuilder

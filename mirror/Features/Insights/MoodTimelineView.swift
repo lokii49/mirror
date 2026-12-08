@@ -23,6 +23,9 @@ struct MoodTimelineView: View {
     #if os(macOS)
     /// The page takes ← → Esc for the chart and 1–3 for the range (backlog 20).
     @FocusState private var macTimelineFocused: Bool
+    /// The range button Tab is on; the page's own focus reads true then too.
+    @FocusState private var macRangeFocus: TimeRange?
+    private var macPageRing: Bool { macTimelineFocused && macRangeFocus == nil }
     @State private var macChartKey: MoodChartKeyCommand?
     #endif
 
@@ -334,6 +337,10 @@ struct MoodTimelineView: View {
                         )
                 }
                 .insightHoverButton(cornerRadius: 10)
+                #if os(macOS)
+                .focused($macRangeFocus, equals: range)
+                .macFocusRing(macRangeFocus == range, cornerRadius: 10)
+                #endif
             }
         }
         .padding(4)
@@ -439,6 +446,8 @@ struct MoodTimelineView: View {
     private var moodChartCard: some View {
         #if os(macOS)
         MoodChartCard(points: points, entry: { id in entries.first { $0.id == id } }, keyCommand: macChartKey)
+            // The page's own Tab stop, where ← → Esc step through the dots.
+            .macFocusRing(macPageRing, cornerRadius: 22)
         #else
         MoodChartCard(points: points) { id in entries.first { $0.id == id } }
         #endif
@@ -476,6 +485,9 @@ struct MoodTimelineView: View {
         }
         .padding(18)
         .themedCard(cornerRadius: 22)
+        #if os(macOS)
+        .macFocusRing(macPageRing, cornerRadius: 22)
+        #endif
     }
 
     @ViewBuilder

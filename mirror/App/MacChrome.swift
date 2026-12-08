@@ -103,6 +103,23 @@ struct MacHoverButtonStyle: ButtonStyle {
     }
 }
 
+extension View {
+    /// The Mac keyboard focus mark on Insights pages (backlog 20, owner option A, 2026-12-07): a
+    /// 2 pt ring in the accent with a 2 pt gap. Drawn only with Keyboard navigation on (System
+    /// Settings › Keyboard), as macOS's own rings are, so the pointer never sees it. Pass a
+    /// `@FocusState` reading: `\.isFocused` in a button style marked several buttons at once.
+    func macFocusRing(_ focused: Bool, cornerRadius: CGFloat) -> some View {
+        overlay {
+            if focused && NSApp.isFullKeyboardAccessEnabled {
+                RoundedRectangle(cornerRadius: cornerRadius + 4, style: .continuous)
+                    .strokeBorder(MacTokens.accent, lineWidth: 2)
+                    .padding(-4)
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
 // MARK: - Destinations
 
 /// Every place the sidebar can go. The sidebar lists them in this order.
