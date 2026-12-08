@@ -808,6 +808,45 @@ enum MacSnapshot {
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
             return
         }
+        // The small Still Open widget's "+" (backlog 15) on the Mac: its intent, run in the app as
+        // WidgetKit runs it (openAppWhenRun), with the app on Entries and on another page. Esc
+        // closes the first sheet; on the second a typed word shows the first line's checklist box.
+        if CommandLine.arguments.contains("--macSnapshotPlusIntentOnly") {
+            func editor(in view: NSView?) -> NSTextView? {
+                guard let view else { return nil }
+                if let text = view as? NSTextView, text.isEditable, !text.isFieldEditor { return text }
+                for sub in view.subviews { if let found = editor(in: sub) { return found } }
+                return nil
+            }
+            for page in ["entries", "mood"] {
+                go(page)
+                try? await Task.sleep(for: .seconds(1.5))
+                NSLog("PLUS %@ before: sheet=%@", page, mainWindow()?.sheets.first == nil ? "no" : "yes")
+                _ = try? await OpenMirrorLinkIntent(URL(string: "mirror://scratch-note?start=checklist")!).perform()  // StillOpenLink.checklist (private)
+                for _ in 0..<20 where mainWindow()?.sheets.first == nil { try? await Task.sleep(for: .seconds(0.25)) }
+                try? await Task.sleep(for: .seconds(1))
+                let sheet = mainWindow()?.sheets.first
+                var texts: [(text: String, frame: NSRect)] = []
+                axItems(in: sheet?.contentView, into: &texts)
+                NSLog("PLUS %@ after: sheet=%@ texts=%@", page, sheet == nil ? "no" : "yes",
+                      texts.prefix(8).map(\.text).joined(separator: " | "))
+                capture(sheet ?? mainWindow(), name: "plus-\(page)")
+                guard let sheet else { continue }
+                if page == "entries" {
+                    key(53, "\u{1b}", to: sheet)
+                    for _ in 0..<12 where mainWindow()?.sheets.first != nil { try? await Task.sleep(for: .seconds(0.25)) }
+                    NSLog("PLUS %@ closed by Esc: %@", page, mainWindow()?.sheets.first == nil ? "yes" : "no")
+                } else if let text = editor(in: sheet.contentView) {
+                    sheet.makeFirstResponder(text)
+                    text.insertText("Milk", replacementRange: text.selectedRange())
+                    try? await Task.sleep(for: .seconds(1))
+                    capture(sheet, name: "plus-\(page)-typed")
+                }
+            }
+            NSApp.terminate(nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 3) { exit(0) }
+            return
+        }
         // The quick note into Scratch: the sheet as File › New Scratch Note opens it, then saved.
         if CommandLine.arguments.contains("--macSnapshotScratchNoteOnly") {
             go("entries")
