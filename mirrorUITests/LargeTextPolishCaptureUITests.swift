@@ -1,0 +1,113 @@
+import XCTest
+
+/// Captures for the 2026-12-09 polish (UI 1, 6, 12 and Write's "Now"), at accessibility3 and at the
+/// default size. Synthetic store demo data (`--seedStoreDemo=en`), no journal text. Read the
+/// screenshots from the result bundle; the asserts only catch layouts that clip.
+final class LargeTextPolishCaptureUITests: XCTestCase {
+    override func setUp() { continueAfterFailure = true }
+
+    private func launch(_ extra: [String], size: String? = "accessibility3") -> XCUIApplication {
+        let app = XCUIApplication()
+        var args = ["--uitesting", "--perfSeed=0", "--seedStoreDemo=en", "--forceDisplayMode=classic",
+                    "--forceTier=core", "-AppleLanguages", "(en)"]
+        if let size { args.append("--dynamicTypeSize=\(size)") }
+        app.launchArguments = args + extra
+        app.launch()
+        let dismissCheckIn = app.buttons["Not now"]
+        if dismissCheckIn.waitForExistence(timeout: 3) { dismissCheckIn.tap() }
+        return app
+    }
+
+    @MainActor func testCalendarMonthAndWeek() throws {
+        for (mode, size) in [("Month", "accessibility3"), ("Week", "accessibility3"), ("Month", nil), ("Week", nil)] {
+            let app = launch(["--initialTab=entries", "-heatmapMode", mode], size: size)
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+            sleep(2)
+            shot(app, "calendar \(mode) \(size ?? "default")")
+            app.terminate()
+        }
+    }
+
+    @MainActor func testSelectionBar() throws {
+        let app = launch(["--initialTab=entries"])
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        let menu = app.buttons["savedViews.menu"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        let select = app.buttons["Select Entries"]
+        XCTAssertTrue(select.waitForExistence(timeout: 5))
+        select.tap()
+        sleep(1)
+        shot(app, "selection bar none selected")
+        // Select one row: the first cell below the calendar.
+        let cells = app.cells.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minY > 300 }
+        if let first = cells.first { first.tap() }
+        sleep(1)
+        shot(app, "selection bar one selected")
+        XCTAssertTrue(app.buttons["Done"].exists, "Done is missing from the selection bar")
+        app.terminate()
+    }
+
+    @MainActor func testPaywallLinksScrollAtLargeText() throws {
+        let app = launch(["--openPaywall"])
+        sleep(4)
+        shot(app, "paywall top")
+        let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let upper = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.1))
+        for _ in 0..<20 { middle.press(forDuration: 0.01, thenDragTo: upper) }
+        sleep(1)
+        shot(app, "paywall end")
+        XCTAssertTrue(app.buttons["Restore Purchases"].exists, "Restore Purchases is missing")
+        app.terminate()
+    }
+
+    @MainActor func testWriteSaysNow() throws {
+        let app = launch(["--initialTab=write"], size: nil)
+        sleep(3)
+        shot(app, "write new entry")
+        XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'Now'")).firstMatch.exists
+                      || app.buttons.containing(NSPredicate(format: "label CONTAINS 'Now'")).firstMatch.exists,
+                      "The new entry's date line doesn't say Now")
+        app.terminate()
+    }
+
+    /// Write's Cancel (editing a saved entry): with no changes it leaves nothing behind; with a
+    /// change, the next Edit offers it back.
+    @MainActor func testEditCancelKeepsOnlyRealChanges() throws {
+        let app = launch(["--initialTab=entries"], size: nil)
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        let row = app.cells.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minY > 300 }
+        guard let row else { return XCTFail("no entry row") }
+        row.tap()
+        let edit = app.buttons["Edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+
+        edit.tap()
+        let cancel = app.buttons["Cancel"]
+        XCTAssertTrue(cancel.waitForExistence(timeout: 10), "editing has no Cancel")
+        shot(app, "edit with cancel")
+        cancel.tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 10), "Cancel didn't go back to the entry")
+        edit.tap()
+        XCTAssertFalse(app.alerts["Restore unsaved changes?"].waitForExistence(timeout: 3),
+                       "Cancel with no changes left a draft to restore")
+        XCTAssertTrue(cancel.waitForExistence(timeout: 5))
+
+        app.typeText(" synthetic edit")
+        cancel.tap()
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        edit.tap()
+        let restore = app.alerts["Restore unsaved changes?"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5), "Cancel lost the edit")
+        shot(app, "restore offered after cancel")
+        restore.buttons.element(boundBy: restore.buttons.count - 1).tap()
+        app.terminate()
+    }
+
+    @MainActor private func shot(_ app: XCUIApplication, _ name: String) {
+        let attachment = XCTAttachment(screenshot: app.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+}
