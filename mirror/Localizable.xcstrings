@@ -4900,6 +4900,71 @@
         }
       }
     },
+    "Open MirrorNotes to look back on your week." : {
+      "comment" : "Push notification body on Sunday morning for a week that has enough entries for a weekly digest",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne MirrorNotes und blicke auf deine Woche zurück."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open MirrorNotes to look back on your week."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre MirrorNotes para repasar tu semana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez MirrorNotes pour revenir sur votre semaine."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri MirrorNotes per ripercorrere la tua settimana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MirrorNotesを開いて、今週をふり返りましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MirrorNotes를 열고 이번 주를 돌아보세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o MirrorNotes para relembrar sua semana."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте MirrorNotes, чтобы оглянуться на свою неделю."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 MirrorNotes，回顾你的这一周。"
+          }
+        }
+      }
+    },
     "Paw print" : {
       "comment" : "Collection icon",
       "localizations" : {

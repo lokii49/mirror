@@ -415,6 +415,8 @@ struct mirrorApp: App {
                 mirrorApp.regradeTask?.cancel()
                 mirrorApp.regradeTask = nil
                 WidgetSaveRefresher.shared.flushNow()
+                // Entries written this visit can make the week's Sunday notice due.
+                Task { @MainActor in await mirrorApp.armWeeklyLookBack(context: sharedModelContainer.mainContext) }
                 scheduleDailyNudgeFallback()
                 generateDailyNudgeInBackgroundIfNeeded()
                 scheduleNightlyInsights()
@@ -681,6 +683,7 @@ struct mirrorApp: App {
         if DateHelpers.isSunday() {
             await mirrorApp.runWeeklyDigestIfNeeded(context: context)
         }
+        await mirrorApp.armWeeklyLookBack(context: context)
         // Monthly report (Deep only): last 7 days of the month, 10+ entries (the runner's gates).
         await mirrorApp.runMonthlyReportIfNeeded(context: context)
         // Fill in moods the save-time auto-detect missed, then check alerts
@@ -1031,6 +1034,29 @@ struct mirrorApp: App {
         #endif
     }
 
+    /// Arms (or cancels) this week's Sunday notice from what the digest runner would see: the
+    /// plan, this digest week's readable entries outside kept-out collections, and whether the
+    /// week already has a digest. Decrypts only this week's entries.
+    @MainActor
+    static func armWeeklyLookBack(context: ModelContext) async {
+        let now = DateHelpers.now()
+        let thisWeek = DateHelpers.digestWeekIdentifier(for: now)
+        guard let monday = DateHelpers.digestWeekDays(for: now)?.monday else { return }
+        let digests = (try? context.fetch(FetchDescriptor<Insight>(predicate: #Predicate { $0.periodIdentifier == thisWeek }))) ?? []
+        let digestExists = digests.contains { $0.type == .weeklyDigest }
+        let subscribed = SubscriptionService.shared.isSubscribed
+        var count = 0
+        if subscribed, !digestExists {
+            let weekEntries = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= monday }))) ?? []
+            count = InsightScope(context: context).filter(weekEntries)
+                .filter { DateHelpers.digestWeekIdentifier(for: $0.createdAt) == thisWeek }
+                .lazy.filter(InsightService.hasReadableContext)
+                .prefix(InsightService.weeklyDigestMinimumWeekEntries).count
+        }
+        await NotificationService.armWeeklyLookBack(at: NotificationService.weeklyLookBackDate(
+            now: now, subscribed: subscribed, weekEntryCount: count, digestExists: digestExists))
+    }
+
     @MainActor
     static func runWeeklyDigestIfNeeded(context: ModelContext) async {
         let thisWeek = DateHelpers.digestWeekIdentifier(for: DateHelpers.now())
@@ -1082,8 +1108,13 @@ struct mirrorApp: App {
             context.insert(insight)
             try context.save()
             WidgetBridge.syncWeeklyDigest(from: context)
-            // Once, for a real digest made in the background; in front, it's already on screen.
-            if !appIsInFront { await NotificationService.announceWeeklyDigest(digestText: text) }
+            // Once, for a real digest made in the background; in front, it's already on screen, so
+            // the Sunday look-back notice for it goes too.
+            if !appIsInFront {
+                await NotificationService.announceWeeklyDigest(digestText: text)
+            } else {
+                NotificationService.cancelWeeklyDigestNotice()
+            }
         } catch { /* Non-fatal */ }
     }
 
@@ -1151,7 +1182,11 @@ struct mirrorApp: App {
             context.insert(insight)
             try context.save()
             WidgetBridge.syncMonthlyReport(from: context)
-            if !appIsInFront { await NotificationService.announceMonthlyReport(reportText: text) }
+            if !appIsInFront {
+                await NotificationService.announceMonthlyReport(reportText: text)
+            } else {
+                NotificationService.cancelMonthlyReportNotice()
+            }
         } catch { /* Non-fatal */ }
     }
 
@@ -1243,7 +1278,8 @@ struct mirrorApp: App {
             checkIns: checkIns
         )
 
-        if lowMoodDays >= 3 {
+        // With Settings › Notifications off nothing is sent, so the cooldown isn't started either.
+        if lowMoodDays >= 3, NotificationService.isEnabledInSettings {
             UserDefaults.standard.set(Date(), forKey: moodAlertCooldownKey)
             await NotificationService.sendMoodAlert(consecutiveCount: lowMoodDays)
         }

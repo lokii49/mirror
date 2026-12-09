@@ -353,7 +353,8 @@ final class InsightViewModel {
             try context.save()
             WidgetBridge.syncWeeklyDigest(from: context)
             digestState = InsightService.isUngroundedFallback(text) ? .groundingFallback(insight) : .loaded(insight)
-            // No "ready" notice: made here, it's on screen (audit H2).
+            // No "ready" notice: made here, it's on screen; nor this week's Sunday look-back (H2).
+            NotificationService.cancelWeeklyDigestNotice()
         } catch {
             // Cancelled with the view (or the app backgrounding): not an error to show. The
             // next load resolves the card again.
@@ -484,6 +485,7 @@ final class InsightViewModel {
             WidgetBridge.syncMonthlyReport(from: context)
             monthlyReportState = InsightService.isUngroundedFallback(text) ? .groundingFallback(insight) : .loaded(insight)
             // No "ready" notice: made here, it's on screen (audit H2).
+            NotificationService.cancelMonthlyReportNotice()
         } catch {
             if Task.isCancelled { return }  // see loadWeeklyDigest
             monthlyReportState = .error(friendlyLLMError(error))

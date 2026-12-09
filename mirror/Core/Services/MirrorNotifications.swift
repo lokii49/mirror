@@ -241,11 +241,7 @@ enum NotificationService {
     /// (audit H2, 2026-12-09). Callers skip it while the app is in front: the digest is on screen.
     static func announceWeeklyDigest(digestText: String, now: Date = Date()) async {
         guard !InsightService.isUngroundedFallback(digestText) else { return }
-        await announceReady(
-            id: digestID,
-            body: String(localized: "Your weekly reflection is ready.", comment: "Push notification body for weekly digest"),
-            at: readyFireDate(now: now, hour: 7)
-        )
+        await announceReady(id: digestID, body: readyWeeklyBody, at: readyFireDate(now: now, hour: 7))
     }
 
     /// Deep subscribers only — fires immediately when 3+ consecutive negative moods detected.
@@ -279,6 +275,48 @@ enum NotificationService {
             body: String(localized: "Your monthly deep report is ready.", comment: "Push notification body for monthly report"),
             at: readyFireDate(now: now, hour: 9)
         )
+    }
+
+    /// The Sunday notice for a week that should get a digest but has none yet: armed in advance
+    /// (app-active, backgrounding), because iOS rarely runs the background pass that would make the
+    /// digest and announce it. Worded so it stays true when the digest is only made once the app
+    /// opens; a digest made in the background replaces it with "ready" (same id). Replaced the
+    /// "ready" that repeated every Sunday (audit H2, 2026-12-09).
+    static func armWeeklyLookBack(at date: Date?) async {
+        guard let date else {
+            cancelWeeklyDigestNotice()
+            return
+        }
+        guard await isAuthorized() else { return }
+        let center = UNUserNotificationCenter.current()
+        // A "ready" already waiting for this week's digest stays (it's true and more specific).
+        if let pending = await center.pendingNotificationRequests().first(where: { $0.identifier == digestID }),
+           pending.content.body == readyWeeklyBody { return }
+        center.removePendingNotificationRequests(withIdentifiers: [digestID])
+        let content = UNMutableNotificationContent()
+        content.title = title
+        content.body = String(localized: "Open MirrorNotes to look back on your week.", comment: "Push notification body on Sunday morning for a week that has enough entries for a weekly digest")
+        content.sound = .default
+        let components = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: digestID, content: content, trigger: trigger))
+    }
+
+    /// When this week's Sunday notice goes out, or nil for none: a plan that makes digests, a
+    /// digest week (ISO, Monday to Sunday) with enough entries and no digest yet, and Sunday 7:00
+    /// still ahead.
+    static func weeklyLookBackDate(now: Date, subscribed: Bool, weekEntryCount: Int, digestExists: Bool,
+                                   calendar: Calendar = .current) -> Date? {
+        guard subscribed, !digestExists,
+              weekEntryCount >= InsightService.weeklyDigestMinimumWeekEntries,
+              let sunday = DateHelpers.digestWeekDays(for: now)?.sunday,
+              let fire = calendar.date(bySettingHour: 7, minute: 0, second: 0, of: sunday),
+              fire > now else { return nil }
+        return fire
+    }
+
+    private static var readyWeeklyBody: String {
+        String(localized: "Your weekly reflection is ready.", comment: "Push notification body for weekly digest")
     }
 
     /// When a "ready" notice for something made at `now` goes out: at `hour` today when that's
