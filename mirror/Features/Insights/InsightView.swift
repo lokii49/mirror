@@ -1115,20 +1115,37 @@ private struct BrainEntryCard: View {
         (0.56, 0.72, 3, .teal),
     ]
 
+    private var brainTitle: some View {
+        Text("Brain View")
+            .scaledFont(17, weight: .bold, design: .rounded)
+            .foregroundStyle(.white)
+    }
+
+    @ViewBuilder private var brainBadge: some View {
+        if !isDeep {
+            Text("Deep")
+                .scaledFont(9, weight: .bold, design: .default)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Self.hubColor, in: Capsule())
+        }
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text("Brain View")
-                        .scaledFont(17, weight: .bold, design: .rounded)
-                        .foregroundStyle(.white)
-                    if !isDeep {
-                        Text("Deep")
-                            .scaledFont(9, weight: .bold, design: .default)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(Self.hubColor, in: Capsule())
+                // Same as the tiles: the badge goes under the title rather than splitting it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        brainTitle.lineLimit(1)
+                        brainBadge
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        brainTitle
+                        brainBadge
                     }
                 }
                 Text("A living map of your people & themes")
@@ -1230,22 +1247,39 @@ private struct ExplorationTile: View {
             )
     }
 
+    private func tileTitle(_ size: CGFloat) -> some View {
+        Text(title)
+            .scaledFont(size, weight: .semibold)
+            .foregroundStyle(MirrorTheme.textPrimary)
+            .minimumScaleFactor(0.82)
+    }
+
+    @ViewBuilder private var tileBadge: some View {
+        if let badge {
+            Text(badge)
+                .scaledFont(9, weight: .bold, design: .default)
+                .textCase(nil)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(color, in: Capsule())
+        }
+    }
+
     private func textBlock(titleSize: CGFloat, subtitleSize: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(title)
-                    .scaledFont(titleSize, weight: .semibold)
-                    .foregroundStyle(MirrorTheme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                if let badge {
-                    Text(badge)
-                        .scaledFont(9, weight: .bold, design: .default)
-                        .textCase(nil)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(color, in: Capsule())
+            // At accessibility sizes the badge broke into "Dee / p" beside a squeezed title; when
+            // both don't fit on one line the badge goes under the title (captured 2026-12-09).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    tileTitle(titleSize).lineLimit(1)
+                    tileBadge
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    tileTitle(titleSize).lineLimit(2)
+                    tileBadge
                 }
             }
             Text(subtitle)

@@ -65,7 +65,14 @@ enum WipeTestProbe {
             "wipe.pending": JournalCloudWipe.isPending,
             "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none",
         ]
-        let db = CKContainer.default().privateCloudDatabase
+        let container = CKContainer.default()
+        let db = container.privateCloudDatabase
+        // Which account, as a short hash of the container-scoped user record id: two devices
+        // share a private database only when these match. Never the Apple ID itself.
+        if let status = try? await container.accountStatus() { line["account"] = status.rawValue }
+        if let user = try? await container.userRecordID() {
+            line["user"] = String(user.recordName.utf8.reduce(UInt32(2166136261)) { ($0 ^ UInt32($1)) &* 16777619 }, radix: 16)
+        }
         do {
             _ = try await db.recordZone(for: JournalCloudWipe.zoneID)
             var byType: [String: Int] = [:]

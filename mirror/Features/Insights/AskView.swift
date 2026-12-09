@@ -221,7 +221,17 @@ struct AskView: View {
             case .idle:
                 Color.clear
             case .subscriptionRequired:
-                askLockedState
+                // A lapsed plan keeps its answers readable; only asking is locked (owner, 2026-12-09:
+                // "Free keeps reading what was already made" covers Ask too).
+                if cachedAskHistory.isEmpty {
+                    askLockedState
+                } else {
+                    VStack(spacing: 0) {
+                        content
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        lapsedAskBar
+                    }
+                }
             case .notEnoughEntries(let remaining):
                 askNotEnoughEntriesState(remaining: remaining)
             case .modelNotInstalled:
@@ -306,6 +316,31 @@ struct AskView: View {
     private func recomputeAskHistoryCache() {
         cachedAskHistory = allInsights.filter { $0.type == .askResponse }
         cachedChatHistory = cachedAskHistory.sorted { $0.generatedAt < $1.generatedAt }
+    }
+
+    private var lapsedAskBar: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Asking is part of Core")
+                .foregroundStyle(MirrorTheme.textSecondary)
+            Spacer(minLength: 8)
+            Button {
+                paywallTier = .core
+                showPaywall = true
+            } label: {
+                Text("View Plans")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(MirrorTheme.primary)
+            }
+            .buttonStyle(.plain)
+        }
+        .scaledFont(14, weight: .regular, design: .default)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(MirrorTheme.inkRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(MirrorTheme.inkBorder, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .accessibilityIdentifier("ask.lapsedBar")
     }
 
     private var askLockedState: some View {
