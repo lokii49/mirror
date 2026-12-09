@@ -122,8 +122,11 @@ struct NotificationSchedulingTests {
         await NotificationService.armWeeklyLookBack(at: nil)
         #expect(!(await Self.pendingIDs()).contains(Self.digestID))
 
+        // Made at 6:00 tomorrow, so "ready" waits for 7:00 and is still pending below (an hour
+        // ago fired it after 1 s: the look-back then found nothing waiting).
+        let earlyTomorrow = Calendar.current.date(byAdding: .hour, value: 30, to: Calendar.current.startOfDay(for: Date()))!
         await NotificationService.announceWeeklyDigest(digestText: "You wrote, \"Synthetic test sentence.\" You seem calm.",
-                                                       now: Date().addingTimeInterval(-3600))
+                                                       now: earlyTomorrow)
         await NotificationService.armWeeklyLookBack(at: sunday)
         pending = await center.pendingNotificationRequests().first { $0.identifier == Self.digestID }
         #expect(pending?.content.body == String(localized: "Your weekly reflection is ready."))

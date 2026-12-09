@@ -62,8 +62,12 @@ enum WipeTestProbe {
                                            "ended": event.endDate != nil, "ok": event.succeeded,
                                            "wipe.pending": JournalCloudWipe.isPending,
                                            "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none"]
-                if event.endDate != nil { line["cloud.CD_Entry"] = await cloudEntryCount() }
                 log(line)
+                // Counted in its own task so a slow count never delays the next event's line.
+                if event.endDate != nil {
+                    let start = event.startDate.timeIntervalSince1970
+                    Task { @MainActor in log(["event": "export-count", "start": start, "cloud.CD_Entry": await cloudEntryCount()]) }
+                }
             }
         }
         for _ in 0..<24 {
