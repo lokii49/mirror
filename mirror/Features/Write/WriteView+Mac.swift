@@ -26,6 +26,7 @@ extension WriteView {
             if entry != nil {
                 // Editing an existing entry in the reader pane: the way back to the reader.
                 macIconButton("chevron-left", label: "Back") { saveAndDismiss() }
+                    .disabled(pendingDelete)   // saves; nothing to save while Delete counts down
                     .help("Back to the entry. Saves your changes (Esc leaves without saving).")
             } else if macStandaloneWindow {
                 // A window of its own: room for the traffic lights instead of a sidebar button.

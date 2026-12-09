@@ -68,7 +68,9 @@ struct WriteToolbar: ToolbarContent {
         .preferringVerticalBar()
 
         ToolbarItem(placement: .topBarTrailing) {
-            WriteSaveButton(enabled: (isExistingEntry || hasDraftContent) && !isAddingAttachment, save: save)
+            // Not during Delete's Undo countdown: the editor is cleared then, and saving an existing
+            // entry wrote it back empty before the countdown trashed it (audit W1, 2026-12-09).
+            WriteSaveButton(enabled: (isExistingEntry || hasDraftContent) && !isAddingAttachment && !pendingDelete, save: save)
         }
         .preferringVerticalBar()
     }

@@ -792,6 +792,9 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .write:
             WriteTabView(initialText: macWriteInitialText, onSave: {
+                // A prompt's entry is saved: Write's next visit is the main editor again, with
+                // its own stored draft, not the prompt once more (audit W2).
+                macWriteInitialText = ""
                 macDestination = .entries
                 entriesNavResetID = UUID()
             })

@@ -282,6 +282,33 @@ struct WriteDraftStoreTests {
         #expect(WriteDraftStore.load(slot: .newEntryWindow, defaults: defaults, crypto: Self.crypto()) == .payload(other))
     }
 
+    // A prompt-opened editor shared `.newEntry`, so it replaced Write's unsaved draft and its Save
+    // cleared it (audit W2). Its own slot leaves Write's alone, and what it leaves goes to Drafts.
+    @Test @MainActor func promptDraftIsSeparateAndMovesToDrafts() {
+        let defaults = Self.defaults()
+        var prompt = Self.sample
+        prompt.text = "Synthetic prompt line.\nSynthetic answer under it."
+        #expect(WriteDraftStore.Slot.promptEntry.key != WriteDraftStore.Slot.newEntry.key)
+        #expect(WriteDraftStore.Slot.promptEntry.isNewEntry)
+        #expect(WriteDraftStore.save(Self.sample, slot: .newEntry, defaults: defaults, crypto: Self.crypto()))
+        #expect(WriteDraftStore.save(prompt, slot: .promptEntry, defaults: defaults, crypto: Self.crypto()))
+        WriteDraftStore.clearIncludingPreserved(slot: .promptEntry, defaults: defaults)
+        #expect(WriteDraftStore.load(slot: .newEntry, defaults: defaults, crypto: Self.crypto()) == .payload(Self.sample))
+
+        #expect(WriteDraftStore.save(prompt, slot: .promptEntry, defaults: defaults, crypto: Self.crypto()))
+        let id = SavedDraftStore.stash(from: .promptEntry, attachments: nil, defaults: defaults, crypto: Self.crypto())
+        #expect(id != nil)
+        #expect(defaults.data(forKey: WriteDraftStore.Slot.promptEntry.key) == nil)
+        if let id, case .payload(let moved) = WriteDraftStore.load(slot: .saved(id), defaults: defaults, crypto: Self.crypto()) {
+            #expect(moved.text == prompt.text)
+        } else {
+            Issue.record("The prompt's draft must be in Drafts")
+        }
+        // Nothing left: nothing more goes to Drafts.
+        #expect(SavedDraftStore.stash(from: .promptEntry, attachments: nil, defaults: defaults, crypto: Self.crypto()) == nil)
+        #expect(WriteDraftStore.load(slot: .newEntry, defaults: defaults, crypto: Self.crypto()) == .payload(Self.sample))
+    }
+
     @Test @MainActor func standaloneWindowUsesItsOwnSlotAndAttachmentFile() {
         #expect(WriteView.newEntryDraftSlot(standaloneWindow: false) == .newEntry)
         #expect(WriteView.newEntryDraftSlot(standaloneWindow: true) == .newEntryWindow)

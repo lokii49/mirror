@@ -684,10 +684,12 @@ struct WriteView: View {
                 // Not while a discard waits on Undo: storage still holds the discarded draft until
                 // the countdown ends, and coming back to Write brought it back.
                 if initialText.isEmpty, !pendingDelete {
+                    if takesSavedDrafts { Self.movePromptDraftToDrafts() }
                     resumePendingSavedDraft(flushingEditor: false)
                     restoreDraftFromStorage()
                     prefillCollectionFromEntries()
                 } else if viewModel.text.isEmpty {
+                    if isPromptEditor { Self.movePromptDraftToDrafts() }   // an earlier prompt's writing
                     viewModel.text = initialText
                 }
                 // A restored draft only persists audio, not transcripts — decode

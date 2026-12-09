@@ -74,6 +74,10 @@ extension WriteView {
     /// saved entry after this view is gone, instead of being silently
     /// abandoned or corrupting whatever comes next.
     func saveAndDismiss(skipDuplicateCheck: Bool = false) {
+        // Delete's Undo countdown has already cleared the editor: saving now would write the
+        // entry back empty (text, photos, voice notes) and the countdown would then trash it,
+        // so restoring it gave back nothing (audit W1, 2026-12-09). Undo or wait it out.
+        guard !pendingDelete else { return }
         commitPendingTag()
         if let entry {
             // Snapshot before the handoff below clears failedTranscriptionIndexes —
@@ -223,6 +227,7 @@ extension WriteView {
     /// Saves even while a voice note is still transcribing (1.4) — see
     /// `saveAndDismiss()`'s doc comment.
     func saveDraft(skipDuplicateCheck: Bool = false) {
+        guard !pendingDelete else { return }   // see saveAndDismiss
         commitPendingTag()
         guard entry == nil, hasDraftContent else { return }
         if !skipDuplicateCheck, let date = existingCopyDate() {
@@ -453,8 +458,24 @@ extension WriteView {
         #endif
     }
 
-    var newEntryDraftSlot: WriteDraftStore.Slot { Self.newEntryDraftSlot(standaloneWindow: isStandaloneWindow) }
-    var newEntryAttachmentLocation: DraftAttachmentStore.Location? { Self.newEntryAttachmentLocation(standaloneWindow: isStandaloneWindow) }
+    /// A new entry opened with prompt text (the Prompt widget's sheet, a Mac prompt tile, "Write
+    /// about this"). It keeps its draft in a slot of its own, never the main editor's (audit W2).
+    var isPromptEditor: Bool { entry == nil && !initialText.isEmpty }
+
+    var newEntryDraftSlot: WriteDraftStore.Slot {
+        isPromptEditor ? .promptEntry : Self.newEntryDraftSlot(standaloneWindow: isStandaloneWindow)
+    }
+    var newEntryAttachmentLocation: DraftAttachmentStore.Location? {
+        isPromptEditor ? .prompt : Self.newEntryAttachmentLocation(standaloneWindow: isStandaloneWindow)
+    }
+
+    /// A prompt editor's draft left behind (the app quit before Save, the sheet was swiped away,
+    /// a Mac prompt replaced by another) goes to Drafts, where Write lists it, instead of being
+    /// overwritten by the next prompt. Run when the main editor or a prompt editor appears.
+    static func movePromptDraftToDrafts() {
+        guard usesPersistentDraftStorage() else { return }
+        SavedDraftStore.stash(from: .promptEntry, attachments: .prompt)
+    }
 
     /// Debounced draft write. `onChange(of: viewModel.text)` fires on every
     /// keystroke and `saveDraftToStorage` encrypts the whole document + tag
@@ -599,6 +620,13 @@ extension WriteView {
         // (the empty-text onChange schedules one more pass). Don't leave a blank
         // ciphertext blob behind that restoreDraftFromStorage would rehydrate.
         guard hasDraftContent || !entryTags.isEmpty || viewModel.selectedMood != nil else {
+            clearDraftStorage()
+            draftSaveState = .idle
+            return
+        }
+        // A prompt nobody wrote under isn't a draft: it would only fill Drafts with prompts.
+        if isPromptEditor, photoDataArray.isEmpty, draftVoiceNotes.isEmpty, entryTags.isEmpty, viewModel.selectedMood == nil,
+           viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines) == initialText.trimmingCharacters(in: .whitespacesAndNewlines) {
             clearDraftStorage()
             draftSaveState = .idle
             return
@@ -806,6 +834,7 @@ extension WriteView {
     static func clearAllDraftStorage() {
         clearDraftStorage(slot: .newEntry, attachments: .live)
         clearDraftStorage(slot: .newEntryWindow, attachments: .window)
+        clearDraftStorage(slot: .promptEntry, attachments: .prompt)
         clearDraftStorage(slot: .scratchNote, attachments: nil)
     }
 
@@ -829,8 +858,10 @@ extension WriteView {
         guard usesPersistentDraftStorage() else { return }
         DraftAttachmentStore.clearIncludingPreserved()
         DraftAttachmentStore.clearIncludingPreserved(at: .window)
+        DraftAttachmentStore.clearIncludingPreserved(at: .prompt)
         WriteDraftStore.clearIncludingPreserved()
         WriteDraftStore.clearIncludingPreserved(slot: .newEntryWindow)
+        WriteDraftStore.clearIncludingPreserved(slot: .promptEntry)
         WriteDraftStore.clearIncludingPreserved(slot: .scratchNote)
         WriteDraftStore.clearAllEntryDrafts()
         SavedDraftStore.deleteAll()
