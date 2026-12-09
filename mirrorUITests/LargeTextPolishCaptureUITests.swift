@@ -6,10 +6,10 @@ import XCTest
 final class LargeTextPolishCaptureUITests: XCTestCase {
     override func setUp() { continueAfterFailure = true }
 
-    private func launch(_ extra: [String], size: String? = "accessibility3") -> XCUIApplication {
+    private func launch(_ extra: [String], size: String? = "accessibility3", language: String = "en") -> XCUIApplication {
         let app = XCUIApplication()
-        var args = ["--uitesting", "--perfSeed=0", "--seedStoreDemo=en", "--forceDisplayMode=classic",
-                    "--forceTier=core", "-AppleLanguages", "(en)"]
+        var args = ["--uitesting", "--perfSeed=0", "--seedStoreDemo=\(language)", "--forceDisplayMode=classic",
+                    "--forceTier=core", "-AppleLanguages", "(\(language))"]
         if let size { args.append("--dynamicTypeSize=\(size)") }
         app.launchArguments = args + extra
         app.launch()
@@ -112,6 +112,21 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         shot(app, "restore offered after cancel")
         restore.buttons.element(boundBy: restore.buttons.count - 1).tap()
         app.terminate()
+    }
+
+    /// Insights tiles at the default size: a title with its badge should stay on one line
+    /// (ViewThatFits measures unscaled widths; the 0.85 step stands in for minimumScaleFactor).
+    @MainActor func testInsightsTilesAtDefaultSize() throws {
+        for language in ["en", "de"] {
+            let app = launch(["--initialTab=insights"], size: nil, language: language)
+            XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+            let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+            let upper = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2))
+            for _ in 0..<30 { middle.press(forDuration: 0.01, thenDragTo: upper) }
+            sleep(1)
+            shot(app, "insights tiles default \(language)")
+            app.terminate()
+        }
     }
 
     @MainActor private func shot(_ app: XCUIApplication, _ name: String) {
