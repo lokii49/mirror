@@ -674,15 +674,31 @@ struct InsightView: View {
 
     // MARK: - Ask Mirror
 
+    /// UI 9 (owner, 2026-12-09): the tile says what stands between the person and Ask: entries
+    /// still needed, or Core's questions left this month.
+    private var askTileSubtitle: LocalizedStringKey {
+        if entries.isEmpty { return "Start writing to ask questions" }
+        let service = SubscriptionService.shared
+        if service.isSubscribed, entries.count < AskState.minimumEntries {
+            let needed = AskState.minimumEntries - entries.count
+            return needed == 1 ? "1 more entry to unlock Ask" : "\(needed) more entries to unlock Ask"
+        }
+        if service.isSubscribed, !service.isDeep {
+            let limit = SubscriptionService.askMonthlyLimit(for: service.tier)
+            let monthID = DateHelpers.monthIdentifier(for: Date())
+            let used = insights.filter { $0.type == .askResponse && $0.periodIdentifier == monthID }.count
+            return "\(max(0, limit - used)) of \(limit) left this month"
+        }
+        return entries.count == 1 ? "Search 1 entry" : "Search \(entries.count) entries"
+    }
+
     private var askSection: some View {
         NavigationLink {
             AskView(viewModel: viewModel)
         } label: {
             ExplorationTile(
                 title: "Ask Mirror",
-                subtitle: entries.isEmpty
-                    ? "Start writing to ask questions"
-                    : (entries.count == 1 ? "Search 1 entry" : "Search \(entries.count) entries"),
+                subtitle: askTileSubtitle,
                 icon: "bubble.left.and.text.bubble.right.fill",
                 color: MirrorTheme.primary,
                 badge: SubscriptionService.shared.isSubscribed ? nil : "Core"

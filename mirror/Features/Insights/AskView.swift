@@ -22,6 +22,7 @@ struct AskView: View {
     @State private var subscriptionService = SubscriptionService.shared
     @State private var modelManager = ModelDownloadManager.shared
     @State private var showPaywall = false
+    @State private var paywallTier: PaywallView.PaywallTier = .core
     @State private var cachedAskHistory: [Insight] = []
     @State private var cachedChatHistory: [Insight] = []
 
@@ -260,7 +261,7 @@ struct AskView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywall) { PaywallView(initialTier: paywallTier) }
         .onAppear {
             viewModel.loadAskState(entries: entries)
             #if os(macOS)
@@ -329,6 +330,7 @@ struct AskView: View {
                     .multilineTextAlignment(.center)
             }
             Button {
+                paywallTier = .core
                 showPaywall = true
             } label: {
                 Text("Unlock with Core")
@@ -600,6 +602,38 @@ struct AskView: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
+    private var askCapLine: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Text("\(remaining) of \(monthLimit) left this month ·")
+                    .foregroundStyle(MirrorTheme.textSecondary)
+                deepLink
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(remaining) of \(monthLimit) left this month")
+                    .foregroundStyle(MirrorTheme.textSecondary)
+                deepLink
+            }
+        }
+        .scaledFont(13, weight: .regular, design: .default)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .accessibilityIdentifier("ask.capLine")
+    }
+
+    private var deepLink: some View {
+        Button {
+            paywallTier = .deep
+            showPaywall = true
+        } label: {
+            Text("Unlimited with Deep")
+                .fontWeight(.semibold)
+                .foregroundStyle(MirrorTheme.primary)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var inputBar: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -610,6 +644,12 @@ struct AskView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
+                }
+
+                // UI 2 (owner picked B, 2026-12-09): Core sees the count before the cap, with the
+                // way past it, instead of only "Monthly limit reached" once it's hit.
+                if !subscriptionService.isDeep, subscriptionService.isSubscribed, remaining <= 3 {
+                    askCapLine
                 }
 
                 if let languageNotice {
