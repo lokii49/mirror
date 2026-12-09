@@ -40,7 +40,7 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         sleep(1)
         shot(app, "selection bar none selected")
         // Select one row: the first cell below the calendar.
-        let cells = app.cells.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minY > 300 }
+        let cells = app.cells.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minY > 300 && $0.frame.height > 60 }
         if let first = cells.first { first.tap() }
         sleep(1)
         shot(app, "selection bar one selected")
@@ -56,7 +56,7 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
     }
 
     @MainActor func testPaywallLinksScrollAtLargeText() throws {
-        let app = launch(["--openPaywall"])
+        let app = launch(["--initialTab=insights", "--openPaywall"])
         sleep(4)
         shot(app, "paywall top")
         let middle = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -81,9 +81,11 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
     /// Write's Cancel (editing a saved entry): with no changes it leaves nothing behind; with a
     /// change, the next Edit offers it back.
     @MainActor func testEditCancelKeepsOnlyRealChanges() throws {
-        let app = launch(["--initialTab=entries"], size: nil)
+        // --perfSeed turns draft storage off; the scratch store keeps it on, apart from real drafts.
+        let app = launch(["--initialTab=entries", "--scratchDraftStorage"], size: nil)
         XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
-        let row = app.cells.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minY > 300 }
+        // An entry row (about 107 pt), not the calendar or a day label.
+        let row = app.cells.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minY > 300 && $0.frame.height > 60 }
         guard let row else { return XCTFail("no entry row") }
         row.tap()
         let edit = app.buttons["Edit"]
@@ -101,6 +103,7 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         XCTAssertTrue(cancel.waitForExistence(timeout: 5))
 
         app.typeText(" synthetic edit")
+        shot(app, "typed before cancel")
         cancel.tap()
         XCTAssertTrue(edit.waitForExistence(timeout: 10))
         edit.tap()
