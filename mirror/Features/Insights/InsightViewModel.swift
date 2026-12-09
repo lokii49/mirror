@@ -138,7 +138,8 @@ final class InsightViewModel {
     }
 
     private func resolvedNudgeState(entries: [Entry], insights: [Insight]) -> NudgeState {
-        let today = DateHelpers.dayIdentifier(for: Date())
+        let now = DateHelpers.now()
+        let today = DateHelpers.dayIdentifier(for: now)
         let coordinatorKey = "nudge_\(today)"
 
         // Readable entries only, as `runDailyNudgeIfNeeded` counts them: with a photo-only entry or
@@ -149,11 +150,14 @@ final class InsightViewModel {
             return .needsMoreEntries(3 - readable)
         }
 
-        let startOfYesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? .distantPast
-        // A reflection still current for the card: today's, or (next morning) one about
-        // yesterday's or today's writing with nothing written since.
+        let startOfYesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: now)) ?? .distantPast
+        let journalDayStart = DateHelpers.journalDayStart(for: now)
+        // A reflection still current for the card: today's, one made earlier in this 4 AM journal
+        // day (10 PM, seen at 12:10 AM: the runner counts it as today's, audit M3), or (next
+        // morning) one about yesterday's or today's writing with nothing written since.
         func isCurrent(_ nudge: Insight) -> Bool {
             if nudge.periodIdentifier == today { return true }
+            if nudge.generatedAt >= journalDayStart, nudge.generatedAt <= now { return true }
             guard nudge.generatedAt >= startOfYesterday,
                   !entries.contains(where: { $0.createdAt > nudge.generatedAt }),
                   let aboutDay = InsightService.reflectedDay(of: nudge, entriesNewestFirst: entries.sorted { $0.createdAt > $1.createdAt })

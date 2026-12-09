@@ -106,6 +106,30 @@ extension SharedLLMState {
             #expect(mirrorApp.dailyReflectionMayBeDue(context: context, now: at(9, 0, 10)))
         }
 
+        /// The Today card at 12:10 AM keeps tonight's 10:05 PM reflection while the runner declines
+        /// another (not "coming later"), even with writing after it.
+        @Test func todayCardKeepsTonightsReflectionAfterMidnight() async throws {
+            let context = try makeContext()
+            entry(at: at(8, 21, 50), in: context)
+            entry(at: at(8, 21, 0), in: context)
+            entry(at: at(8, 20, 0), in: context)
+            reflection(at: at(8, 22, 5), in: context)
+            entry(at: at(8, 23, 30), in: context)
+            try context.save()
+            let all = try context.fetch(FetchDescriptor<Entry>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))
+            let insights = try context.fetch(FetchDescriptor<Insight>())
+            try await withTier(.core) {
+                let viewModel = InsightViewModel()
+                await DateHelpers.$nowForTesting.withValue(at(9, 0, 10)) {
+                    await viewModel.loadNudge(entries: all, insights: insights, context: context)
+                }
+                guard case .loaded(let shown) = viewModel.nudgeState else {
+                    Issue.record("got \(viewModel.nudgeState)"); return
+                }
+                #expect(shown.generatedAt == at(8, 22, 5))
+            }
+        }
+
         // MARK: M7
 
         @Test func moodBackfillBatchSkipsWhatCantGetAMood() throws {
