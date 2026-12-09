@@ -47,6 +47,24 @@ extension WriteView {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
+    /// The text a save writes, with its styles. Blank lines and spaces at the start used to be
+    /// trimmed with the styles left where they were, so a heading and checklist under two empty
+    /// lines came back one line off, photo sizes and links too (audit W3). Text that starts with
+    /// writing keeps its styles exactly as they are.
+    func trimmedForSave() -> (text: String, textStyleData: Data?, inlineStyleData: Data?) {
+        let text = viewModel.text
+        guard let first = text.unicodeScalars.first, CharacterSet.whitespacesAndNewlines.contains(first) else {
+            return (text.trimmingCharacters(in: .whitespacesAndNewlines), viewModel.textStyleData, inlineStyleData)
+        }
+        let trimmed = ScratchNotes.trimmed(text: text, textStyleData: viewModel.textStyleData, inlineStyleData: inlineStyleData)
+        return (trimmed.text.trimmingCharacters(in: .whitespacesAndNewlines), trimmed.textStyleData, trimmed.inlineStyleData)
+    }
+
+    /// A new entry's date: the one picked, else the moment it's saved. Write is the launch tab
+    /// and stays resident, so the time it appeared put an 8 AM entry on the night before when
+    /// the app was opened at 11 PM (audit W4).
+    var newEntryDate: Date { entryDateChosen ? entryDate : Date() }
+
     /// Fingerprint of everything a save would write for an existing entry. Used
     /// to skip the write when the entry was only opened to read — the trimmed
     /// text is compared, so an emptied entry still differs and still saves (1.3).
@@ -169,16 +187,18 @@ extension WriteView {
                     entrySaveFailed = true
                     return
                 }
-                let plain = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let saved = trimmedForSave()
+                let plain = saved.text
                 let entry = Entry(text: plain, mood: viewModel.selectedMood, source: !draftVoiceNotes.isEmpty && plain.isEmpty ? .voice : .typed)
-                entry.createdAt = entryDate
-                entry.weekIdentifier = DateHelpers.weekIdentifier(for: entryDate)
+                let date = newEntryDate
+                entry.createdAt = date
+                entry.weekIdentifier = DateHelpers.weekIdentifier(for: date)
                 entry.tags = entryTags
                 entry.collectionID = entryCollectionID
                 entry.fontChoice = entryFontChoiceRaw
-                entry.textStyleData = viewModel.textStyleData
+                entry.textStyleData = saved.textStyleData
                 entry.photoDataArray = photoDataArray
-                entry.inlineStyleData = inlineStyleData
+                entry.inlineStyleData = saved.inlineStyleData
                 entry.wordCount = strippedWordCount(plain)
                 entry.voiceNoteData = voiceNoteData
                 entry.voiceNoteDuration = voiceNoteDuration
@@ -242,16 +262,18 @@ extension WriteView {
             entrySaveFailed = true
             return
         }
-        let plain = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let saved = trimmedForSave()
+        let plain = saved.text
         let savedEntry = Entry(text: plain, mood: viewModel.selectedMood, source: !draftVoiceNotes.isEmpty && plain.isEmpty ? .voice : .typed)
-        savedEntry.createdAt = entryDate
-        savedEntry.weekIdentifier = DateHelpers.weekIdentifier(for: entryDate)
+        let date = newEntryDate
+        savedEntry.createdAt = date
+        savedEntry.weekIdentifier = DateHelpers.weekIdentifier(for: date)
         savedEntry.tags = entryTags
         savedEntry.collectionID = entryCollectionID
         savedEntry.fontChoice = entryFontChoiceRaw
-        savedEntry.textStyleData = viewModel.textStyleData
+        savedEntry.textStyleData = saved.textStyleData
         savedEntry.photoDataArray = photoDataArray
-        savedEntry.inlineStyleData = inlineStyleData
+        savedEntry.inlineStyleData = saved.inlineStyleData
         savedEntry.wordCount = strippedWordCount(plain)
         savedEntry.voiceNoteData = voiceNoteData
         savedEntry.voiceNoteDuration = voiceNoteDuration
@@ -330,10 +352,11 @@ extension WriteView {
     }
 
     func update(_ entry: Entry) {
-        let plain = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let saved = trimmedForSave()
+        let plain = saved.text
         entry.text = plain
-        entry.textStyleData = viewModel.textStyleData
-        entry.inlineStyleData = inlineStyleData
+        entry.textStyleData = saved.textStyleData
+        entry.inlineStyleData = saved.inlineStyleData
         entry.wordCount = strippedWordCount(plain)
         entry.mood = viewModel.selectedMood
         entry.source = !draftVoiceNotes.isEmpty && plain.isEmpty ? .voice : .typed
@@ -682,10 +705,15 @@ extension WriteView {
             draftSaveState = .idle
             return
         }
+        // Restored over the entry's stored photos: its tokens must point at those (audit W6).
+        let body = photoDataArray == loadedPhotoDataArray
+            ? (text: viewModel.text, inlineStyleData: inlineStyleData)
+            : EditDraftPhotos.mapped(text: viewModel.text, inlineStyleData: inlineStyleData,
+                                     current: photoDataArray, stored: loadedPhotoDataArray)
         let saved = WriteDraftStore.save(WriteDraftStore.Payload(
-            text: viewModel.text,
+            text: body.text,
             textStyleData: viewModel.textStyleData,
-            inlineStyleData: inlineStyleData,
+            inlineStyleData: body.inlineStyleData,
             mood: viewModel.selectedMood,
             tags: entryTags,
             entryDate: entryDate,

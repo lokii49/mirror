@@ -57,6 +57,40 @@ enum WidgetTheme {
 // App-group access shared across widgets. Kept as free functions with the exact
 // bodies the widgets used before, so this is a move, not a rewrite.
 enum WidgetShared {
+    /// Streak and "written today" from the per-day entry counts (`widget.entries.heatmap`, keys
+    /// `yyyy-MM-dd`), worked out at the moment asked. The widget reads the counts and decides
+    /// itself: the app's stored flags were only rewritten when the app ran, so the lock screen
+    /// said "Written today" all of the next day (audit L5).
+    static func writingStatus(countByDay: [String: Int], now: Date = .now, calendar: Calendar = .current)
+        -> (streak: Int, wroteToday: Bool) {
+        let fmt = DateFormatter()
+        fmt.calendar = calendar
+        fmt.timeZone = calendar.timeZone
+        fmt.dateFormat = "yyyy-MM-dd"
+        let today = calendar.startOfDay(for: now)
+        let wroteToday = (countByDay[fmt.string(from: today)] ?? 0) > 0
+        var day = today
+        if !wroteToday {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+                  (countByDay[fmt.string(from: yesterday)] ?? 0) > 0 else { return (0, false) }
+            day = yesterday
+        }
+        var streak = 0
+        while (countByDay[fmt.string(from: day)] ?? 0) > 0 {
+            streak += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return (streak, wroteToday)
+    }
+
+    /// `writingStatus` from the counts the app last wrote to the app group.
+    static func storedWritingStatus(now: Date = .now) -> (streak: Int, wroteToday: Bool) {
+        guard let data = UserDefaults(suiteName: appGroupID)?.data(forKey: "widget.entries.heatmap"),
+              let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { return (0, false) }
+        return writingStatus(countByDay: counts, now: now)
+    }
+
     static let appGroupID = "group.com.lokesh.mirror"
 
     // App-group keys for the two 2.1.0 insight widgets. Declared here (not in

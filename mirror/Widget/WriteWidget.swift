@@ -23,12 +23,8 @@ struct WriteWidgetProvider: TimelineProvider {
         completion(Timeline(entries: [makeEntry()], policy: .after(nextMidnight)))
     }
     private func makeEntry() -> WriteTimelineEntry {
-        let d = UserDefaults(suiteName: appGroupID)
-        return WriteTimelineEntry(
-            date: .now,
-            streak: d?.integer(forKey: "widget.streak") ?? 0,
-            wroteToday: d?.bool(forKey: "widget.wrote.today") ?? false
-        )
+        let status = WidgetShared.storedWritingStatus()
+        return WriteTimelineEntry(date: .now, streak: status.streak, wroteToday: status.wroteToday)
     }
 }
 

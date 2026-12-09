@@ -57,6 +57,18 @@ final class MirrorNotificationDelegate: NSObject, UNUserNotificationCenterDelega
                 UIApplication.shared.open(url)
             }
         }
+        // "Ready" notices open what is ready; a cold launch landed on Write (audit gap 4).
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let link = NotificationService.openLink(identifier: response.notification.request.identifier,
+                                                  body: response.notification.request.content.body),
+           let url = URL(string: link) {
+            Task { @MainActor in
+                #if os(macOS)
+                MacMainWindow.bringForward()
+                #endif
+                UIApplication.shared.open(url)
+            }
+        }
         if let entryID = ScratchReminders.entryID(from: response.notification.request),
            response.actionIdentifier == UNNotificationDefaultActionIdentifier,
            let url = URL(string: EntryLinks.urlString(for: entryID)) {
@@ -164,7 +176,7 @@ enum NotificationService {
                 ? (insightReady
                     ? String(localized: "Your daily reflection is ready.", comment: "Push notification body when today's daily reflection is ready")
                     : String(localized: "Come check your daily reflection.", comment: "Push notification body when today's reflection should be checked"))
-                : String(localized: "What's on your mind? Take a moment to write.", comment: "Push notification body for a daily writing nudge")
+                : writePromptBody
         }
 
         var components = DateComponents()
@@ -326,6 +338,22 @@ enum NotificationService {
             return morning
         }
         return now.addingTimeInterval(5)
+    }
+
+    /// The page a tapped notice opens: the weekly digest's notices (ready or look-back) and the
+    /// first-reflection hook open Insights, the report its page, the daily notice Insights when it
+    /// is about a reflection and Write when it asks for writing. Nil: the app opens as it was.
+    static func openLink(identifier: String, body: String) -> String? {
+        switch identifier {
+        case digestID, firstNudgeID: return "mirror://insights"
+        case monthlyReportID: return "mirror://monthly-report"
+        case nudgeID: return body == writePromptBody ? "mirror://write" : "mirror://insights"
+        default: return nil
+        }
+    }
+
+    static var writePromptBody: String {
+        String(localized: "What's on your mind? Take a moment to write.", comment: "Push notification body for a daily writing nudge")
     }
 
     private static func announceReady(id: String, body: String, at date: Date) async {

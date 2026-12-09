@@ -1467,28 +1467,11 @@ struct mirrorApp: App {
         defaults?.set(try? JSONEncoder().encode(moodByDay),  forKey: "widget.mood.heatmap")
 
         // Streak + wrote-today for WriteWidget / EntriesMapWidget
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        let fmt = widgetDayFormatter
-        let todayKey = fmt.string(from: today)
-        let wroteToday = (countByDay[todayKey] ?? 0) > 0
-        var streakDay = today
-        if !wroteToday {
-            if let yesterday = cal.date(byAdding: .day, value: -1, to: today),
-               (countByDay[fmt.string(from: yesterday)] ?? 0) > 0 {
-                streakDay = yesterday
-            } else {
-                streakDay = Date.distantPast
-            }
-        }
-        var streak = 0
-        while (countByDay[fmt.string(from: streakDay)] ?? 0) > 0 {
-            streak += 1
-            guard let prev = cal.date(byAdding: .day, value: -1, to: streakDay) else { break }
-            streakDay = prev
-        }
-        defaults?.set(streak, forKey: "widget.streak")
-        defaults?.set(wroteToday, forKey: "widget.wrote.today")
+        // The widgets work these out themselves from the counts (audit L5); kept for anything
+        // still reading the stored flags.
+        let status = WidgetShared.writingStatus(countByDay: countByDay)
+        defaults?.set(status.streak, forKey: "widget.streak")
+        defaults?.set(status.wroteToday, forKey: "widget.wrote.today")
         widgetHeatmapsBuiltFor = builtFor
     }
 

@@ -67,7 +67,8 @@ enum ScratchNotes {
     /// The note without blank lines and spaces before and after it, with its paragraph styles and
     /// inline ranges moved to match: dropping two empty lines at the top must also drop their two
     /// paragraph styles, or every checklist item below would take the style of the line above it.
-    /// Styles are kept only when some paragraph has one (a plain note stays plain).
+    /// Styles are kept only when some paragraph has one, an indent or its own font (a plain note
+    /// stays plain; Write's entries carry fonts and indents on body paragraphs too).
     nonisolated static func trimmed(text: String, textStyleData: Data?, inlineStyleData: Data?)
         -> (text: String, textStyleData: Data?, inlineStyleData: Data?) {
         let paragraphs = text.components(separatedBy: "\n")
@@ -88,10 +89,13 @@ enum ScratchNotes {
                 return (first...last).map { $0 < values.count ? values[$0] : filler }
             }
             let styles = slice(doc.paragraphStyles, .body) ?? []
-            if styles.contains(where: { $0 != .body }) {
+            let indents = slice(doc.indentLevels, 0)
+            let fonts = slice(doc.fontChoices, "system")
+            if styles.contains(where: { $0 != .body }) || (indents ?? []).contains(where: { $0 != 0 })
+                || (fonts ?? []).contains(where: { $0 != "system" }) {
                 let trimmedDoc = NoteTextStyleDocument(paragraphStyles: styles,
-                                                       indentLevels: slice(doc.indentLevels, 0),
-                                                       fontChoices: slice(doc.fontChoices, "system"))
+                                                       indentLevels: indents,
+                                                       fontChoices: fonts)
                 styleData = try? JSONEncoder().encode(trimmedDoc)
             }
         }

@@ -133,6 +133,8 @@ struct WriteView: View {
     /// Hash of an existing entry's content as loaded, so saveAndDismiss can skip
     /// the write (and CloudKit modification) when the entry was only opened to read.
     @State var loadedContentHash: Int = 0
+    /// The entry's photos as opened, for its edit draft's tokens (`EditDraftPhotos`, audit W6).
+    @State var loadedPhotoDataArray: [Data] = []
     /// What the draft store actually holds for this editor (shown as a status label).
     @State var draftSaveState: DraftSaveState = .idle
     @State var attachmentsSaved = true
@@ -637,6 +639,7 @@ struct WriteView: View {
             if let entry {
                 entryContentUnreadable = entry.contentDecryptionFailed
                 photoDataArray = entry.photoDataArray
+                loadedPhotoDataArray = photoDataArray
                 inlineStyleData = entry.inlineStyleData
                 voiceNoteData = entry.voiceNoteData
                 voiceNoteDuration = entry.voiceNoteDuration
@@ -937,6 +940,8 @@ struct WriteView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { flushDraftSave() }
+            // The header shows the date a save would use (audit W4).
+            if phase == .active, entry == nil, !entryDateChosen { entryDate = Date() }
         }
         .modifier(OnDraftsErased(perform: handleDraftsErased, resume: { resumePendingSavedDraft(flushingEditor: true) }))
         .modifier(DraftRecoveryAlerts(
