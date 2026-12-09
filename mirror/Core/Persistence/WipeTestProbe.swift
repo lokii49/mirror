@@ -12,6 +12,9 @@ import SwiftData
 ///   Documents/wipetest.jsonl: local rows per model, the restore offer, the wipe state, and the
 ///   zone's records per type in iCloud. Counts only, never journal text.
 enum WipeTestProbe {
+    /// SwiftData's CloudKit zone, read (never deleted) to count what iCloud holds.
+    static let zoneID = CKRecordZone.ID(zoneName: "com.apple.coredata.cloudkit.zone", ownerName: CKCurrentUserDefaultName)
+
     static var args: [String] { ProcessInfo.processInfo.arguments }
     static var isRequested: Bool {
         args.contains { $0.hasPrefix("--wipeTestSeed=") } || args.contains("--wipeTestErase") || args.contains("--wipeTestReport")
@@ -40,8 +43,9 @@ enum WipeTestProbe {
         if args.contains("--wipeTestErase") {
             try? await Task.sleep(for: .seconds(20))
             await snapshot(context: context, label: "before-erase")
+            let erasedAt = Date()
             JournalErase.eraseEverything(context: context)
-            let outcome = await JournalCloudWipe.wipe()
+            let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
             log(["event": "erased", "outcome": outcome.rawValue])
         }
         guard args.contains("--wipeTestReport") else { return }
@@ -63,6 +67,7 @@ enum WipeTestProbe {
             "local.TrashedEntry": count(TrashedEntry.self),
             "restoreOffer": JournalSafety.shared.restoreOffer.map { "\($0.entries)/\($0.checkIns)" } ?? "none",
             "wipe.pending": JournalCloudWipe.isPending,
+            "backup": { let b = LocalJournalBackup.loadState(); return "\(b.entryCount)@\(b.snapshotAt.map { Int($0.timeIntervalSince1970) } ?? 0)\(b.frozen ? " frozen" : "")" }(),
             "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none",
         ]
         let container = CKContainer.default()
@@ -74,12 +79,12 @@ enum WipeTestProbe {
             line["user"] = String(user.recordName.utf8.reduce(UInt32(2166136261)) { ($0 ^ UInt32($1)) &* 16777619 }, radix: 16)
         }
         do {
-            _ = try await db.recordZone(for: JournalCloudWipe.zoneID)
+            _ = try await db.recordZone(for: Self.zoneID)
             var byType: [String: Int] = [:]
             var token: CKServerChangeToken?
             var more = true
             while more {
-                let changes = try await db.recordZoneChanges(inZoneWith: JournalCloudWipe.zoneID, since: token, desiredKeys: [])
+                let changes = try await db.recordZoneChanges(inZoneWith: Self.zoneID, since: token, desiredKeys: [])
                 for (_, result) in changes.modificationResultsByID {
                     if case .success(let mod) = result { byType[mod.record.recordType, default: 0] += 1 }
                 }

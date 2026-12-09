@@ -1,60 +1,53 @@
-import CloudKit
 import Foundation
-import SwiftData
 
-/// Delete Everything's iCloud half (owner, 2026-12-09). `JournalErase` deletes this device's rows,
-/// and those deletes sync, but records this device never downloaded (written on another device and
-/// not yet here) stayed in iCloud and came back. This deletes the journal's whole CloudKit zone:
-/// the one SwiftData's mirroring keeps every synced model in.
+/// Delete Everything's iCloud half (owner, 2026-12-09): says whether iCloud has been cleared.
 ///
-/// Order: the local erase runs first (it saves the synced `JournalErasure` marker), then the zone
-/// goes. A wipe that can't reach iCloud is remembered and retried on app-active, but only while
-/// this device's journal is still empty: a later retry would also delete whatever was written
-/// since. Past that point the person decides (Settings › Your Data › Try again).
+/// `JournalErase` deletes this device's rows and saves; SwiftData's CloudKit mirroring exports
+/// those deletions, and every other device removes the same rows when it next imports. That is
+/// the whole erase: nothing here deletes anything in CloudKit.
+///
+/// Deleting the journal's CloudKit zone instead was tried and measured on device (2026-12-09, two
+/// copies on one account, test container): the other copy saw the zone vanish and uploaded its
+/// whole journal again within about a minute, and the erasing copy downloaded it all back.
+/// Versions 3.1.10 and earlier react the same way and can't be changed, so the zone is never
+/// deleted. With record deletions, iCloud was empty about 17 s after the erase and the other copy
+/// was empty 16 s after it next opened, with no restore offer.
+///
+/// The deletions wait in the store's history while there's no connection and go out with the
+/// next export. "Cleared" means an export that started after the erase finished successfully
+/// (`JournalSafety.lastExportSucceededStart`).
 enum JournalCloudWipe {
-    /// NSPersistentCloudKitContainer's zone in the private database (SwiftData uses it as is).
-    nonisolated static let zoneID = CKRecordZone.ID(zoneName: "com.apple.coredata.cloudkit.zone",
-                                                    ownerName: CKCurrentUserDefaultName)
     static let pendingKey = "journal.cloudWipePending"
     static let lastOutcomeKey = "journal.cloudWipeLastOutcome"
 
     enum Outcome: String {
-        /// The zone is gone (or was already).
+        /// An export that started after the erase succeeded: iCloud no longer has the journal.
         case wiped
-        /// No connection, no account right now, or iCloud busy: retried on app-active.
+        /// Not exported yet (offline, iCloud busy): shown in Your Data until one is.
         case waiting
-        /// Anything else CloudKit refused: shown with Try again.
-        case failed
-        /// This build has no iCloud container (test copies, snapshots): nothing to wipe.
+        /// No iCloud account on this device, or a build with no container: nothing to clear.
         case skipped
     }
-
-    static var isPending: Bool { UserDefaults.standard.bool(forKey: pendingKey) }
 
     static var lastOutcome: Outcome? {
         UserDefaults.standard.string(forKey: lastOutcomeKey).flatMap(Outcome.init(rawValue:))
     }
 
-    /// What a CloudKit error means for the wipe.
-    nonisolated static func outcome(for error: Error) -> Outcome {
-        guard let ck = error as? CKError else { return .failed }
-        switch ck.code {
-        case .zoneNotFound, .userDeletedZone:
-            return .wiped
-        case .networkUnavailable, .networkFailure, .serviceUnavailable, .requestRateLimited,
-             .zoneBusy, .notAuthenticated, .accountTemporarilyUnavailable:
-            return .waiting
-        case .partialFailure:
-            // A batch of one zone: the zone's own error decides.
-            if let inner = ck.partialErrorsByItemID?[zoneID] { return outcome(for: inner) }
-            return .failed
-        default:
-            return .failed
-        }
+    /// When the erase that's still waiting for an export ran.
+    static var pendingSince: Date? {
+        UserDefaults.standard.object(forKey: pendingKey) as? Date
     }
 
-    /// Whether this process can touch CloudKit at all. Builds with no iCloud container raise an
-    /// Objective-C exception from `CKContainer.default()` (same guard as Settings' iCloud status).
+    static var isPending: Bool { pendingSince != nil }
+
+    /// What iCloud's state is, from the last successful export and the account.
+    nonisolated static func outcome(erasedAt: Date, lastExportStart: Date?, accountAvailable: Bool?) -> Outcome {
+        if accountAvailable == false { return .skipped }
+        if let lastExportStart, lastExportStart > erasedAt { return .wiped }
+        return .waiting
+    }
+
+    /// Whether this process syncs with iCloud at all (test copies and snapshots don't).
     static var hasCloudContainer: Bool {
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments
@@ -63,52 +56,43 @@ enum JournalCloudWipe {
         return true
     }
 
-    /// Deletes the zone now. Marks the wipe pending first, so a crash or a lost connection leaves
-    /// it to be retried.
+    /// After `JournalErase`: waits up to `timeout` for the deletions' export, then says where
+    /// iCloud stands. A wait that runs out leaves it pending for `settleIfPending`.
     @MainActor
     @discardableResult
-    static func wipe(database: CKDatabase? = nil) async -> Outcome {
-        guard hasCloudContainer else { return record(.skipped) }
-        UserDefaults.standard.set(true, forKey: pendingKey)
-        let db = database ?? CKContainer.default().privateCloudDatabase
-        do {
-            _ = try await db.deleteRecordZone(withID: zoneID)
-            return record(.wiped)
-        } catch {
-            return record(outcome(for: error))
+    static func confirm(erasedAt: Date, timeout: Duration = .seconds(20)) async -> Outcome {
+        guard hasCloudContainer else { return record(.skipped, erasedAt: erasedAt) }
+        let clock = ContinuousClock()
+        let deadline = clock.now + timeout
+        while true {
+            let current = outcome(erasedAt: erasedAt,
+                                  lastExportStart: JournalSafety.shared.lastExportSucceededStart,
+                                  accountAvailable: JournalSafety.shared.accountAvailable)
+            if current != .waiting || clock.now >= deadline || Task.isCancelled {
+                return record(current, erasedAt: erasedAt)
+            }
+            try? await Task.sleep(for: .milliseconds(500))
         }
     }
 
-    /// App-active: finish a wipe that couldn't reach iCloud, while nothing has been written here
-    /// since. Once something has, the retry is left to the person (it would delete that too).
+    /// App-active: a waiting erase becomes "cleared" once an export after it has succeeded.
     @MainActor
-    static func retryIfPending(context: ModelContext) async {
-        guard isPending, hasCloudContainer else { return }
-        guard journalIsEmpty(context: context) else {
-            UserDefaults.standard.set(false, forKey: pendingKey)
-            record(.failed)
-            return
-        }
-        await wipe()
-    }
-
-    @MainActor
-    static func journalIsEmpty(context: ModelContext) -> Bool {
-        let entries = (try? context.fetchCount(FetchDescriptor<Entry>())) ?? 1
-        let checkIns = (try? context.fetchCount(FetchDescriptor<MoodCheckIn>())) ?? 1
-        return entries == 0 && checkIns == 0
-    }
-
-    /// Settings' Try again after a failed wipe: the person has been told it deletes everything in
-    /// iCloud, written since or not.
-    static func clearFailure() {
-        UserDefaults.standard.removeObject(forKey: lastOutcomeKey)
+    static func settleIfPending() {
+        guard let erasedAt = pendingSince else { return }
+        let current = outcome(erasedAt: erasedAt,
+                              lastExportStart: JournalSafety.shared.lastExportSucceededStart,
+                              accountAvailable: JournalSafety.shared.accountAvailable)
+        if current != .waiting { record(current, erasedAt: erasedAt) }
     }
 
     @discardableResult
-    private static func record(_ outcome: Outcome) -> Outcome {
+    private static func record(_ outcome: Outcome, erasedAt: Date) -> Outcome {
         let defaults = UserDefaults.standard
-        if outcome == .wiped || outcome == .skipped { defaults.set(false, forKey: pendingKey) }
+        if outcome == .waiting {
+            defaults.set(erasedAt, forKey: pendingKey)
+        } else {
+            defaults.removeObject(forKey: pendingKey)
+        }
         defaults.set(outcome.rawValue, forKey: lastOutcomeKey)
         return outcome
     }
@@ -118,7 +102,6 @@ enum JournalCloudWipe {
         switch outcome {
         case .wiped: String(localized: "Deleted from this device and iCloud.")
         case .waiting: String(localized: "Deleted from this device. iCloud clears when you're back online.")
-        case .failed: String(localized: "Deleted from this device, but iCloud couldn't be cleared. Try again from Your Data.")
         case .skipped: nil
         }
     }

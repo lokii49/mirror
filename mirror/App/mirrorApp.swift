@@ -342,9 +342,8 @@ struct mirrorApp: App {
                 // Request notification permission for users who completed onboarding before
                 // the permission prompt was added (status .notDetermined = never asked).
                 if !perfRun {
-                    // Delete Everything's iCloud wipe that couldn't reach iCloud at the time.
-                    let wipeContext = sharedModelContainer.mainContext
-                    Task { @MainActor in await JournalCloudWipe.retryIfPending(context: wipeContext) }
+                    // Delete Everything that hadn't reached iCloud yet: cleared once an export after it succeeds.
+                    JournalCloudWipe.settleIfPending()
                     Task {
                         await requestNotificationPermissionIfNeeded()
                         migrateToUnifiedDailyReminder()

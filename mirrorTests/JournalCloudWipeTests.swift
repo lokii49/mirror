@@ -1,30 +1,31 @@
 import Testing
-import CloudKit
+import Foundation
 @testable import mirror
 
-/// Delete Everything's iCloud wipe: what each CloudKit answer means.
+/// Delete Everything's iCloud state: cleared only by an export that started after the erase.
 struct JournalCloudWipeTests {
-    @Test func aMissingZoneCountsAsWiped() {
-        #expect(JournalCloudWipe.outcome(for: CKError(.zoneNotFound)) == .wiped)
-        #expect(JournalCloudWipe.outcome(for: CKError(.userDeletedZone)) == .wiped)
+    let erasedAt = Date(timeIntervalSince1970: 1_800_000_000)
+
+    @Test func anExportAfterTheEraseClearsIt() {
+        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: erasedAt.addingTimeInterval(2),
+                                         accountAvailable: true) == .wiped)
     }
 
-    @Test func noConnectionWaits() {
-        for code in [CKError.Code.networkUnavailable, .networkFailure, .serviceUnavailable,
-                     .requestRateLimited, .zoneBusy, .notAuthenticated, .accountTemporarilyUnavailable] {
-            #expect(JournalCloudWipe.outcome(for: CKError(code)) == .waiting)
-        }
+    @Test func anExportFromBeforeTheEraseDoesNot() {
+        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: erasedAt.addingTimeInterval(-60),
+                                         accountAvailable: true) == .waiting)
+        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: erasedAt,
+                                         accountAvailable: true) == .waiting)
+        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: nil, accountAvailable: nil) == .waiting)
     }
 
-    @Test func anythingElseFails() {
-        #expect(JournalCloudWipe.outcome(for: CKError(.permissionFailure)) == .failed)
-        #expect(JournalCloudWipe.outcome(for: CocoaError(.fileNoSuchFile)) == .failed)
+    @Test func noAccountHasNothingToClear() {
+        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: nil, accountAvailable: false) == .skipped)
     }
 
     @Test func everyShownOutcomeHasALine() {
         #expect(JournalCloudWipe.message(for: .wiped) != nil)
         #expect(JournalCloudWipe.message(for: .waiting) != nil)
-        #expect(JournalCloudWipe.message(for: .failed) != nil)
         #expect(JournalCloudWipe.message(for: .skipped) == nil)
     }
 }

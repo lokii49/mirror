@@ -18,7 +18,6 @@ struct ArchiveSettingsView: View {
     /// Delete Everything's iCloud result, shown after the erase and as a row while it failed.
     @State private var wipeOutcome: JournalCloudWipe.Outcome? = JournalCloudWipe.lastOutcome
     @State private var wipeMessage: String?
-    @State private var showWipeRetryConfirmation = false
     @State private var showImportPicker = false
     @State private var importResultMessage: String?
     @State private var showImportResult = false
@@ -199,32 +198,12 @@ struct ArchiveSettingsView: View {
                         Text("Deletes all entries, check-ins and insights from this device and from iCloud. Your other devices remove them when they next connect. This can't be undone.")
                     }
 
-                    if wipeOutcome == .failed || wipeOutcome == .waiting {
+                    if wipeOutcome == .waiting {
                         SettingsDivider()
-                        HStack(alignment: .firstTextBaseline) {
-                            Text(wipeOutcome == .failed
-                                 ? String(localized: "iCloud couldn't be cleared.")
-                                 : String(localized: "iCloud clears when you're back online."))
-                                .scaledFont(13, weight: .regular, design: .default)
-                                .foregroundStyle(MirrorTheme.textSecondary)
-                            Spacer()
-                            if wipeOutcome == .failed {
-                                Button("Try again") { showWipeRetryConfirmation = true }
-                                    .scaledFont(13, weight: .semibold, design: .default)
-                                    .foregroundStyle(MirrorTheme.primary)
-                                    .buttonStyle(.plain)
-                            }
-                        }
-                        .confirmationDialog(
-                            "Clear iCloud?",
-                            isPresented: $showWipeRetryConfirmation,
-                            titleVisibility: .visible
-                        ) {
-                            Button("Clear iCloud", role: .destructive) { retryCloudWipe() }
-                            Button("Cancel", role: .cancel) {}
-                        } message: {
-                            Text("This also deletes everything you've written since Delete Everything, from iCloud and from your other devices. This can't be undone.")
-                        }
+                        Text("iCloud clears when you're back online.")
+                            .scaledFont(13, weight: .regular, design: .default)
+                            .foregroundStyle(MirrorTheme.textSecondary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
             }
@@ -398,20 +377,12 @@ struct ArchiveSettingsView: View {
     }
 
     private func deleteAllData() {
+        let erasedAt = Date()
         JournalErase.eraseEverything(context: modelContext)
-        // The zone goes after the local erase (which saves the synced erasure marker); the
-        // message says what actually happened in iCloud (owner, 2026-12-09).
+        // The erase's deletions sync like any other; the message says whether iCloud has them
+        // yet (owner, 2026-12-09). Never deletes the CloudKit zone: see JournalCloudWipe.
         Task { @MainActor in
-            let outcome = await JournalCloudWipe.wipe()
-            wipeOutcome = outcome
-            wipeMessage = JournalCloudWipe.message(for: outcome)
-        }
-    }
-
-    private func retryCloudWipe() {
-        JournalCloudWipe.clearFailure()
-        Task { @MainActor in
-            let outcome = await JournalCloudWipe.wipe()
+            let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
             wipeOutcome = outcome
             wipeMessage = JournalCloudWipe.message(for: outcome)
         }
