@@ -89,6 +89,34 @@ struct RestoredCopyReconcileTests {
         #expect(Set(try context.fetch(FetchDescriptor<Entry>()).map(\.persistentModelID)) == Set(originals))
     }
 
+    /// The real case: the ledger is written in one launch and read in the next, on a store file.
+    @Test func ledgerWorksAcrossARelaunchOnDisk() throws {
+        defaults.removePersistentDomain(forName: "RestoredCopyReconcileTests")
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        func container() throws -> ModelContainer {
+            let config = ModelConfiguration(schema: MirrorModelContainer.schema, url: dir.appendingPathComponent("journal.store"), cloudKitDatabase: .none)
+            return try ModelContainer(for: MirrorModelContainer.schema, configurations: config)
+        }
+        var originalIDs: [UUID] = []
+        do {
+            let context = ModelContext(try container())
+            for n in 0..<10 {
+                let copy = Entry(text: "Synthetic restored entry number \(n).")
+                try restore(copy, in: context)
+                _ = try original(of: copy, text: "Synthetic restored entry number \(n).", in: context)
+                originalIDs.append(copy.id)
+            }
+        }
+        let relaunched = ModelContext(try container())
+        JournalSafety.reconcileRestoredCopies(in: relaunched, defaults: defaults)
+        let left = try relaunched.fetch(FetchDescriptor<Entry>())
+        #expect(left.count == 10, "one row per id: the copies went, the originals stayed")
+        #expect(Set(left.map(\.id)) == Set(originalIDs))
+        #expect(LocalJournalBackup.loadState(defaults).restoredEntryIDs.isEmpty)
+    }
+
     @Test func onlyTheTrackedCollectionCopyGoes() throws {
         let context = try makeContext()
         let copy = JournalCollection(id: UUID(), payload: .init(name: "Synthetic trips"), sortIndex: 0)
