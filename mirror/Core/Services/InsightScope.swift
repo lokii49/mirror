@@ -40,6 +40,19 @@ struct InsightScope: Equatable, Sendable {
         self.init(collections: (try? context.fetch(FetchDescriptor<JournalCollection>())) ?? [])
     }
 
+    @MainActor private static var cached: (revision: Int, scope: InsightScope)?
+
+    /// Whether a note filed in `collectionID` is kept out of reflections, for views that ask on
+    /// every render (Write redraws per keystroke). The scope is rebuilt only when the journal
+    /// changes (`JournalRevision`), not on each call: building it decrypts every collection.
+    @MainActor
+    static func keepsOut(collectionID: UUID?, context: ModelContext) -> Bool {
+        guard collectionID != nil else { return false }
+        let revision = JournalRevision.shared.value
+        if cached?.revision != revision { cached = (revision, InsightScope(context: context)) }
+        return !(cached?.scope.includes(collectionID: collectionID) ?? true)
+    }
+
     /// True only for a scope that can't exclude anything (`everything`): one made from this
     /// device's collections always checks each entry for a collection it doesn't know yet.
     var excludesNothing: Bool { excludedCollectionIDs.isEmpty && knownCollectionIDs == nil }

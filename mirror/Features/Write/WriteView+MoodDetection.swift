@@ -53,8 +53,14 @@ extension WriteView {
         return (sub.tier == .core || sub.tier == .deep) && LocalLLMService.isModelAvailable
     }
 
+    /// The draft is filed in a collection kept out of reflections (owner, 2026-12-09): "Mirror
+    /// suggests" and Talk It Out are off for it, greyed with the reason, as the model would read it.
+    var draftIsKeptOut: Bool {
+        InsightScope.keepsOut(collectionID: entryCollectionID, context: modelContext)
+    }
+
     func detectMoodWithMirror() {
-        guard canSuggestMood else { return }
+        guard canSuggestMood, !draftIsKeptOut else { return }
         let text = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         isDetectingMood = true

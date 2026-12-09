@@ -381,6 +381,7 @@ struct WriteView: View {
                         if entry == nil && !hasDraftContent && !focusMode {
                             WritingStarterChip(
                                 showsTalkItOut: SubscriptionService.offersTalkItOut(for: SubscriptionService.shared.tier),
+                                talkItOutKeptOut: draftIsKeptOut,
                                 onTalkItOut: { presentTalkItOut() },
                                 onUseTemplate: { text, cursorOffset in
                                     viewModel.text = text

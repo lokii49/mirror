@@ -8,6 +8,7 @@ extension WriteView {
     /// (Foundation Models unavailable) would open the sheet and have its first question
     /// generation fail immediately.
     func presentTalkItOut() {
+        guard !draftIsKeptOut else { return }
         let sub = SubscriptionService.shared
         guard sub.tier == .core || sub.tier == .deep else {
             showTalkItOutPaywall = true

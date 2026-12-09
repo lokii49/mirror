@@ -150,9 +150,10 @@ extension WriteView {
                             .overlay { Capsule().stroke(MacTokens.controlBorder, lineWidth: 1) }
                     }
                     .buttonStyle(.plain)
+                    .disabled(draftIsKeptOut)
                     .padding(.leading, 6)
                     .fixedSize()
-                    .help("Talk it out")
+                    .help(draftIsKeptOut ? Text("Off for notes kept out of reflections") : Text("Talk it out"))
                 }
             }
 
@@ -227,9 +228,9 @@ extension WriteView {
             detectMoodWithMirror()
         } label: {
             Label(isDetectingMood ? "Detecting..." : "Mirror suggests", systemImage: "sparkles")
-            if !canSuggestMood { Text("Core required") }
+            if !canSuggestMood { Text("Core required") } else if draftIsKeptOut { Text("Off for notes kept out of reflections") }
         }
-        .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingMood || !canSuggestMood)
+        .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingMood || !canSuggestMood || draftIsKeptOut)
         Divider()
         ForEach(MirrorTheme.moodOptions, id: \.self) { mood in
             Button {

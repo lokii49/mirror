@@ -84,9 +84,9 @@ extension WriteView {
                 detectMoodWithMirror()
             } label: {
                 Label(isDetectingMood ? "Detecting..." : "Mirror suggests", systemImage: "sparkles")
-                if !canSuggestMood { Text("Core required") }
+                if !canSuggestMood { Text("Core required") } else if draftIsKeptOut { Text("Off for notes kept out of reflections") }
             }
-            .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingMood || !canSuggestMood)
+            .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingMood || !canSuggestMood || draftIsKeptOut)
 
             Divider()
 
@@ -434,6 +434,8 @@ struct FollowUpChip: View {
 struct WritingStarterChip: View {
     /// False on Free: the menu offers only the templates (no paywall before the first nudge).
     var showsTalkItOut = true
+    /// The new entry is filed in a kept-out collection: Talk it out shows greyed, with the reason.
+    var talkItOutKeptOut = false
     let onTalkItOut: () -> Void
     /// The text a template starts the entry with, and where the caret goes in it.
     let onUseTemplate: (_ text: String, _ cursorOffset: Int) -> Void
@@ -556,7 +558,9 @@ struct WritingStarterChip: View {
             if showsTalkItOut {
                 Button(action: onTalkItOut) {
                     Label("Talk it out", systemImage: "bubble.left.and.text.bubble.right")
+                    if talkItOutKeptOut { Text("Off for notes kept out of reflections") }
                 }
+                .disabled(talkItOutKeptOut)
                 Divider()
             }
             ForEach(WritingTemplate.allCases) { template in
