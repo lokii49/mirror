@@ -496,7 +496,8 @@ struct EntryDetailView: View {
         #endif
         var others: [Entry] = []
         others.reserveCapacity(Self.macRelatedCandidateLimit)
-        for other in allEntries where other.id != entry.id && InsightService.hasReadableContext(other) {
+        // Kept-out notes (Scratch) never feed a model, so they aren't candidates (audit H7).
+        for other in insightEntries where other.id != entry.id && InsightService.hasReadableContext(other) {
             others.append(other)
             if others.count == Self.macRelatedCandidateLimit { break }
         }
@@ -508,9 +509,13 @@ struct EntryDetailView: View {
         var picked: [Entry] = []
         if !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             var semantic: [UUID]?
-            if await SemanticSearchService.shared.modelState == .installed {
+            // A kept-out entry's own text isn't embedded either: keywords and tags only.
+            let openEntryKeptOut = !InsightScope(collections: scopeCollections).includes(entry)
+            if !openEntryKeptOut, await SemanticSearchService.shared.modelState == .installed {
                 let documents = others.map { SemanticSearchService.Document(id: $0.id, text: $0.insightContext) }
-                semantic = await SemanticSearchService.shared.search(question: question, in: documents, limit: 3)
+                // Only the newest 300: rank against the index as it stands, never refresh it from
+                // this partial list (which dropped every other entry's vector, audit H7).
+                semantic = await SemanticSearchService.shared.search(question: question, in: documents, limit: 3, maintainsIndex: false)
             }
             if let semantic {
                 let byID = Dictionary(others.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
