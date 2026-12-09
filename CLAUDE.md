@@ -137,7 +137,8 @@ Entry 1:    3 onboarding questions + write first entry
 Entry 1-2:  No AI. Insights card: "First reflection unlocks after 3 entries" + "N more entries to go"
 Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entries, on any days
             (InsightViewModel.resolvedNudgeState + runDailyNudgeIfNeeded)
-            → Show paywall AFTER first reflection ("this is what you get every day with Core")
+            → Show paywall AFTER first reflection ("this is what you get every day with Core"),
+              once per device (`firstReflectionPaywallShown`, set when it appears; audit M2)
 7+ entries: Ask (AskState.minimumEntries = 7); weekly digest on Sundays once the week has 3 entries;
             monthly report in a month's last 7 days once it has 10
 ```

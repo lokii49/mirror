@@ -289,8 +289,13 @@ final class InsightViewModel {
             // Fall back to the most recent earlier week's digest until this week
             // has enough entries — better than a bare "1/3" progress bar.
             let notEnoughState: DigestState
+            // Only last week's real digest: the note under it says "Last week's digest", so a
+            // fallback card or one from months ago doesn't belong there (audit M9).
+            let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: DateHelpers.now())
+                .map(DateHelpers.digestWeekIdentifier(for:))
             if let prior = insights
-                .filter({ $0.type == .weeklyDigest && $0.periodIdentifier != thisWeek })
+                .filter({ $0.type == .weeklyDigest && $0.periodIdentifier == lastWeek
+                          && !InsightService.isUngroundedFallback($0.content) })
                 .max(by: { $0.generatedAt < $1.generatedAt }) {
                 notEnoughState = .previousWeek(prior, remaining: remaining)
             } else {
@@ -404,14 +409,6 @@ final class InsightViewModel {
             return
         }
 
-        // Readable only, as the runner counts them (backlog A11). After the date gate, so the three
-        // weeks of "waiting for month end" (which shows the plain count) decrypt nothing.
-        let readableThisMonth = thisMonthEntries.filter(InsightService.hasReadableContext)
-        guard readableThisMonth.count >= InsightService.monthlyReportMinimumEntries else {
-            monthlyReportState = .endOfMonthTooFewEntries(count: readableThisMonth.count)
-            return
-        }
-
         // Newest wins — same non-destructive approach as loadWeeklyDigest's cachedThisWeek.
         // Computed unconditionally (not folded into the 24h freshness check below) so a >24h-old
         // report is still reachable as a stale-but-readable fallback, not just invisible once its
@@ -430,6 +427,21 @@ final class InsightViewModel {
             guard let cached = cachedThisMonth else { return blocked() }
             return InsightService.isUngroundedFallback(cached.content) ? .groundingFallback(cached) : .loaded(cached)
         }
+
+        // Readable only, as the runner counts them (backlog A11). After the date gate, so the three
+        // weeks of "waiting for month end" (which shows the plain count) decrypt nothing.
+        let readableThisMonth = thisMonthEntries.filter(InsightService.hasReadableContext)
+        guard readableThisMonth.count >= InsightService.monthlyReportMinimumEntries else {
+            // A report already made this month stays when the month later drops under the
+            // minimum (entries moved to Scratch or deleted), as the weekly digest does (audit M8).
+            if let cached = cachedThisMonth, !InsightService.isUngroundedFallback(cached.content) {
+                monthlyReportState = .loaded(cached)
+            } else {
+                monthlyReportState = .endOfMonthTooFewEntries(count: readableThisMonth.count)
+            }
+            return
+        }
+
 
         // Same staleness rule as the background runner: 24h passed AND newer writing this month (or
         // since this device's last kept-real attempt). Was 24h alone, so opening Monthly each day of

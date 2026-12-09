@@ -551,6 +551,11 @@ struct ContentView: View {
         case "insights", "nudge":
             selectedTab = 2
             selectedSidebarItem = .insights
+        case "monthly-report", "mood-timeline":
+            // iPhone/iPad (the Mac handled these above): open Insights, then the page (audit M5).
+            InsightLink.shared.pending = url.host == "monthly-report" ? .monthlyReport : .moodTimeline
+            selectedTab = 2
+            selectedSidebarItem = .insights
         case "upgrade":
             // `?tier=deep` from a Deep-locked widget (Monthly Report); a Core subscriber is only
             // ever offered Deep (audit M1).
@@ -686,7 +691,16 @@ struct ContentView: View {
                 macDestination = .write
                 return true
             }
-            return false
+            // Straight to the page: going through `selectedSidebarItem` did nothing when it already
+            // held that value (Quick Write, the mood alert's Write now; audit M11).
+            macDestination = .write
+            return true
+        case "entries":
+            macDestination = .entries
+            return true
+        case "insights", "nudge":
+            macDestination = .today
+            return true
         case "entry":
             guard let idString = url.pathComponents.dropFirst().first, let id = UUID(uuidString: idString) else { return true }
             NotificationCenter.default.post(name: .mirrorMacOpenEntry, object: nil, userInfo: ["id": id])

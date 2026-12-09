@@ -73,32 +73,48 @@ struct CalendarHeatmap: View {
         let days: [Date]
     }
 
+    /// The first day of `date`'s week in the person's region (Sunday in the US, Monday in the UK
+    /// and most of Europe). Setting `weekday = 1` on the locale week picked the Sunday that ENDS a
+    /// Monday-first week, so Week mode opened on next week there (audit M4).
+    private func weekStart(of date: Date) -> Date? {
+        Self.weekStart(of: date, calendar: cal)
+    }
+
+    static func weekStart(of date: Date, calendar: Calendar) -> Date? {
+        calendar.dateInterval(of: .weekOfYear, for: date)?.start
+    }
+
+    /// Year grid: which `veryShortWeekdaySymbols` index row `row` shows (0 = Sunday), and whether
+    /// it is labelled (Monday, Wednesday, Friday only).
+    static func yearRowWeekday(row: Int, firstWeekday: Int) -> (symbolIndex: Int, labelled: Bool) {
+        let index = (firstWeekday - 1 + row) % 7
+        return (index, [1, 3, 5].contains(index))
+    }
+
     private var weeks: [WeekColumn] {
-        var startComps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: today)
-        startComps.weekday = 1
         guard
-            let thisWeekSunday = cal.date(from: startComps),
-            let firstSunday = cal.date(byAdding: .weekOfYear, value: -(weeksToShow - 1), to: thisWeekSunday)
+            let thisWeekStart = weekStart(of: today),
+            let firstWeekStart = cal.date(byAdding: .weekOfYear, value: -(weeksToShow - 1), to: thisWeekStart)
         else { return [] }
 
         var result: [WeekColumn] = []
         var lastMonthLabel: String? = nil
 
         for i in 0..<weeksToShow {
-            guard let sunday = cal.date(byAdding: .weekOfYear, value: i, to: firstSunday) else { continue }
+            guard let columnStart = cal.date(byAdding: .weekOfYear, value: i, to: firstWeekStart) else { continue }
             var days: [Date?] = []
             for d in 0..<7 {
-                let day = cal.date(byAdding: .day, value: d, to: sunday)!
+                let day = cal.date(byAdding: .day, value: d, to: columnStart)!
                 days.append(day <= today ? day : nil)
             }
 
-            let monthStr = sunday.formatted(.dateTime.month(.abbreviated))
+            let monthStr = columnStart.formatted(.dateTime.month(.abbreviated))
             let isNewMonth = monthStr != lastMonthLabel
             if isNewMonth { lastMonthLabel = monthStr }
 
             var monthDate: Date? = nil
             if isNewMonth {
-                let comps = cal.dateComponents([.year, .month], from: sunday)
+                let comps = cal.dateComponents([.year, .month], from: columnStart)
                 monthDate = cal.date(from: comps)
             }
 
@@ -377,20 +393,13 @@ struct CalendarHeatmap: View {
     // MARK: - Week View
 
     private var weekDays: [Date] {
-        var comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: viewDate)
-        comps.weekday = 1
-        guard let sunday = cal.date(from: comps) else { return [] }
-        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: sunday) }
+        guard let start = weekStart(of: viewDate) else { return [] }
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
     }
 
     private var canGoForwardWeek: Bool {
-        var todayComps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: today)
-        todayComps.weekday = 1
-        var viewComps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: viewDate)
-        viewComps.weekday = 1
-        guard let thisSunday = cal.date(from: todayComps),
-              let viewSunday = cal.date(from: viewComps) else { return false }
-        return viewSunday < thisSunday
+        guard let thisWeek = weekStart(of: today), let viewWeek = weekStart(of: viewDate) else { return false }
+        return viewWeek < thisWeek
     }
 
     private var weekRangeTitle: String {
@@ -535,7 +544,7 @@ struct CalendarHeatmap: View {
 
         for day in monthDays {
             let weekday = cal.component(.weekday, from: day)
-            if weekday == 1, !currentWeek.isEmpty {
+            if weekday == cal.firstWeekday, !currentWeek.isEmpty {
                 weeks.append(MonthWeek(id: currentWeek[0], days: currentWeek))
                 currentWeek = []
             }
@@ -672,13 +681,15 @@ struct CalendarHeatmap: View {
         let symbols = cal.veryShortWeekdaySymbols // index 0 = Sunday, locale-aware
         return VStack(spacing: cellGap) {
             Color.clear.frame(height: 14)
+            // Row i is the i-th day of the region's week (columns start on `cal.firstWeekday`).
+            // Monday, Wednesday and Friday are labelled on their own rows (audit L4, M4).
             ForEach(0..<7, id: \.self) { i in
+                let row = Self.yearRowWeekday(row: i, firstWeekday: cal.firstWeekday)
                 Group {
-                    switch i {
-                    case 2: Text(symbols[1]) // Monday
-                    case 4: Text(symbols[3]) // Wednesday
-                    case 6: Text(symbols[5]) // Friday
-                    default: Color.clear
+                    if row.labelled {
+                        Text(symbols[row.symbolIndex])
+                    } else {
+                        Color.clear
                     }
                 }
                 .scaledFont(8, weight: .medium)

@@ -304,8 +304,11 @@ struct mirrorApp: App {
             case .active:
                 AppLock.shared.setPrivacyCover(false)
                 AppLock.shared.didReturn()
-                // Watch items that came while the journal key was locked away.
-                WatchInbox.retryWaiting(in: sharedModelContainer.mainContext)
+                // Watch items that came while the journal key was locked away. Never into the
+                // empty stand-in store: they'd be marked saved and dropped from the Keychain (audit M6).
+                if MirrorModelContainer.isStoreAvailable {
+                    WatchInbox.retryWaiting(in: sharedModelContainer.mainContext)
+                }
             @unknown default:
                 break
             }
@@ -1242,17 +1245,46 @@ struct mirrorApp: App {
             predicate: #Predicate { $0.encryptedMood == nil && $0.createdAt >= cutoff },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
-        let candidates = ((try? context.fetch(descriptor)) ?? []).prefix(moodBackfillBatchLimit)
+        let candidates = moodBackfillCandidates(((try? context.fetch(descriptor)) ?? []),
+                                                scope: InsightScope(context: context), now: Date())
 
+        var failuresInARow = 0
         for entry in candidates {
             guard !Task.isCancelled else { return }
             // Joins a save-time detection still running for the same entry instead of a second
             // model call. nil = nothing to classify (unreadable, empty) — skip it.
             guard let detection = MoodAutoDetector.shared.detectIfNeeded(entry, context: context) else { continue }
-            // One failure means the LLM path is unhealthy right now (memory pressure,
-            // cancellation mid-load) — stop the pass and let the next trigger retry.
-            guard await detection.value else { return }
+            let detected = await detection.value
+            guard !Task.isCancelled else { return }   // a cancelled call says nothing about the entry
+            if detected {
+                failuresInARow = 0
+                continue
+            }
+            // One entry the model declines (or answers with no mood) shouldn't hold back the rest;
+            // it waits a while before it's tried again. Two in a row look like the model path is
+            // unhealthy right now (memory pressure, a load cancelled), so stop.
+            moodBackfillFailedAt[entry.id] = Date()
+            failuresInARow += 1
+            if failuresInARow >= 2 { return }
         }
+    }
+
+    /// When an entry's mood detection last failed (this process). A failure can be passing (the
+    /// model busy) or lasting (a refusal), so it is retried after `moodBackfillRetryAfter`.
+    private static var moodBackfillFailedAt: [UUID: Date] = [:]
+    static let moodBackfillRetryAfter: TimeInterval = 6 * 3600
+
+    /// The batch, newest first: only entries a mood can come from (not kept out, readable text) and
+    /// not failed recently. Kept-out notes, photo-only or unreadable entries used to fill the batch
+    /// of 5 before being skipped, so no older entry ever got a mood (audit M7).
+    @MainActor
+    static func moodBackfillCandidates(_ newestFirst: [Entry], scope: InsightScope, now: Date,
+                                       failedAt: [UUID: Date]? = nil) -> [Entry] {
+        let failed = failedAt ?? moodBackfillFailedAt
+        return Array(newestFirst.lazy.filter { entry in
+            if let at = failed[entry.id], now.timeIntervalSince(at) < moodBackfillRetryAfter { return false }
+            return scope.includes(entry) && InsightService.hasReadableContext(entry)
+        }.prefix(moodBackfillBatchLimit))
     }
 
     @MainActor

@@ -128,7 +128,12 @@ struct InsightView: View {
             .toolbar { iosToolbar }
             #endif
             .sheet(isPresented: $showPaywall) { PaywallView() }
-            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
+            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
+            // Widget links (Monthly Report, Mood Map) on iPhone/iPad (audit M5).
+            .navigationDestination(isPresented: $linkOpenMonthlyReport) { MonthlyReportView(viewModel: viewModel) }
+            .navigationDestination(isPresented: $linkOpenMoodTimeline) { MoodTimelineView() }
+            .onAppear(perform: takeInsightLink)
+            .onChange(of: InsightLink.shared.pending) { _, _ in takeInsightLink() }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     // Shows the sheet can be swiped down; Settings' Done button closes it too.
@@ -146,6 +151,18 @@ struct InsightView: View {
                 if ProcessInfo.processInfo.arguments.contains("--openPaywall") { showPaywall = true }
             }
             #endif
+        }
+    }
+
+    @State private var linkOpenMonthlyReport = false
+    @State private var linkOpenMoodTimeline = false
+
+    private func takeInsightLink() {
+        guard let page = InsightLink.shared.pending else { return }
+        InsightLink.shared.pending = nil
+        switch page {
+        case .monthlyReport: linkOpenMonthlyReport = true
+        case .moodTimeline: linkOpenMoodTimeline = true
         }
     }
 
@@ -220,10 +237,14 @@ struct InsightView: View {
         }
         .onChange(of: viewModel.nudgeState) { _, newState in
             // Show paywall after first nudge if not subscribed
+            // Once per device: it came back on every cold launch while that reflection was
+            // current (audit M2). The plan is read again after the delay, since it can settle late.
             if case .loaded = newState,
+               !firstReflectionPaywallShown,
                !hasSeenMoreThanOneNudge,
                !SubscriptionService.shared.isSubscribed {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    guard !firstReflectionPaywallShown, !SubscriptionService.shared.isSubscribed else { return }
                     showPaywallAfterFirstNudge = true
                 }
             }
@@ -240,6 +261,8 @@ struct InsightView: View {
     // several fallback rows and read as "already seen multiple," silently skipping the paywall
     // on what would actually be their first REAL nudge. Same "fallback doesn't count as a real
     // one" filter InsightViewModel.hasSeenFirstNudge already uses.
+    @AppStorage("firstReflectionPaywallShown") private var firstReflectionPaywallShown = false
+
     private var hasSeenMoreThanOneNudge: Bool {
         insights
             .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
@@ -1970,7 +1993,7 @@ extension InsightView {
         #endif
         .task(id: insightCacheKey) { recomputeMacPast() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
-        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
+        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
     }
 
     private var macTodayToolbar: some View {
@@ -2451,3 +2474,14 @@ private struct MacInsightInspector: View {
     }
 }
 #endif
+
+/// A page of Insights a widget link asks for (`mirror://monthly-report`, `mirror://mood-timeline`).
+/// ContentView sets it and switches to Insights; InsightView opens the page and clears it. The Mac
+/// routes these through its sidebar instead (audit M5).
+@MainActor @Observable
+final class InsightLink {
+    static let shared = InsightLink()
+    enum Page: Equatable { case monthlyReport, moodTimeline }
+    var pending: Page?
+    private init() {}
+}
