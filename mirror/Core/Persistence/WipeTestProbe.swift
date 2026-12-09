@@ -1,5 +1,6 @@
 #if DEBUG
 import CloudKit
+import CoreData
 import Foundation
 import SwiftData
 
@@ -50,6 +51,21 @@ enum WipeTestProbe {
                  "confirmSeconds": Int(Date().timeIntervalSince(erasedAt))])
         }
         guard args.contains("--wipeTestReport") else { return }
+        // Every CloudKit export event, with iCloud's Entry count read when each one ends, so the
+        // "first export after the erase leaves iCloud empty" rule is checked at the instant it
+        // flips, not 15-30 s later.
+        Task { @MainActor in
+            for await note in NotificationCenter.default.notifications(named: NSPersistentCloudKitContainer.eventChangedNotification) {
+                guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                        as? NSPersistentCloudKitContainer.Event, event.type == .export else { continue }
+                var line: [String: Any] = ["event": "export", "start": event.startDate.timeIntervalSince1970,
+                                           "ended": event.endDate != nil, "ok": event.succeeded,
+                                           "wipe.pending": JournalCloudWipe.isPending,
+                                           "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none"]
+                if event.endDate != nil { line["cloud.CD_Entry"] = await cloudEntryCount() }
+                log(line)
+            }
+        }
         for _ in 0..<24 {
             await snapshot(context: context, label: "tick")
             try? await Task.sleep(for: .seconds(15))
@@ -99,6 +115,25 @@ enum WipeTestProbe {
             line["zone"] = (error as? CKError)?.code == .zoneNotFound ? "absent" : "error \((error as? CKError)?.code.rawValue ?? -1)"
         }
         log(line)
+    }
+
+    @MainActor
+    static func cloudEntryCount() async -> Int {
+        let db = CKContainer.default().privateCloudDatabase
+        var n = 0
+        var token: CKServerChangeToken?
+        var more = true
+        do {
+            while more {
+                let changes = try await db.recordZoneChanges(inZoneWith: Self.zoneID, since: token, desiredKeys: [])
+                for (_, result) in changes.modificationResultsByID {
+                    if case .success(let mod) = result, mod.record.recordType == "CD_Entry" { n += 1 }
+                }
+                token = changes.changeToken
+                more = changes.moreComing
+            }
+        } catch { return -1 }
+        return n
     }
 
     static func log(_ fields: [String: Any]) {
