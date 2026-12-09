@@ -342,12 +342,14 @@ enum NotificationService {
 
     /// The page a tapped notice opens: the weekly digest's notices (ready or look-back) and the
     /// first-reflection hook open Insights, the report its page, the daily notice Insights when it
-    /// is about a reflection and Write when it asks for writing. Nil: the app opens as it was.
+    /// is about a reflection. Nil: the app opens as it was, as before; the daily writing prompt
+    /// stays that way, so its tap still lets the mood check-in open by itself (a link-opened
+    /// visit holds it back, owner 2026-12-07), and Write is the launch tab anyway.
     static func openLink(identifier: String, body: String) -> String? {
         switch identifier {
         case digestID, firstNudgeID: return "mirror://insights"
         case monthlyReportID: return "mirror://monthly-report"
-        case nudgeID: return body == writePromptBody ? "mirror://write" : "mirror://insights"
+        case nudgeID: return body == writePromptBody ? nil : "mirror://insights"
         default: return nil
         }
     }

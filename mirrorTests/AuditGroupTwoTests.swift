@@ -71,7 +71,7 @@ struct AuditGroupTwoTests {
         #expect(NotificationService.openLink(identifier: "mirror.monthlyReport", body: "x") == "mirror://monthly-report")
         #expect(NotificationService.openLink(identifier: "mirror.firstNudge", body: "x") == "mirror://insights")
         #expect(NotificationService.openLink(identifier: "mirror.dailyNudge", body: "Your daily reflection is ready.") == "mirror://insights")
-        #expect(NotificationService.openLink(identifier: "mirror.dailyNudge", body: NotificationService.writePromptBody) == "mirror://write")
+        #expect(NotificationService.openLink(identifier: "mirror.dailyNudge", body: NotificationService.writePromptBody) == nil)
         #expect(NotificationService.openLink(identifier: "mirror.moodCheckIn", body: "x") == nil)
     }
 }
