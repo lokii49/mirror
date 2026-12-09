@@ -448,8 +448,8 @@ struct CalendarHeatmap: View {
     /// Paper & Ink (owner 2026-11-07): a serif numeral on the page, today filled in plum, and a
     /// short mood bar under any day with writing. Difficult moods keep their ink ring (the
     /// colour-blind cue, `MirrorTheme.moodRing`); the day's count is in its VoiceOver label.
-    /// `showsMarks` false drops the mood bar and count lines: a month with no entries kept them as
-    /// an empty band above the list (owner, 2026-12-09).
+    /// `showsMarks` false drops the mood bar line: a month with no entries kept it as an empty band
+    /// above the list (owner, 2026-12-09).
     private func paperDayCell(for date: Date, numeralSize: CGFloat, showsMarks: Bool = true) -> some View {
         let startOfDay = cal.startOfDay(for: date)
         let isSelected = cal.isDate(date, inSameDayAs: selectedDate ?? .distantPast)
@@ -470,6 +470,21 @@ struct CalendarHeatmap: View {
                 .font(.system(size: numeralSize, weight: isToday ? .semibold : .regular, design: .serif))
                 .monospacedDigit()
                 .foregroundStyle(isToday ? AnyShapeStyle(Color.white) : (isFuture ? AnyShapeStyle(futureInk) : AnyShapeStyle(MirrorTheme.textPrimary)))
+                // How many entries, when more than one (owner, 2026-11-07: a small count), at the
+                // numeral's top right (owner, 2026-12-09: it had its own line under every day, which
+                // left a blank band above the list). Fixed size like the numerals; VoiceOver already
+                // reads the count in the day's label.
+                .overlay(alignment: .topTrailing) {
+                    if count > 1 {
+                        Text(verbatim: "\(count)")
+                            .font(.system(size: 9, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(isToday ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(MirrorTheme.textSecondary))
+                            .fixedSize()
+                            .offset(x: 8, y: -2)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .frame(maxWidth: .infinity, minHeight: numeralSize + 16)
                 .background {
                     if isToday {
@@ -488,13 +503,6 @@ struct CalendarHeatmap: View {
                     .fill(count > 0 ? barColor : Color.clear)
                     .overlay { if count > 0, let ring { Capsule().strokeBorder(ring, lineWidth: 1) } }
                     .frame(width: 20, height: 5)
-                // How many entries, when more than one (owner, 2026-11-07: a small count). Fixed size
-                // like the numerals; VoiceOver already reads the count in the day's label.
-                Text(verbatim: count > 1 ? "\(count)" : " ")
-                    .font(.system(size: 10, weight: .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(MirrorTheme.textSecondary)
-                    .accessibilityHidden(true)
             }
         }
         .contentShape(Rectangle())
@@ -578,7 +586,7 @@ struct CalendarHeatmap: View {
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 2)
+                    .padding(.top, 2)
                 }
                 .horizontalEdgeFade()
                 .onAppear { scrollMonthStrip(proxy) }
@@ -623,8 +631,8 @@ struct CalendarHeatmap: View {
 
             Rectangle()
                 .fill(Color.platformSeparator.opacity(0.35))
-                // Shorter without the mark lines, so the rule never makes the strip taller than its days.
-                .frame(width: 1, height: showsMarks ? 44 : 28)
+                // Shorter without the mood bars, so the rule never makes the strip taller than its days.
+                .frame(width: 1, height: showsMarks ? 38 : 28)
         }
         .padding(.horizontal, 7)
     }

@@ -1158,7 +1158,8 @@ struct EntriesTabView: View {
                         if calendarMonth != month { calendarMonth = month }
                     }
                 )
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                // No bottom inset: the section spacing and the rows' own padding part them (owner, 2026-12-09).
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .id(Self.listTopID)
