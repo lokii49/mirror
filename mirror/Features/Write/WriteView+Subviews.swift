@@ -23,7 +23,9 @@ extension WriteView {
                 showDatePicker = true
             } label: {
                 // The date as the page's title (option A, owner 2026-11-06).
-                WriteDateTitle(date: noteDate)
+                // A new entry is dated when it's saved unless a date is picked (W4), so the
+                // time reads "Now" until then rather than the moment the page opened.
+                WriteDateTitle(date: noteDate, isNow: entry == nil && !entryDateChosen)
                     .contentShape(Rectangle())
             }
             .accessibilityHint("Changes the entry's date and time")
@@ -152,7 +154,8 @@ extension WriteView {
             entryLinkPicker: $showEntryLinkPicker,
             linkingEntryID: entry?.id,
             linkToEntry: { applyTextCommand(.link(url: EntryLinks.urlString(for: $0))) },
-            isAddingAttachment: isAttachingPhoto
+            isAddingAttachment: isAttachingPhoto,
+            cancel: showsBackButton ? { dismiss() } : nil
         )
     }
 

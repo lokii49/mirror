@@ -9,6 +9,8 @@ struct WriteDateTitle: View {
     var showsChevron = true
     var primary: Color = MirrorTheme.textPrimary
     var secondary: Color = MirrorTheme.textSecondary
+    /// A new entry with no date picked: it's dated when it's saved, so the time reads "Now".
+    var isNow = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 1) {
@@ -49,6 +51,7 @@ struct WriteDateTitle: View {
     private var detail: String {
         let thisYear = Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year)
         let day = thisYear ? date.formatted(.dateTime.day().month(.wide)) : date.formatted(.dateTime.day().month(.wide).year())
+        if isNow { return String(localized: "\(day) · Now", comment: "Write's date line for a new entry with no date picked") }
         return "\(day) · \(date.formatted(.dateTime.hour().minute()))"
     }
 }

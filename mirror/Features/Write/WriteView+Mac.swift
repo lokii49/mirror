@@ -254,7 +254,8 @@ extension WriteView {
     /// "Wednesday" over "30 September · 9:42 AM": the iPhone's date title (option A, owner
     /// 2026-11-06). The toolbar's date button changes it, so no chevron here.
     var macDateLine: some View {
-        WriteDateTitle(date: noteDate, showsChevron: false, primary: MacTokens.ink, secondary: MacTokens.secondaryInk)
+        WriteDateTitle(date: noteDate, showsChevron: false, primary: MacTokens.ink, secondary: MacTokens.secondaryInk,
+                       isNow: entry == nil && !entryDateChosen)
             .padding(.horizontal, 20)
             .padding(.top, 56)
             .padding(.bottom, 22)

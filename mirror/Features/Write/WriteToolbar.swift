@@ -30,6 +30,10 @@ struct WriteToolbar: ToolbarContent {
     /// Pictures (a suggestion's map and photos, a picked photo) are still being prepared: Save
     /// waits, so they land in this entry instead of being dropped or going into the next draft.
     var isAddingAttachment: Bool = false
+    /// Editing a saved entry: leave without saving. The edit draft is kept (WriteView's
+    /// onDisappear writes it), so coming back offers it again. iPhone had no way out but Save:
+    /// the back button is hidden (audit polish, 2026-12-09).
+    var cancel: (() -> Void)? = nil
 
     var body: some ToolbarContent {
         if focusMode {
@@ -55,6 +59,14 @@ struct WriteToolbar: ToolbarContent {
             .preferringVerticalBar()
         }
 
+        if let cancel, isExistingEntry {
+            ToolbarItem(placement: .topBarLeading) {
+                Button("Cancel", action: cancel)
+                    .accessibilityHint("Keeps your changes as a draft")
+            }
+            .preferringVerticalBar()
+        }
+
         ToolbarItem(placement: .topBarLeading) {
             WriteMoreMenu(isExistingEntry: isExistingEntry,
                           canDiscard: isExistingEntry || hasDraftContent || pendingDelete,
@@ -67,12 +79,14 @@ struct WriteToolbar: ToolbarContent {
         }
         .preferringVerticalBar()
 
-        ToolbarItem(placement: .topBarTrailing) {
-            // Not during Delete's Undo countdown: the editor is cleared then, and saving an existing
-            // entry wrote it back empty before the countdown trashed it (audit W1, 2026-12-09).
-            WriteSaveButton(enabled: (isExistingEntry || hasDraftContent) && !isAddingAttachment && !pendingDelete, save: save)
+        // Hidden during Delete's Undo countdown: the editor is cleared then, and saving an existing
+        // entry wrote it back empty before the countdown trashed it (audit W1, 2026-12-09).
+        if !pendingDelete {
+            ToolbarItem(placement: .topBarTrailing) {
+                WriteSaveButton(enabled: (isExistingEntry || hasDraftContent) && !isAddingAttachment, save: save)
+            }
+            .preferringVerticalBar()
         }
-        .preferringVerticalBar()
     }
 
     @ToolbarContentBuilder
