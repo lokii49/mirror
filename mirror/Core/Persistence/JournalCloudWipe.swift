@@ -15,7 +15,10 @@ import Foundation
 ///
 /// The deletions wait in the store's history while there's no connection and go out with the
 /// next export. "Cleared" means an export that started after the erase finished successfully
-/// (`JournalSafety.lastExportSucceededStart`).
+/// (`JournalSafety.lastExportSucceededStart`). With 2,000 entries that took about 80 s while
+/// online (iCloud 2000 → 0, and the export that succeeded first after the erase was the one that
+/// emptied it), so the wording for "not yet" says iCloud is still being cleared, never that the
+/// device is offline.
 enum JournalCloudWipe {
     static let pendingKey = "journal.cloudWipePending"
     static let lastOutcomeKey = "journal.cloudWipeLastOutcome"
@@ -23,7 +26,7 @@ enum JournalCloudWipe {
     enum Outcome: String {
         /// An export that started after the erase succeeded: iCloud no longer has the journal.
         case wiped
-        /// Not exported yet (offline, iCloud busy): shown in Your Data until one is.
+        /// Not exported yet (a large journal, offline, iCloud busy): shown in Your Data until it is.
         case waiting
         /// No iCloud account on this device, or a build with no container: nothing to clear.
         case skipped
@@ -57,10 +60,11 @@ enum JournalCloudWipe {
     }
 
     /// After `JournalErase`: waits up to `timeout` for the deletions' export, then says where
-    /// iCloud stands. A wait that runs out leaves it pending for `settleIfPending`.
+    /// iCloud stands. A wait that runs out leaves it pending; `settleIfPending` finishes it when
+    /// the export succeeds (JournalSafety calls it on every successful export, and app-active).
     @MainActor
     @discardableResult
-    static func confirm(erasedAt: Date, timeout: Duration = .seconds(20)) async -> Outcome {
+    static func confirm(erasedAt: Date, timeout: Duration = .seconds(5)) async -> Outcome {
         guard hasCloudContainer else { return record(.skipped, erasedAt: erasedAt) }
         let clock = ContinuousClock()
         let deadline = clock.now + timeout
@@ -75,7 +79,15 @@ enum JournalCloudWipe {
         }
     }
 
-    /// App-active: a waiting erase becomes "cleared" once an export after it has succeeded.
+    /// Whether Your Data should still say iCloud is being cleared: reads the observable export
+    /// time, so the row goes away the moment the export succeeds.
+    @MainActor
+    static func stillClearing(lastExportStart: Date?, accountAvailable: Bool?) -> Bool {
+        guard let erasedAt = pendingSince else { return false }
+        return outcome(erasedAt: erasedAt, lastExportStart: lastExportStart, accountAvailable: accountAvailable) == .waiting
+    }
+
+    /// A waiting erase becomes "cleared" once an export after it has succeeded.
     @MainActor
     static func settleIfPending() {
         guard let erasedAt = pendingSince else { return }
@@ -101,7 +113,7 @@ enum JournalCloudWipe {
     static func message(for outcome: Outcome) -> String? {
         switch outcome {
         case .wiped: String(localized: "Deleted from this device and iCloud.")
-        case .waiting: String(localized: "Deleted from this device. iCloud clears when you're back online.")
+        case .waiting: String(localized: "Deleted from this device. iCloud is still being cleared.")
         case .skipped: nil
         }
     }

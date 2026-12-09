@@ -7,7 +7,7 @@ import SwiftData
 /// container (never the real one: build with `tools/testing/prepare_wipe_test.py`).
 ///
 /// - `--wipeTestSeed=N`: adds N synthetic entries and two check-ins to the synced store, once.
-/// - `--wipeTestErase`: runs Delete Everything (local erase + zone wipe) once, 20 s after launch.
+/// - `--wipeTestErase`: runs Delete Everything (local erase, then `JournalCloudWipe.confirm`) once, 20 s after launch.
 /// - `--wipeTestReport`: every 15 s for 6 minutes, appends one JSON line of counts to
 ///   Documents/wipetest.jsonl: local rows per model, the restore offer, the wipe state, and the
 ///   zone's records per type in iCloud. Counts only, never journal text.
@@ -46,7 +46,8 @@ enum WipeTestProbe {
             JournalErase.eraseEverything(context: context)
             let erasedAt = Date()
             let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
-            log(["event": "erased", "outcome": outcome.rawValue])
+            log(["event": "erased", "outcome": outcome.rawValue, "erasedAt": Int(erasedAt.timeIntervalSince1970),
+                 "confirmSeconds": Int(Date().timeIntervalSince(erasedAt))])
         }
         guard args.contains("--wipeTestReport") else { return }
         for _ in 0..<24 {
@@ -67,6 +68,7 @@ enum WipeTestProbe {
             "local.TrashedEntry": count(TrashedEntry.self),
             "restoreOffer": JournalSafety.shared.restoreOffer.map { "\($0.entries)/\($0.checkIns)" } ?? "none",
             "wipe.pending": JournalCloudWipe.isPending,
+            "lastExport": JournalSafety.shared.lastExportSucceededStart.map { Int($0.timeIntervalSince1970) } ?? 0,
             "backup": { let b = LocalJournalBackup.loadState(); return "\(b.entryCount)@\(b.snapshotAt.map { Int($0.timeIntervalSince1970) } ?? 0)\(b.frozen ? " frozen" : "")" }(),
             "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none",
         ]

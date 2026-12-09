@@ -203,6 +203,8 @@ final class JournalSafety {
                     lastExportSucceededStart = startDate
                     UserDefaults.standard.set(startDate, forKey: Self.lastExportKey)
                 }
+                // Delete Everything waiting on its deletions' export.
+                JournalCloudWipe.settleIfPending()
             } else {
                 setExportError(ExportError.next(after: exportError, failure: failure ?? .unknown, now: Date()))
             }

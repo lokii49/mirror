@@ -16,7 +16,6 @@ struct ArchiveSettingsView: View {
     @State private var iCloudStatus: ICloudStatus = .checking
     @State private var showDeleteConfirmation = false
     /// Delete Everything's iCloud result, shown after the erase and as a row while it failed.
-    @State private var wipeOutcome: JournalCloudWipe.Outcome? = JournalCloudWipe.lastOutcome
     @State private var wipeMessage: String?
     @State private var showImportPicker = false
     @State private var importResultMessage: String?
@@ -198,9 +197,10 @@ struct ArchiveSettingsView: View {
                         Text("Deletes all entries, check-ins and insights from this device and from iCloud. Your other devices remove them when they next connect. This can't be undone.")
                     }
 
-                    if wipeOutcome == .waiting {
+                    if JournalCloudWipe.stillClearing(lastExportStart: JournalSafety.shared.lastExportSucceededStart,
+                                                      accountAvailable: JournalSafety.shared.accountAvailable) {
                         SettingsDivider()
-                        Text("iCloud clears when you're back online.")
+                        Text("iCloud is still being cleared.")
                             .scaledFont(13, weight: .regular, design: .default)
                             .foregroundStyle(MirrorTheme.textSecondary)
                             .frame(maxWidth: .infinity, alignment: .leading)
@@ -384,7 +384,6 @@ struct ArchiveSettingsView: View {
         // yet (owner, 2026-12-09). Never deletes the CloudKit zone: see JournalCloudWipe.
         Task { @MainActor in
             let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
-            wipeOutcome = outcome
             wipeMessage = JournalCloudWipe.message(for: outcome)
         }
     }

@@ -2577,60 +2577,60 @@
         }
       }
     },
-    "Deleted from this device. iCloud clears when you're back online." : {
+    "Deleted from this device. iCloud is still being cleared." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Von diesem Gerät gelöscht. iCloud wird geleert, sobald du wieder online bist."
+            "value" : "Von diesem Gerät gelöscht. iCloud wird noch geleert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Eliminado de este dispositivo. iCloud se vaciará cuando vuelvas a estar en línea."
+            "value" : "Eliminado de este dispositivo. iCloud aún se está vaciando."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Supprimé de cet appareil. iCloud sera vidé dès que vous serez de nouveau en ligne."
+            "value" : "Supprimé de cet appareil. iCloud est encore en cours de nettoyage."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Eliminato da questo dispositivo. iCloud verrà svuotato quando tornerai online."
+            "value" : "Eliminato da questo dispositivo. iCloud è ancora in fase di svuotamento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "このデバイスから削除しました。オンラインに戻るとiCloudからも削除されます。"
+            "value" : "このデバイスから削除しました。iCloudからの削除はまだ進行中です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "이 기기에서 삭제했습니다. 다시 온라인이 되면 iCloud에서도 삭제됩니다."
+            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비우는 중입니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Excluído deste dispositivo. O iCloud será limpo quando você voltar a ficar online."
+            "value" : "Excluído deste dispositivo. O iCloud ainda está sendo limpo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Удалено с этого устройства. iCloud очистится, когда вы снова будете в сети."
+            "value" : "Удалено с этого устройства. iCloud ещё очищается."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "已从此设备删除。恢复联网后，iCloud 中的内容也会清除。"
+            "value" : "已从此设备删除。iCloud 仍在清除中。"
           }
         }
       }
@@ -4096,60 +4096,60 @@
         }
       }
     },
-    "iCloud clears when you're back online." : {
+    "iCloud is still being cleared." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud wird geleert, sobald du wieder online bist."
+            "value" : "iCloud wird noch geleert."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud se vaciará cuando vuelvas a estar en línea."
+            "value" : "iCloud aún se está vaciando."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud sera vidé dès que vous serez de nouveau en ligne."
+            "value" : "iCloud est encore en cours de nettoyage."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud verrà svuotato quando tornerai online."
+            "value" : "iCloud è ancora in fase di svuotamento."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "オンラインに戻るとiCloudからも削除されます。"
+            "value" : "iCloudからの削除はまだ進行中です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "다시 온라인이 되면 iCloud에서도 삭제됩니다."
+            "value" : "iCloud는 아직 비우는 중입니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O iCloud será limpo quando você voltar a ficar online."
+            "value" : "O iCloud ainda está sendo limpo."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud очистится, когда вы снова будете в сети."
+            "value" : "iCloud ещё очищается."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "恢复联网后，iCloud 中的内容也会清除。"
+            "value" : "iCloud 仍在清除中。"
           }
         }
       }

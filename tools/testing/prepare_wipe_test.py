@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Prepare a copy of the app on its own iCloud container, to test Delete Everything's iCloud wipe.
 
-Usage: python3 tools/testing/prepare_wipe_test.py /private/tmp/mirror-wipetest
+Usage: python3 tools/testing/prepare_wipe_test.py /private/tmp/mirror-wipetest [--second]
+
+--second makes a second copy (com.lokesh.mirror.wipetest2, "MN Wipe 2", its own app group) on the
+SAME CloudKit container, to stand in for another device on one phone. Its CloudKit calls name the
+container, because CKContainer.default() uses iCloud.<bundle id>, not the entitlement (CKError 5).
 
 Every com.lokesh.mirror identifier becomes com.lokesh.mirror.wipetest, so the copy has its own
 bundle id (display name "MN Wipe"), app group, key-value store and CloudKit container
@@ -16,6 +20,9 @@ import sys
 
 source = Path(__file__).resolve().parents[2]
 destination = Path(sys.argv[1]).resolve()
+second = '--second' in sys.argv[2:]
+app_id = 'com.lokesh.mirror.wipetest2' if second else 'com.lokesh.mirror.wipetest'
+CONTAINER = 'iCloud.com.lokesh.mirror.wipetest'
 if destination.exists():
     raise SystemExit('Choose a new destination; existing test projects are never overwritten.')
 if not str(destination).startswith('/private/tmp/'):
@@ -31,13 +38,15 @@ for root in ['mirror', 'Mac', 'MirrorWidgetExtension', 'MirrorNotificationConten
     for path in (destination / root).rglob('*'):
         if path.is_file() and path.suffix in ['.swift', '.pbxproj', '.plist', '.entitlements']:
             text = path.read_text()
-            changed = text.replace('com.lokesh.mirror', 'com.lokesh.mirror.wipetest')
+            changed = text.replace('com.lokesh.mirror', app_id)
+            if second and path.suffix == '.swift':
+                changed = changed.replace('CKContainer.default()', f'CKContainer(identifier: "{CONTAINER}")')
             if changed != text:
                 path.write_text(changed)
 
 COMMON = """\t<key>com.apple.security.application-groups</key>
 \t<array>
-\t\t<string>group.com.lokesh.mirror.wipetest</string>
+\t\t<string>group.APP_ID</string>
 \t</array>
 \t<key>com.apple.developer.icloud-container-identifiers</key>
 \t<array>
@@ -49,7 +58,7 @@ COMMON = """\t<key>com.apple.security.application-groups</key>
 \t</array>
 \t<key>com.apple.developer.ubiquity-kvstore-identifier</key>
 \t<string>$(TeamIdentifierPrefix)com.lokesh.mirror.wipetest</string>
-"""
+""".replace('APP_ID', app_id)
 HEAD = ('<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
         '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n')
 (destination / 'mirror/mirror.entitlements').write_text(
@@ -65,7 +74,8 @@ keep = ('mirror/mirror.entitlements', '"Mac/mirror-macOS.entitlements"')
 def entitlements(match):
     return match.group(0) if match.group(2).strip() in keep else f'{match.group(1)} = "";'
 text = re.sub(r'(?m)^(\s*"?CODE_SIGN_ENTITLEMENTS(?:\[sdk=macosx\*\])?"?) = (.*);', entitlements, text)
-text = text.replace('INFOPLIST_KEY_CFBundleDisplayName = MirrorNotes;', 'INFOPLIST_KEY_CFBundleDisplayName = "MN Wipe";')
+text = text.replace('INFOPLIST_KEY_CFBundleDisplayName = MirrorNotes;',
+                    f'INFOPLIST_KEY_CFBundleDisplayName = "{"MN Wipe 2" if second else "MN Wipe"}";')
 project.write_text(text)
 print('Prepared', destination)
-print('App: com.lokesh.mirror.wipetest (MN Wipe); container iCloud.com.lokesh.mirror.wipetest, Development.')
+print(f'App: {app_id}; container {CONTAINER}, Development.')
