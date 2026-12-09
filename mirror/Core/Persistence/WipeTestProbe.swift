@@ -92,6 +92,8 @@ enum WipeTestProbe {
         fields["t"] = ISO8601DateFormatter().string(from: Date())
         guard let data = try? JSONSerialization.data(withJSONObject: fields, options: [.sortedKeys]),
               var line = String(data: data, encoding: .utf8) else { return }
+        // Counts only: stderr too (unbuffered), since the Mac's app container can't be read from outside.
+        FileHandle.standardError.write(Data(("[WipeTest] " + line + "\n").utf8))
         line += "\n"
         if let handle = try? FileHandle(forWritingTo: logURL) {
             handle.seekToEndOfFile()
