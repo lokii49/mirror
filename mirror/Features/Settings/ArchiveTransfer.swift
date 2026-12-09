@@ -132,10 +132,15 @@ enum ArchiveTransfer {
     }
 
     /// What one import added, so it can be undone while the entries are untouched.
+    /// Rows are kept by persistent id: an original with the same id can arrive from iCloud
+    /// beside an imported copy, and undo must remove only the copy (audit H5).
     struct ImportBatch {
         var digests: [UUID: String]
         var createdCollections: [UUID] = []
         var createdSavedViews: [UUID] = []
+        var entryRows: [PersistentIdentifier] = []
+        var collectionRows: [PersistentIdentifier] = []
+        var savedViewRows: [PersistentIdentifier] = []
         var hasOrganization: Bool { !createdCollections.isEmpty || !createdSavedViews.isEmpty }
     }
 
@@ -174,6 +179,9 @@ enum ArchiveTransfer {
         // Imported text, photos and recordings are sealed on insert; never store them unsealed.
         guard MirrorEncryption.canEncrypt(creatingIfNeeded: true) else { throw TransferError.keyUnavailable }
         var batch = ImportBatch(digests: [:])
+        var insertedCollections: [JournalCollection] = []
+        var insertedViews: [SavedEntryView] = []
+        var insertedEntries: [Entry] = []
         // Membership needs the collection: create the ones this journal lacks (same
         // id, so a re-import lines up). Unknown ids without a record become Unfiled.
         var known = Set(((try? context.fetch(FetchDescriptor<JournalCollection>())) ?? []).map(\.id))
@@ -184,6 +192,7 @@ enum ArchiveTransfer {
                                                sortIndex: nextIndex)
             guard collection.encryptedPayload != nil else { continue }
             context.insert(collection)
+            insertedCollections.append(collection)
             known.insert(record.id)
             batch.createdCollections.append(record.id)
             nextIndex += 1
@@ -199,6 +208,7 @@ enum ArchiveTransfer {
                                       sortIndex: nextViewIndex)
             guard view.encryptedPayload != nil else { continue }
             context.insert(view)
+            insertedViews.append(view)
             knownViews.insert(record.id)
             batch.createdSavedViews.append(record.id)
             nextViewIndex += 1
@@ -208,51 +218,73 @@ enum ArchiveTransfer {
             var stored = archived
             stored.id = id
             if let collectionID = stored.collectionID, !known.contains(collectionID) { stored.collectionID = nil }
-            Entry.insert(stored, id: id, into: context)
+            insertedEntries.append(Entry.insert(stored, id: id, into: context))
             batch.digests[id] = stored.digest
         }
         do {
             // Imported ids may have been erased (an undone import, a Delete Everything): rows again now.
-        let insertedIDs = Set(batch.digests.keys)
-        JournalErasure.unerase(entryIDs: insertedIDs, in: context)
-        LocalJournalBackup.forgetUserDeleted(Array(insertedIDs))
-        try context.save()
+            let insertedIDs = Set(batch.digests.keys)
+            JournalErasure.unerase(entryIDs: insertedIDs, in: context)
+            LocalJournalBackup.forgetUserDeleted(Array(insertedIDs))
+            try context.save()
         } catch {
             context.rollback()
             throw error
+        }
+        // Persistent ids are permanent only after the save.
+        batch.entryRows = insertedEntries.map(\.persistentModelID)
+        batch.collectionRows = insertedCollections.map(\.persistentModelID)
+        batch.savedViewRows = insertedViews.map(\.persistentModelID)
+        // A collection or view created here may already exist on another device that hasn't
+        // synced yet: only this device's copy is removed when the original arrives (audit H3).
+        LocalJournalBackup.updateState {
+            $0.trackOrganizationCopies(collections: batch.collectionRows, views: batch.savedViewRows, at: Date())
         }
         return batch
     }
 
     /// Deletes the imported entries that are still exactly as imported; an entry
-    /// edited since is kept. Returns (removed, kept).
+    /// edited since is kept. Returns (removed, kept). Only rows this import inserted are
+    /// touched: an original with the same id that iCloud delivered since stays, and its id
+    /// is not written to the synced erasure (audit H5).
     static func undoImport(_ batch: ImportBatch, context: ModelContext) throws -> (removed: Int, kept: Int) {
         let ids = Set(batch.digests.keys)
-        let entries = try context.fetch(FetchDescriptor<Entry>()).filter { ids.contains($0.id) }
+        let rows = Set(batch.entryRows)
+        let sameIDs = try context.fetch(FetchDescriptor<Entry>()).filter { ids.contains($0.id) }
         var removed = 0
-        var removedIDs = Set<UUID>()
-        for entry in entries where entry.archiveSnapshot()?.digest == batch.digests[entry.id] {
-            removedIDs.insert(entry.id)
+        var removedRows = Set<PersistentIdentifier>()
+        for entry in sameIDs where rows.contains(entry.persistentModelID)
+            && entry.archiveSnapshot()?.digest == batch.digests[entry.id] {
+            removedRows.insert(entry.persistentModelID)
             context.delete(entry)
             removed += 1
         }
+        // Ids with no row left: an original that arrived meanwhile keeps its reminder and stays
+        // offerable by a backup.
+        let surviving = Set(sameIDs.filter { !removedRows.contains($0.persistentModelID) }.map(\.id))
+        let goneIDs = Set(sameIDs.filter { removedRows.contains($0.persistentModelID) }.map(\.id)).subtracting(surviving)
         // A reminder set on an imported Scratch note goes with it.
-        ScratchReminders.cancel(entryIDs: Array(removedIDs))
+        ScratchReminders.cancel(entryIDs: Array(goneIDs))
         // Synced, so no device's backup offers the undone import back (backlog A13).
-        if !removedIDs.isEmpty {
-            context.insert(JournalErasure(erasedEntryIDs: Array(removedIDs)))
+        if !goneIDs.isEmpty {
+            context.insert(JournalErasure(erasedEntryIDs: Array(goneIDs)))
         }
-        // Collections the import created go too, unless an entry that stays uses them.
+        // Collections the import created go too, unless an entry that stays uses them. A copy
+        // whose original has arrived always goes: the original holds the entries.
+        let collectionRows = Set(batch.collectionRows)
         for id in batch.createdCollections {
+            let rowsWithID = (try? context.fetch(FetchDescriptor<JournalCollection>(predicate: #Predicate { $0.id == id }))) ?? []
+            guard let copy = rowsWithID.first(where: { collectionRows.contains($0.persistentModelID) }) else { continue }
+            let originalPresent = rowsWithID.contains { !collectionRows.contains($0.persistentModelID) }
             let members = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.collectionID == id }))) ?? []
-            guard members.allSatisfy({ removedIDs.contains($0.id) }),
-                  let collection = try? context.fetch(FetchDescriptor<JournalCollection>(predicate: #Predicate { $0.id == id })).first
-            else { continue }
-            context.delete(collection)
+            guard originalPresent || members.allSatisfy({ removedRows.contains($0.persistentModelID) }) else { continue }
+            context.delete(copy)
         }
         // Views the import created go too (they hold no entries, only a search).
+        let viewRows = Set(batch.savedViewRows)
         for id in batch.createdSavedViews {
-            if let view = try? context.fetch(FetchDescriptor<SavedEntryView>(predicate: #Predicate { $0.id == id })).first {
+            let rowsWithID = (try? context.fetch(FetchDescriptor<SavedEntryView>(predicate: #Predicate { $0.id == id }))) ?? []
+            for view in rowsWithID where viewRows.contains(view.persistentModelID) {
                 context.delete(view)
             }
         }

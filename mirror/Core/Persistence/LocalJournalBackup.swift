@@ -39,9 +39,46 @@ enum LocalJournalBackup {
         var frozen = false
         /// Rows this device inserted by restoring. Only the restoring device ever removes a
         /// duplicate, and only its own copy — see `JournalSafety.reconcileRestoredCopies`.
+        /// Decoded ids are == to live ones but hash differently: never look them up in a Set or
+        /// Dictionary; resolve them with a fetch (`ids.contains($0.persistentModelID)`) first.
         var restoredEntryIDs: [PersistentIdentifier] = []
         var restoredCheckInIDs: [PersistentIdentifier] = []
         var restoredAt: Date? = nil
+        /// Collections and saved views this device inserted by restoring or importing, with the
+        /// same id another device may already have (audit H3, 3.1.11). Optional, like the next
+        /// field: state saved by 3.1.10 lacks the keys, and synthesized Decodable throws on a
+        /// missing non-optional key (which would reset the whole state). nil = 3.1.10 bookkeeping.
+        var restoredCollectionIDs: [PersistentIdentifier]? = nil
+        var restoredViewIDs: [PersistentIdentifier]? = nil
+        /// Each restored entry's stored fields as restored (`Entry.restoreFingerprint`), by entry
+        /// id, so a copy edited since is never deleted for its original (audit H4). Not keyed by
+        /// PersistentIdentifier: one decoded from JSON is == to the live one but hashes
+        /// differently, so dictionary and set lookups miss (seen on device, 2026-12-09).
+        var restoredFingerprints: [UUID: String]? = nil
+
+        var tracksRestoredRows: Bool {
+            !restoredEntryIDs.isEmpty || !restoredCheckInIDs.isEmpty
+                || !(restoredCollectionIDs ?? []).isEmpty || !(restoredViewIDs ?? []).isEmpty
+        }
+
+        /// Forgets every restored row (the 30-day lifetime ran out).
+        mutating func forgetRestoredRows() {
+            restoredEntryIDs = []
+            restoredCheckInIDs = []
+            restoredCollectionIDs = []
+            restoredViewIDs = []
+            restoredFingerprints = [:]
+            restoredAt = nil
+        }
+
+        /// Remembers collections and saved views this device just inserted with ids that may
+        /// exist elsewhere (restore, archive import). Only these are ever removed as duplicates.
+        mutating func trackOrganizationCopies(collections: [PersistentIdentifier], views: [PersistentIdentifier], at date: Date) {
+            guard !collections.isEmpty || !views.isEmpty else { return }
+            restoredCollectionIDs = (restoredCollectionIDs ?? []) + collections
+            restoredViewIDs = (restoredViewIDs ?? []) + views
+            restoredAt = date
+        }
     }
 
     // MARK: - Decision (pure)

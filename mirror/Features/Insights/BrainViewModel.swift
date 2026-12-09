@@ -54,8 +54,10 @@ final class BrainViewModel {
         let anyDecryptionFailed = snapshots.contains(where: \.decryptionFailed)
 
         let termsByEntry = await ThemeExtractionService.shared.termsBatch(for: snapshots)
+        // Not uniqueKeysWithValues: a restored or imported copy and its synced original share an
+        // id until reconciled, and that traps (audit H6).
         let moodScoreByEntry = Dictionary(
-            uniqueKeysWithValues: snapshots.map { ($0.id, $0.moodScore) }
+            snapshots.map { ($0.id, $0.moodScore) }, uniquingKeysWith: { first, _ in first }
         )
         let size = canvasSize.width > 0 && canvasSize.height > 0
             ? canvasSize

@@ -27,6 +27,9 @@ struct ArchiveSettingsView: View {
     @State private var importPlan: ArchiveTransfer.ImportPlan?
     @State private var importChangedAsCopies = false
     @State private var lastImportBatch: ArchiveTransfer.ImportBatch?
+    /// The import's own result: "Undo import" is offered on it only, never on a later
+    /// Archive alert such as an export's (audit H5).
+    @State private var undoableMessage: String?
 
     // `exportedText` decrypts every entry's text on every body re-eval, but was
     // read directly in `body` via `ShareLink(item:)` — so every unrelated @State
@@ -203,7 +206,7 @@ struct ArchiveSettingsView: View {
             message: $archiveMessage,
             plan: $importPlan,
             importChangedAsCopies: $importChangedAsCopies,
-            canUndo: lastImportBatch != nil,
+            canUndo: lastImportBatch != nil && archiveMessage != nil && archiveMessage == undoableMessage,
             apply: applyArchiveImport,
             undo: undoArchiveImport
         ))
@@ -287,6 +290,7 @@ struct ArchiveSettingsView: View {
             } else {
                 archiveMessage = String(localized: "Imported \(batch.digests.count) entries.")
             }
+            undoableMessage = archiveMessage
         } catch {
             archiveMessage = String(localized: "The import failed and nothing was added.")
         }
@@ -295,6 +299,7 @@ struct ArchiveSettingsView: View {
     private func undoArchiveImport() {
         guard let batch = lastImportBatch else { return }
         lastImportBatch = nil
+        undoableMessage = nil
         if let result = try? ArchiveTransfer.undoImport(batch, context: modelContext) {
             if batch.digests.isEmpty, batch.hasOrganization {
                 archiveMessage = String(localized: "Removed the imported collections and saved views.")
