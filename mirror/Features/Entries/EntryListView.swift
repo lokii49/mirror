@@ -37,6 +37,8 @@ struct EntriesTabView: View {
     @Query private var collectionModels: [JournalCollection]
     /// Kept-out collections' moods don't colour the calendar (counts still do), as on the widget.
     @State private var moodScopeMemo = InsightEntriesMemo()
+    /// The month the iPhone/iPad calendar strip shows (Month mode), else nil.
+    @State private var calendarMonth: Date?
     @Query private var savedViewModels: [SavedEntryView]
     @State private var showOrganizer = false
     @State private var libraryPage: LibraryPage?
@@ -1151,6 +1153,9 @@ struct EntriesTabView: View {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             filters.selectDay(date)
                         }
+                    },
+                    onShownMonthChange: { month in
+                        if calendarMonth != month { calendarMonth = month }
                     }
                 )
                 .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
@@ -1239,8 +1244,11 @@ struct EntriesTabView: View {
                 } header: {
                     // The current month is already named by the calendar above and split into
                     // Today / Yesterday / This week / Earlier, so it gets no heading of its own
-                    // (owner, 2026-11-07: "November 2026" twice). Older months keep theirs.
-                    if labels.isEmpty {
+                    // (owner, 2026-11-07: "November 2026" twice). Older months keep theirs, except
+                    // the list's first month while the calendar strip shows that same month
+                    // (owner, 2026-12-09: a month with no entries yet left last month's heading
+                    // under a calendar already naming it). Pinned rows above keep the heading.
+                    if labels.isEmpty && !calendarNamesMonth(group, in: snapshot) {
                     HStack(alignment: .firstTextBaseline) {
                         // Paper & Ink: the month reads as a serif heading, not a caps label.
                         Text(sectionTitle(for: group, ranked: snapshot.isRanked))
@@ -1255,7 +1263,9 @@ struct EntriesTabView: View {
                     .textCase(nil)
                     // The plain list already insets headers 16 pt; 4 more lines the month up with the rows (20).
                     .padding(.horizontal, 4)
-                    .padding(.top, 16)
+                    // Right under the calendar the row inset and section spacing already part them;
+                    // 16 more left an empty band (owner, 2026-12-09).
+                    .padding(.top, isFirstUnderCalendar(group, in: snapshot) ? 4 : 16)
                     .padding(.bottom, 6)
                     // Pinned while its month scrolls under it: paper behind it, edge to edge, so rows
                     // don't show through the heading.
@@ -1315,6 +1325,17 @@ struct EntriesTabView: View {
         // A month with only older entries needs no "Earlier" label.
         if labels.count == 1, let only = labels.first, last == 3 { labels[only.key] = nil }
         return labels
+    }
+
+    /// The list's first month group with no Pinned section between it and the calendar.
+    private func isFirstUnderCalendar(_ group: EntryMonthGroup, in snapshot: EntryListSnapshot) -> Bool {
+        snapshot.pinnedRows.isEmpty && snapshot.groupedByMonth.first?.date == group.date
+    }
+
+    /// The list's first month group, while the calendar strip above shows that month.
+    private func calendarNamesMonth(_ group: EntryMonthGroup, in snapshot: EntryListSnapshot) -> Bool {
+        guard let calendarMonth, !snapshot.isRanked, isFirstUnderCalendar(group, in: snapshot) else { return false }
+        return Calendar.current.isDate(group.date, equalTo: calendarMonth, toGranularity: .month)
     }
 
     private func dayLabelRow(_ label: LocalizedStringKey) -> some View {

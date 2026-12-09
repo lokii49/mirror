@@ -21,6 +21,9 @@ struct CalendarHeatmap: View {
     var moodScope: InsightScope = .everything
     var selectedDate: Date?
     var onDaySelected: ((Date?) -> Void)?
+    /// The month the strip shows, in Month mode only (nil in Week and Year, which name no one
+    /// month). Entries uses it to drop a first month heading the calendar already names.
+    var onShownMonthChange: ((Date?) -> Void)? = nil
 
     private let cellSize: CGFloat = 12
     private let cellGap: CGFloat = 3
@@ -158,6 +161,11 @@ struct CalendarHeatmap: View {
             .mood
     }
 
+    private var shownMonth: Date? {
+        guard mode == .month else { return nil }
+        return cal.dateInterval(of: .month, for: viewDate)?.start
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -176,6 +184,8 @@ struct CalendarHeatmap: View {
         .onChange(of: selectedDate) { _, newDate in
             if let newDate { viewDate = newDate }
         }
+        // Fires on a new month or mode only: tapping a day in the same month changes nothing.
+        .onChange(of: shownMonth, initial: true) { _, month in onShownMonthChange?(month) }
         // Count, ends and JournalRevision: a mood or date edit saves, which bumps the revision.
         // The old key hashed every entry's mood on each body evaluation and missed date edits.
         .task(id: JournalCacheKey(entries: entries.count, checkIns: 0, revision: JournalRevision.shared.value,
