@@ -441,14 +441,16 @@ struct CalendarHeatmap: View {
     }
 
     @ViewBuilder
-    private func monthStripCell(for date: Date) -> some View {
-        paperDayCell(for: date, numeralSize: 17).frame(width: 36)
+    private func monthStripCell(for date: Date, showsMarks: Bool) -> some View {
+        paperDayCell(for: date, numeralSize: 17, showsMarks: showsMarks).frame(width: 36)
     }
 
     /// Paper & Ink (owner 2026-11-07): a serif numeral on the page, today filled in plum, and a
     /// short mood bar under any day with writing. Difficult moods keep their ink ring (the
     /// colour-blind cue, `MirrorTheme.moodRing`); the day's count is in its VoiceOver label.
-    private func paperDayCell(for date: Date, numeralSize: CGFloat) -> some View {
+    /// `showsMarks` false drops the mood bar and count lines: a month with no entries kept them as
+    /// an empty band above the list (owner, 2026-12-09).
+    private func paperDayCell(for date: Date, numeralSize: CGFloat, showsMarks: Bool = true) -> some View {
         let startOfDay = cal.startOfDay(for: date)
         let isSelected = cal.isDate(date, inSameDayAs: selectedDate ?? .distantPast)
         let isToday = cal.isDateInToday(date)
@@ -481,17 +483,19 @@ struct CalendarHeatmap: View {
                             .padding(isToday ? -3 : 0)
                     }
                 }
-            Capsule()
-                .fill(count > 0 ? barColor : Color.clear)
-                .overlay { if count > 0, let ring { Capsule().strokeBorder(ring, lineWidth: 1) } }
-                .frame(width: 20, height: 5)
-            // How many entries, when more than one (owner, 2026-11-07: a small count). Fixed size
-            // like the numerals; VoiceOver already reads the count in the day's label.
-            Text(verbatim: count > 1 ? "\(count)" : " ")
-                .font(.system(size: 10, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(MirrorTheme.textSecondary)
-                .accessibilityHidden(true)
+            if showsMarks {
+                Capsule()
+                    .fill(count > 0 ? barColor : Color.clear)
+                    .overlay { if count > 0, let ring { Capsule().strokeBorder(ring, lineWidth: 1) } }
+                    .frame(width: 20, height: 5)
+                // How many entries, when more than one (owner, 2026-11-07: a small count). Fixed size
+                // like the numerals; VoiceOver already reads the count in the day's label.
+                Text(verbatim: count > 1 ? "\(count)" : " ")
+                    .font(.system(size: 10, weight: .medium))
+                    .monospacedDigit()
+                    .foregroundStyle(MirrorTheme.textSecondary)
+                    .accessibilityHidden(true)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -556,19 +560,20 @@ struct CalendarHeatmap: View {
             )
 
             let weeks = monthWeeks
+            let showsMarks = monthEntryCount > 0
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(weeks) { week in
                             HStack(spacing: 6) {
                                 ForEach(week.days, id: \.self) { day in
-                                    monthStripCell(for: day)
+                                    monthStripCell(for: day, showsMarks: showsMarks)
                                         .id(day)
                                 }
                             }
 
                             if week.id != weeks.last?.id {
-                                weekSeparator(for: week)
+                                weekSeparator(for: week, showsMarks: showsMarks)
                             }
                         }
                     }
@@ -604,7 +609,7 @@ struct CalendarHeatmap: View {
         }
     }
 
-    private func weekSeparator(for week: MonthWeek) -> some View {
+    private func weekSeparator(for week: MonthWeek, showsMarks: Bool) -> some View {
         let count = weekEntryCount(for: week)
 
         return VStack(spacing: 4) {
@@ -618,7 +623,8 @@ struct CalendarHeatmap: View {
 
             Rectangle()
                 .fill(Color.platformSeparator.opacity(0.35))
-                .frame(width: 1, height: 44)
+                // Shorter without the mark lines, so the rule never makes the strip taller than its days.
+                .frame(width: 1, height: showsMarks ? 44 : 28)
         }
         .padding(.horizontal, 7)
     }
