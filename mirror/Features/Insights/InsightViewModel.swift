@@ -264,7 +264,9 @@ final class InsightViewModel {
             let stale = InsightService.weeklyDigestNeedsRefresh(
                 generatedAt: InsightService.stalenessBaseline(cachedAt: cached.generatedAt, .weeklyDigest, period: thisWeek),
                 newestWeekEntry: weekEntries.map(\.createdAt).max(),
-                digestsThisWeek: insights.filter { $0.type == .weeklyDigest && $0.periodIdentifier == thisWeek }.count
+                digestsThisWeek: insights.filter {
+                    $0.type == .weeklyDigest && $0.periodIdentifier == thisWeek && !InsightService.isUngroundedFallback($0.content)
+                }.count
             )
             guard stale else {
                 // A cached fallback insight's whole point is "try again" — but retrying needs

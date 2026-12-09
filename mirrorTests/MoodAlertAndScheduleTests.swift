@@ -26,6 +26,29 @@ struct MoodAlertAndScheduleTests {
         MoodLog.recentNegativeMoodDays(entries: entries, checkIns: checkIns, calendar: Self.cal, now: Self.now)
     }
 
+    private func streak(_ entries: [Entry]) -> (count: Int, firstDay: Date?) {
+        MoodLog.recentNegativeStreak(entries: entries, checkIns: [], calendar: Self.cal, now: Self.now)
+    }
+
+    @Test func aStreakStartsAtItsOldestHardDay() {
+        let run = streak([entry("Anxious", daysAgo: 0), entry("Sad", daysAgo: 2), entry("Drained", daysAgo: 5),
+                          entry("Content", daysAgo: 6)])
+        #expect(run.count == 3)
+        #expect(run.firstDay == Self.cal.startOfDay(for: Self.cal.date(byAdding: .day, value: -5, to: Self.now)!))
+    }
+
+    @Test func aStreakPastTheLookbackStartsAtTheLookback() {
+        // Hard every day for 14 days, no lighter day inside the 12-day lookback.
+        let run = streak((0..<14).map { entry("Sad", daysAgo: $0) })
+        let cutoff = Self.cal.date(byAdding: .day, value: -12, to: Self.cal.startOfDay(for: Self.now))!
+        #expect(run.firstDay == cutoff)
+        // An alert sent 5 days ago still covers it; one sent 13 days ago no longer does.
+        let fiveAgo = Self.cal.date(byAdding: .day, value: -5, to: Self.now)!
+        let thirteenAgo = Self.cal.date(byAdding: .day, value: -13, to: Self.now)!
+        #expect(MoodLog.moodAlertAlreadySent(lastSentAt: fiveAgo, runStart: run.firstDay, calendar: Self.cal))
+        #expect(!MoodLog.moodAlertAlreadySent(lastSentAt: thirteenAgo, runStart: run.firstDay, calendar: Self.cal))
+    }
+
     @Test func threeNegativeDaysWithGapsCountThree() {
         // Days with no reading are skipped: 0, 2 and 5 days ago are the three latest readings.
         #expect(count([entry("Anxious", daysAgo: 0), entry("Sad", daysAgo: 2), entry("Drained", daysAgo: 5)]) == 3)

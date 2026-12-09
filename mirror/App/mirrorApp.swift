@@ -1122,7 +1122,7 @@ struct mirrorApp: App {
             guard InsightService.weeklyDigestNeedsRefresh(
                 generatedAt: InsightService.stalenessBaseline(cachedAt: cached.generatedAt, .weeklyDigest, period: thisWeek),
                 newestWeekEntry: weekEntries.first?.createdAt,  // entries are sorted newest-first
-                digestsThisWeek: existing.filter { $0.type == .weeklyDigest }.count
+                digestsThisWeek: existing.filter { $0.type == .weeklyDigest && !InsightService.isUngroundedFallback($0.content) }.count
             ) else { return }
         }
 
@@ -1254,6 +1254,7 @@ struct mirrorApp: App {
     @MainActor
     static func lastMoodAlertSent(now: Date = Date()) -> Date? {
         let local = UserDefaults.standard.object(forKey: moodAlertCooldownKey) as? Date
+        NSUbiquitousKeyValueStore.default.synchronize()  // take in another device's alert first
         let cloudSeconds = MoodCheckInShownDay.usable(NSUbiquitousKeyValueStore.default.double(forKey: moodAlertCloudKey), now: now)
         let cloud = cloudSeconds.map { Date(timeIntervalSince1970: $0) }
         switch (local, cloud) {
@@ -1362,6 +1363,7 @@ struct mirrorApp: App {
             let now = Date()
             UserDefaults.standard.set(now, forKey: moodAlertCooldownKey)
             NSUbiquitousKeyValueStore.default.set(now.timeIntervalSince1970, forKey: moodAlertCloudKey)
+            NSUbiquitousKeyValueStore.default.synchronize()
             await NotificationService.sendMoodAlert(consecutiveCount: streak.count)
         }
     }

@@ -1438,7 +1438,7 @@ enum InsightService {
     /// 2026-12-09) one more on Sunday from 6 PM when the week's only digest so far was made before
     /// newer writing. A digest made just after midnight on Sunday otherwise blocked Sunday evening
     /// by the 24h cooldown, and Monday is a new week, so Sunday's writing reached no digest.
-    /// At most two digests a week.
+    /// At most two real digests a week (`digestsThisWeek` leaves the fallback card out).
     static func weeklyDigestNeedsRefresh(generatedAt: Date, newestWeekEntry: Date?, digestsThisWeek: Int,
                                          now: Date = DateHelpers.now(), calendar: Calendar = .current) -> Bool {
         if weeklyDigestIsStale(generatedAt: generatedAt, newestWeekEntry: newestWeekEntry, now: now) { return true }
