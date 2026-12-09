@@ -82,7 +82,7 @@ private struct NudgeSmallView: View {
                         .lineSpacing(3)
                         .fixedSize(horizontal: false, vertical: false)
                 } else {
-                    Text("Your nudge\narrives soon…")
+                    Text("Your reflection\narrives soon…")
                         .font(.system(size: 13, weight: .regular, design: .serif))
                         .foregroundStyle(.white.opacity(0.50))
                         .italic()
@@ -93,7 +93,7 @@ private struct NudgeSmallView: View {
                 HStack(spacing: 4) {
                     Image(systemName: "sparkles")
                         .font(.system(size: 8, weight: .semibold))
-                    Text("DAILY NUDGE")
+                    Text("DAILY REFLECTION")
                         .font(.system(size: 8, weight: .bold, design: .default))
                         .tracking(1.8)
                 }
@@ -138,7 +138,7 @@ private struct NudgeMediumView: View {
                         .lineLimit(5)
                         .lineSpacing(3)
                 } else {
-                    Text("Your nudge arrives soon…")
+                    Text("Your reflection arrives soon…")
                         .font(.system(size: 14, weight: .regular, design: .serif))
                         .foregroundStyle(.white.opacity(0.50))
                         .italic()
@@ -150,7 +150,7 @@ private struct NudgeMediumView: View {
                     HStack(spacing: 4) {
                         Image(systemName: "sparkles")
                             .font(.system(size: 9, weight: .semibold))
-                        Text("DAILY NUDGE")
+                        Text("DAILY REFLECTION")
                             .font(.system(size: 9, weight: .bold, design: .default))
                             .tracking(1.8)
                     }
@@ -180,7 +180,7 @@ private struct NudgeLockedView: View {
             Image(systemName: "sparkles")
                 .font(.system(size: 24, weight: .semibold))
                 .foregroundStyle(.white.opacity(0.7))
-            Text("Daily Nudge")
+            Text("Daily Reflection")
                 .font(.system(size: 13, weight: .bold))
                 .foregroundStyle(.white)
             WidgetShared.lockedTierLabel()
@@ -209,7 +209,9 @@ struct NudgeWidgetView: View {
     }
 
     var body: some View {
-        if isUnlocked {
+        if isUnlocked, entry.nudgeText != nil, WidgetShared.appLockOn() {
+            WidgetAppLockedCard(title: "DAILY REFLECTION", link: "mirror://insights")
+        } else if isUnlocked {
             if family == .systemMedium {
                 NudgeMediumView(entry: entry)
             } else {
@@ -230,7 +232,7 @@ struct MirrorNudgeWidget: Widget {
         StaticConfiguration(kind: kind, provider: NudgeWidgetProvider()) { entry in
             NudgeWidgetView(entry: entry)
         }
-        .configurationDisplayName("Daily Nudge")
+        .configurationDisplayName("Daily Reflection")
         .description("Today's AI reflection from mirror, on your home screen.")
         .supportedFamilies([.systemSmall, .systemMedium])
     }

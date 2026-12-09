@@ -1,3 +1,4 @@
+import WidgetKit
 import Foundation
 import LocalAuthentication
 import Observation
@@ -62,6 +63,17 @@ final class AppLock {
         let enabled = !Self.isHarnessRun && Self.savedEnabled
         isEnabled = enabled
         isLocked = enabled
+        // Covers anyone who turned it on before widgets knew (3.1.10 and earlier).
+        if !Self.isHarnessRun { Self.mirrorToWidgets(enabled) }
+    }
+
+    /// Widgets hide journal words while App Lock is on (owner, 2026-12-09). They can't read the
+    /// app's own settings, so the app copies the switch into the app group.
+    private static func mirrorToWidgets(_ enabled: Bool) {
+        let defaults = UserDefaults(suiteName: WidgetShared.appGroupID)
+        guard defaults?.bool(forKey: WidgetShared.appLockKey) != enabled else { return }
+        defaults?.set(enabled, forKey: WidgetShared.appLockKey)
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     // MARK: Method
@@ -95,6 +107,7 @@ final class AppLock {
         guard await authenticate(reason: reason) else { return false }
         isEnabled = enabled
         UserDefaults.standard.set(enabled, forKey: Self.enabledKey)
+        Self.mirrorToWidgets(enabled)
         if !enabled { isLocked = false }
         awaySince = nil
         return true

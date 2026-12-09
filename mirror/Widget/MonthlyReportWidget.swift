@@ -169,7 +169,9 @@ struct MonthlyReportWidgetView: View {
         // Deep only — NOT `WidgetShared.isSubscribed()`. This widget is priced at
         // Deep; Free and Core see the locked state unless a report was already made: then its
         // latest one, however old (owner, 2026-10-20), labelled "Earlier" past last month.
-        if WidgetShared.isDeep() || entry.imageText != nil {
+        if entry.imageText != nil, WidgetShared.appLockOn() {
+            WidgetAppLockedCard(title: "MONTHLY REPORT", link: "mirror://monthly-report")
+        } else if WidgetShared.isDeep() || entry.imageText != nil {
             MonthlyReportUnlockedView(entry: entry)
         } else {
             MonthlyReportLockedView()

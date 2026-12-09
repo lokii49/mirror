@@ -1,3 +1,4 @@
+import WidgetKit
 import SwiftUI
 
 // Shared by every widget in this folder. The widget extension is a separate
@@ -57,6 +58,13 @@ enum WidgetTheme {
 // App-group access shared across widgets. Kept as free functions with the exact
 // bodies the widgets used before, so this is a move, not a rewrite.
 enum WidgetShared {
+    /// App Lock is on (the app mirrors its setting here): widgets show counts and moods but no
+    /// journal words (owner, 2026-12-09).
+    static let appLockKey = "widget.appLock"
+    static func appLockOn() -> Bool {
+        UserDefaults(suiteName: appGroupID)?.bool(forKey: appLockKey) ?? false
+    }
+
     /// Streak and "written today" from the per-day entry counts (`widget.entries.heatmap`, keys
     /// `yyyy-MM-dd`), worked out at the moment asked. The widget reads the counts and decides
     /// itself: the app's stored flags were only rewritten when the app ran, so the lock screen
@@ -157,5 +165,42 @@ enum WidgetShared {
 
     static func previousMonth(before now: Date) -> String {
         DateHelpers.monthIdentifier(for: Calendar.current.date(byAdding: .month, value: -1, to: now) ?? now)
+    }
+}
+
+
+/// What a widget shows in place of journal words while App Lock is on (owner picked "count + lock",
+/// 2026-12-09).
+struct WidgetAppLockLine: View {
+    var plural = false
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "lock.fill").font(.system(size: 10))
+            Text(plural ? "Open to see them" : "Open to see it")
+                .font(.system(size: 12, weight: .medium))
+        }
+        .foregroundStyle(.white.opacity(0.7))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A reflection, digest or report widget while App Lock is on: its title and the lock line.
+struct WidgetAppLockedCard: View {
+    let title: LocalizedStringKey
+    let link: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 10, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(WidgetTheme.violetLight)
+            Spacer(minLength: 0)
+            WidgetAppLockLine()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .containerBackground(for: .widget) {
+            LinearGradient(colors: [WidgetTheme.bgTop, WidgetTheme.bgBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .widgetURL(URL(string: link))
     }
 }
