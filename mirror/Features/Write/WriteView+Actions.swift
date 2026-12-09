@@ -315,6 +315,7 @@ extension WriteView {
     }
 
     func clearDraft() {
+        draftGeneration += 1
         viewModel.text = ""
         viewModel.textStyleData = nil
         viewModel.selectedMood = nil

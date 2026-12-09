@@ -130,6 +130,32 @@ extension SharedLLMState {
             }
         }
 
+        // MARK: L1 / L2
+
+        /// A Free user who has had a reflection and is down to two entries sees the lock, not
+        /// "1 more entry to go" (audit L1).
+        @Test func freeUserWithAReflectionIsNotPromisedAnother() async throws {
+            let context = try makeContext()
+            let now = Date()
+            let two = entries(2, in: context, now: now)
+            reflection(at: now.addingTimeInterval(-3 * 86_400), in: context)
+            try context.save()
+            let insights = try context.fetch(FetchDescriptor<Insight>())
+            try await withTier(.free) {
+                let viewModel = InsightViewModel()
+                await viewModel.loadNudge(entries: two, insights: insights, context: context)
+                guard case .subscriptionRequired = viewModel.nudgeState else {
+                    Issue.record("got \(viewModel.nudgeState)"); return
+                }
+            }
+        }
+
+        @Test func titlesSkipPhotoTokens() {
+            #expect(firstWordsLine(of: "[[mirror-photo-0]]\n\nSynthetic first words\nMore") == "Synthetic first words")
+            #expect(firstWordsLine(of: "[[mirror-photo-0]]\n[[mirror-photo-1]]") == "")
+            #expect(firstWordsLine(of: "  Synthetic line  \n[[mirror-photo-0]]") == "Synthetic line")
+        }
+
         // MARK: M7
 
         @Test func moodBackfillBatchSkipsWhatCantGetAMood() throws {

@@ -133,6 +133,17 @@ struct CalendarHeatmap: View {
         monthDays.reduce(0) { $0 + (dayCache[cal.startOfDay(for: $1)]?.count ?? 0) }
     }
 
+    /// Whether the month strip draws its mood-mark line. Before the day cache lands (cold launch)
+    /// it's read from `entries` directly: from the cache alone, the strip drew without marks and
+    /// grew about 10 pt a moment later (audit gap 11). A scan that stops at the first match.
+    private var monthHasEntries: Bool {
+        guard dayCache.isEmpty else { return monthEntryCount > 0 }
+        guard let first = monthDays.first, let last = monthDays.last,
+              let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: last)) else { return false }
+        let start = cal.startOfDay(for: first)
+        return entries.contains { $0.createdAt >= start && $0.createdAt < end }
+    }
+
     private func periodSubtitle(_ count: Int) -> LocalizedStringKey {
         switch count {
         case 0: return "no entries"
@@ -577,7 +588,7 @@ struct CalendarHeatmap: View {
             )
 
             let weeks = monthWeeks
-            let showsMarks = monthEntryCount > 0
+            let showsMarks = monthHasEntries
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 0) {

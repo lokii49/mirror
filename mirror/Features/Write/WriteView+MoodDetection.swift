@@ -58,9 +58,15 @@ extension WriteView {
         let text = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
         isDetectingMood = true
+        let generation = draftGeneration
         Task {
             let detected = try? await InsightService.detectEmotion(text: text)
             await MainActor.run {
+                // Saved or discarded meanwhile: the suggestion belonged to that draft.
+                guard generation == draftGeneration else {
+                    isDetectingMood = false
+                    return
+                }
                 if let detected, MirrorTheme.moodOptions.contains(detected) {
                     viewModel.selectedMood = detected
                     moodWasSuggested = true

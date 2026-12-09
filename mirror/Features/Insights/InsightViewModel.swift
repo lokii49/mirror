@@ -142,14 +142,6 @@ final class InsightViewModel {
         let today = DateHelpers.dayIdentifier(for: now)
         let coordinatorKey = "nudge_\(today)"
 
-        // Readable entries only, as `runDailyNudgeIfNeeded` counts them: with a photo-only entry or
-        // a failed transcription among three, the card promised a reflection the runner never made
-        // (backlog A11). Stops after three, so it decrypts at most a few entries.
-        let readable = entries.lazy.filter(InsightService.hasReadableContext).prefix(3).count
-        guard readable >= 3 else {
-            return .needsMoreEntries(3 - readable)
-        }
-
         let startOfYesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: now)) ?? .distantPast
         let journalDayStart = DateHelpers.journalDayStart(for: now)
         // A reflection still current for the card: today's, one made earlier in this 4 AM journal
@@ -174,6 +166,16 @@ final class InsightViewModel {
         if !realNudges.isEmpty && !SubscriptionService.shared.isSubscribed {
             if let latest = realNudges.max(by: { $0.generatedAt < $1.generatedAt }), isCurrent(latest) { return .loaded(latest) }
             return .subscriptionRequired
+        }
+
+        // After the Free block: a Free user who has had their reflection is never promised another
+        // ("N more entries to go") after deleting entries or moving them to Scratch (audit L1).
+        // Readable entries only, as `runDailyNudgeIfNeeded` counts them: with a photo-only entry or
+        // a failed transcription among three, the card promised a reflection the runner never made
+        // (backlog A11). Stops after three, so it decrypts at most a few entries.
+        let readable = entries.lazy.filter(InsightService.hasReadableContext).prefix(3).count
+        guard readable >= 3 else {
+            return .needsMoreEntries(3 - readable)
         }
 
         // Newest wins, not first: a retried fallback inserts a new row for today rather than

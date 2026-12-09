@@ -135,6 +135,9 @@ struct WriteView: View {
     @State var loadedContentHash: Int = 0
     /// The entry's photos as opened, for its edit draft's tokens (`EditDraftPhotos`, audit W6).
     @State var loadedPhotoDataArray: [Data] = []
+    /// Goes up each time the editor is cleared (save, discard): a mood suggestion still running
+    /// for the previous draft must not land on the next one (audit W7).
+    @State var draftGeneration = 0
     /// What the draft store actually holds for this editor (shown as a status label).
     @State var draftSaveState: DraftSaveState = .idle
     @State var attachmentsSaved = true

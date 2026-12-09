@@ -263,13 +263,10 @@ struct EntryDetailView: View {
         .task(id: entry.id) {
             contentUnreadable = entry.contentDecryptionFailed
             let text = entry.text
-            let prefix = text
-                .components(separatedBy: .whitespacesAndNewlines)
-                .prefix(6)
-                .joined(separator: " ")
-            relatedInsight = insights.first { insight in
-                insight.content.localizedCaseInsensitiveContains(prefix)
-            }
+            // The reflection about this entry's day, as the Mac pane finds it. A six-word prefix
+            // match showed any digest or Ask answer containing "tired" for an entry reading
+            // "Tired" (audit L3).
+            relatedInsight = findReflection()
             displayedWordCount = strippedWordCount(text)
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -348,6 +345,36 @@ struct EntryDetailView: View {
             .scaledFont(16, weight: .semibold)
             .foregroundStyle(Color.accentColor)
             .disabled(entry.textDecryptionFailed || contentUnreadable)
+    }
+
+    /// The daily reflection about this entry's day (iOS "mirror noticed" card since audit L3, Mac pane), newest first, through the same `reflectedDay`
+    /// the Today card and the Past list use. Replaces a six-word prefix match that found an
+    /// insight only when it happened to quote the entry's opening words. Fallback cards are
+    /// skipped. A reflection about day D is generated on D or within the fortnight after it (the
+    /// Past list's window), so only those rows are decrypted and checked.
+    private func findReflection() -> Insight? {
+        #if os(macOS)
+        let readable = insightEntries
+        #else
+        // iOS holds no whole-journal query (audit 2026-11-04): fetch only the fortnight the
+        // reflection can be about, which is all `reflectedDay` needs to tell the day.
+        let from = DateHelpers.journalDayStart(for: entry.createdAt)
+        let to = from.addingTimeInterval(15 * 86_400)
+        let nearby = (try? modelContext.fetch(FetchDescriptor<Entry>(
+            predicate: #Predicate { $0.createdAt >= from && $0.createdAt < to },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
+        let readable = InsightScope(context: modelContext).filter(nearby)
+        #endif
+        let day = DateHelpers.journalDay(of: entry.createdAt)
+        let window = day...day.addingTimeInterval(14 * 86_400)
+        return insights
+            .filter { $0.type == .dailyNudge && window.contains($0.generatedAt) }
+            .sorted { $0.generatedAt > $1.generatedAt }
+            .first { insight in
+                !InsightService.isUngroundedFallback(insight.content)
+                    && !InsightService.isUnsupportedLanguageNotice(insight.content)
+                    && InsightService.reflectedDay(of: insight, entriesNewestFirst: readable) == day
+            }
     }
 
     #if os(macOS)
@@ -443,7 +470,7 @@ struct EntryDetailView: View {
         .task(id: entry.id) {
             contentUnreadable = entry.contentDecryptionFailed
             displayedWordCount = strippedWordCount(entry.text)
-            macReflection = macFindReflection()
+            macReflection = findReflection()
             macRelatedEntries = []
             await macLoadRelated()
         }
@@ -459,24 +486,6 @@ struct EntryDetailView: View {
     }
 
     // MARK: Mac reader: the day's reflection and related entries
-
-    /// The daily reflection about this entry's day, newest first, through the same `reflectedDay`
-    /// the Today card and the Past list use. Replaces a six-word prefix match that found an
-    /// insight only when it happened to quote the entry's opening words. Fallback cards are
-    /// skipped. A reflection about day D is generated on D or within the fortnight after it (the
-    /// Past list's window), so only those rows are decrypted and checked.
-    private func macFindReflection() -> Insight? {
-        let day = DateHelpers.journalDay(of: entry.createdAt)
-        let window = day...day.addingTimeInterval(14 * 86_400)
-        return insights
-            .filter { $0.type == .dailyNudge && window.contains($0.generatedAt) }
-            .sorted { $0.generatedAt > $1.generatedAt }
-            .first { insight in
-                !InsightService.isUngroundedFallback(insight.content)
-                    && !InsightService.isUnsupportedLanguageNotice(insight.content)
-                    && InsightService.reflectedDay(of: insight, entriesNewestFirst: insightEntries) == day
-            }
-    }
 
     /// How far back "Related entries" looks: the newest readable entries, not the whole journal.
     /// Every candidate is decrypted on the main actor (the list's snapshot exists so scrolling
@@ -775,11 +784,7 @@ private struct OnThisDaySection: View {
                             .scaledFont(11)
                             .foregroundStyle(MirrorTheme.textTertiary)
                     }
-                    let preview = past.text
-                        .components(separatedBy: .newlines)
-                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                        .filter { !$0.isEmpty }
-                        .first ?? ""
+                    let preview = firstWordsLine(of: past.text)
                     if !preview.isEmpty {
                         Text(preview)
                             .font(.system(size: 14, weight: .regular, design: writingFontDesign(for: past)))
@@ -831,12 +836,7 @@ private struct MacRelatedEntryRow: View {
 
     private var mood: String? { entry.mood.flatMap { $0.isEmpty ? nil : $0 } }
     private var moodColor: Color { mood.map { MirrorTheme.moodColor(for: $0) } ?? MacTokens.accent }
-    private var firstLine: String {
-        entry.text
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty } ?? ""
-    }
+    private var firstLine: String { firstWordsLine(of: entry.text) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

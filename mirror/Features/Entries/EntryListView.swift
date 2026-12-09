@@ -244,7 +244,8 @@ struct EntriesTabView: View {
         // (see entryList(_:)) — excluded here so they don't also render twice.
         // Deliberate: a month's "N entries" header counts only what's rendered
         // in that section, not the pinned ones that moved up top.
-        let pinnedRows = result.filter(\.isPinned).map { EntryRowRef(id: $0.id, entry: $0) }
+        // Ranked search keeps the rank order: pinned entries sat above better matches (audit gap 12).
+        let pinnedRows = ranked ? [] : result.filter(\.isPinned).map { EntryRowRef(id: $0.id, entry: $0) }
         let calendar = Calendar.current
         let groups = Dictionary(grouping: result.filter { !$0.isPinned }) { entry -> Date in
             let comps = calendar.dateComponents([.year, .month], from: entry.createdAt)
@@ -252,7 +253,7 @@ struct EntriesTabView: View {
         }
 
         let monthSortAscending = sortOrder == .oldestFirst
-        let groupedByMonth = ranked ? [EntryMonthGroup(date: .distantPast, rows: result.filter { !$0.isPinned }.map { EntryRowRef(id: $0.id, entry: $0) })].filter { !$0.rows.isEmpty } : groups.keys.sorted(by: monthSortAscending ? (<) : (>)).map { month in
+        let groupedByMonth = ranked ? [EntryMonthGroup(date: .distantPast, rows: result.map { EntryRowRef(id: $0.id, entry: $0) })].filter { !$0.rows.isEmpty } : groups.keys.sorted(by: monthSortAscending ? (<) : (>)).map { month in
             let monthEntries = groups[month, default: []]
             let sortedMonthEntries: [Entry]
             switch sortOrder {

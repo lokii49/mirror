@@ -8,7 +8,7 @@ import Foundation
 /// Lists are space-separated. A word ending in `-` is a stem that matches any word starting with
 /// it (Russian case endings, German compounds). Words are compared after the same folding as
 /// `ThemeExtractionService.makeTerm` keys (lowercased, diacritic-folded).
-struct BrainTopic: Sendable {
+nonisolated struct BrainTopic: Sendable {
     /// Stable node id, also the layout seed.
     let id: String
     let label: String
@@ -16,7 +16,7 @@ struct BrainTopic: Sendable {
     let words: [String: String]
 }
 
-enum BrainTopics {
+nonisolated enum BrainTopics {
     static let all: [BrainTopic] = [
         BrainTopic(id: "topic.work", label: String(localized: "Work"), words: [
             "en": "work job boss manager office meeting standup deadline project client colleague coworker team report presentation email promotion career interview shift workplace company startup task workload sprint desk scope customer contract business overtime layoff",
