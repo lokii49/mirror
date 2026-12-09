@@ -32,6 +32,7 @@ struct ContentView: View {
     @State private var selectedSidebarItem: AppSidebarItem? = ContentView.launchTab == 0 ? .entries : ContentView.launchTab == 2 ? .insights : .write
     @State private var insightViewModel = InsightViewModel()
     @State private var showPaywall = false
+    @State private var paywallTier: PaywallView.PaywallTier = .core
     @State private var entriesNavResetID = UUID()
     /// Tapping Entries in the tab bar while already on it: the list scrolls back to the top (or
     /// closes the open reader first). Insights gets this from the system; the Entries list sits
@@ -329,7 +330,7 @@ struct ContentView: View {
             )
         }
         .sheet(isPresented: $showPaywall) {
-            PaywallView()
+            PaywallView(initialTier: paywallTier)
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(mode: .whatsNew)
@@ -551,6 +552,11 @@ struct ContentView: View {
             selectedTab = 2
             selectedSidebarItem = .insights
         case "upgrade":
+            // `?tier=deep` from a Deep-locked widget (Monthly Report); a Core subscriber is only
+            // ever offered Deep (audit M1).
+            let asksDeep = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "tier" }?.value == "deep"
+            paywallTier = asksDeep || SubscriptionService.shared.tier == .core ? .deep : .core
             showPaywall = true
         case "entry":
             if let idString = url.pathComponents.dropFirst().first,

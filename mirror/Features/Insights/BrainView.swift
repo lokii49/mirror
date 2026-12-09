@@ -87,7 +87,7 @@ struct BrainView: View {
             }
         }
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywall) { PaywallView(initialTier: .deep) }  // a Deep lock (audit M1)
         .sheet(item: $selectedNode) { node in
             BrainNodeDetailSheet(
                 node: node,

@@ -120,7 +120,7 @@ struct MonthlyReportView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywall) { PaywallView(initialTier: .deep) }  // a Deep lock (audit M1)
         .task {
             await viewModel.loadMonthlyReport(entries: entries, insights: insights, context: modelContext)
         }

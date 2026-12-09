@@ -156,7 +156,7 @@ private struct MonthlyReportLockedView: View {
         .containerBackground(for: .widget) {
             LinearGradient(colors: [wBgTop.opacity(0.8), wBgBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
         }
-        .widgetURL(URL(string: "mirror://upgrade"))
+        .widgetURL(URL(string: "mirror://upgrade?tier=deep"))
     }
 }
 
