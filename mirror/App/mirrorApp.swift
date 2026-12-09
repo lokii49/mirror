@@ -114,6 +114,10 @@ struct mirrorApp: App {
         if CloudKitSchemaSeed.isRemovalRequested, MirrorModelContainer.isStoreAvailable {
             CloudKitSchemaSeed.removeSeed(context: sharedModelContainer.mainContext)
         }
+        if WipeTestProbe.isRequested, MirrorModelContainer.isStoreAvailable {
+            let container = sharedModelContainer
+            Task { @MainActor in await WipeTestProbe.run(container: container) }
+        }
         #endif
         #if DEBUG
         // `--perfSeed=N`: fill the synthetic scratch store once (PerfSeed.swift). Before first frame.
@@ -338,6 +342,9 @@ struct mirrorApp: App {
                 // Request notification permission for users who completed onboarding before
                 // the permission prompt was added (status .notDetermined = never asked).
                 if !perfRun {
+                    // Delete Everything's iCloud wipe that couldn't reach iCloud at the time.
+                    let wipeContext = sharedModelContainer.mainContext
+                    Task { @MainActor in await JournalCloudWipe.retryIfPending(context: wipeContext) }
                     Task {
                         await requestNotificationPermissionIfNeeded()
                         migrateToUnifiedDailyReminder()

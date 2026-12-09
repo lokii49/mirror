@@ -15,6 +15,10 @@ struct ArchiveSettingsView: View {
 
     @State private var iCloudStatus: ICloudStatus = .checking
     @State private var showDeleteConfirmation = false
+    /// Delete Everything's iCloud result, shown after the erase and as a row while it failed.
+    @State private var wipeOutcome: JournalCloudWipe.Outcome? = JournalCloudWipe.lastOutcome
+    @State private var wipeMessage: String?
+    @State private var showWipeRetryConfirmation = false
     @State private var showImportPicker = false
     @State private var importResultMessage: String?
     @State private var showImportResult = false
@@ -158,7 +162,35 @@ struct ArchiveSettingsView: View {
                         Button("Delete Everything", role: .destructive) { deleteAllData() }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("Permanently deletes all entries, mood check-ins and insights from this device and iCloud. Cannot be undone.")
+                        Text("Deletes all entries, check-ins and insights from this device and from iCloud. Your other devices remove them when they next connect. This can't be undone.")
+                    }
+
+                    if wipeOutcome == .failed || wipeOutcome == .waiting {
+                        SettingsDivider()
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(wipeOutcome == .failed
+                                 ? String(localized: "iCloud couldn't be cleared.")
+                                 : String(localized: "iCloud clears when you're back online."))
+                                .scaledFont(13, weight: .regular, design: .default)
+                                .foregroundStyle(MirrorTheme.textSecondary)
+                            Spacer()
+                            if wipeOutcome == .failed {
+                                Button("Try again") { showWipeRetryConfirmation = true }
+                                    .scaledFont(13, weight: .semibold, design: .default)
+                                    .foregroundStyle(MirrorTheme.primary)
+                                    .buttonStyle(.plain)
+                            }
+                        }
+                        .confirmationDialog(
+                            "Clear iCloud?",
+                            isPresented: $showWipeRetryConfirmation,
+                            titleVisibility: .visible
+                        ) {
+                            Button("Clear iCloud", role: .destructive) { retryCloudWipe() }
+                            Button("Cancel", role: .cancel) {}
+                        } message: {
+                            Text("This also deletes everything you've written since Delete Everything, from iCloud and from your other devices. This can't be undone.")
+                        }
                     }
                 }
             }
@@ -193,6 +225,11 @@ struct ArchiveSettingsView: View {
                 importResultMessage = String(localized: "Could not read file.")
                 showImportResult = true
             }
+        }
+        .alert("Delete Everything", isPresented: Binding(get: { wipeMessage != nil }, set: { if !$0 { wipeMessage = nil } })) {
+            Button("OK") { wipeMessage = nil }
+        } message: {
+            Text(wipeMessage ?? "")
         }
         .alert("Import", isPresented: $showImportResult) {
             Button("OK") { importResultMessage = nil }
@@ -328,6 +365,22 @@ struct ArchiveSettingsView: View {
 
     private func deleteAllData() {
         JournalErase.eraseEverything(context: modelContext)
+        // The zone goes after the local erase (which saves the synced erasure marker); the
+        // message says what actually happened in iCloud (owner, 2026-12-09).
+        Task { @MainActor in
+            let outcome = await JournalCloudWipe.wipe()
+            wipeOutcome = outcome
+            wipeMessage = JournalCloudWipe.message(for: outcome)
+        }
+    }
+
+    private func retryCloudWipe() {
+        JournalCloudWipe.clearFailure()
+        Task { @MainActor in
+            let outcome = await JournalCloudWipe.wipe()
+            wipeOutcome = outcome
+            wipeMessage = JournalCloudWipe.message(for: outcome)
+        }
     }
 
     private func checkiCloudStatus() async {
