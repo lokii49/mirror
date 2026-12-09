@@ -59,6 +59,53 @@ extension SharedLLMState {
             #expect(CalendarHeatmap.yearRowWeekday(row: 0, firstWeekday: 2).symbolIndex == 1)
         }
 
+        // MARK: M3
+
+        private func at(_ day: Int, _ hour: Int, _ minute: Int = 0) -> Date {
+            Calendar.current.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
+        }
+
+        private func reflection(at date: Date, in context: ModelContext) {
+            let row = Insight(type: .dailyNudge, content: #"You wrote, "Synthetic evening sentence." You seem calm."#,
+                              periodIdentifier: DateHelpers.dayIdentifier(for: date), generatedByEngine: .gemma)
+            row.generatedAt = date
+            context.insert(row)
+        }
+
+        private func entry(at date: Date, in context: ModelContext) {
+            let e = Entry(text: "Synthetic entry written for the midnight check.", mood: "Content")
+            e.createdAt = date
+            context.insert(e)
+        }
+
+        /// Write at 9:50 PM, reflection at 10:05 PM, write again at 11:30 PM: at 12:10 AM the
+        /// calendar day has no row, but it's the same journal day, so no second reflection (M3).
+        @Test func noSecondReflectionAboutTheSameEveningAfterMidnight() throws {
+            UserDefaults.standard.removeObject(forKey: mirrorApp.extraReflectionFailedAttemptKey)
+            let context = try makeContext()
+            entry(at: at(8, 21, 50), in: context)
+            reflection(at: at(8, 22, 5), in: context)
+            entry(at: at(8, 23, 30), in: context)
+            try context.save()
+            #expect(!mirrorApp.dailyReflectionMayBeDue(context: context, now: at(9, 0, 10)))
+            // The next journal day (from 4 AM) with new writing gets its own.
+            entry(at: at(9, 8, 30), in: context)
+            try context.save()
+            #expect(mirrorApp.dailyReflectionMayBeDue(context: context, now: at(9, 9)))
+        }
+
+        /// The existing exception still holds: tonight's reflection read only earlier days, and the
+        /// person wrote tonight since, so one more is allowed (also after midnight).
+        @Test func theWroteSinceExceptionStillAppliesAfterMidnight() throws {
+            UserDefaults.standard.removeObject(forKey: mirrorApp.extraReflectionFailedAttemptKey)
+            let context = try makeContext()
+            entry(at: at(7, 20), in: context)
+            reflection(at: at(8, 22, 5), in: context)
+            entry(at: at(8, 23, 30), in: context)
+            try context.save()
+            #expect(mirrorApp.dailyReflectionMayBeDue(context: context, now: at(9, 0, 10)))
+        }
+
         // MARK: M7
 
         @Test func moodBackfillBatchSkipsWhatCantGetAMood() throws {

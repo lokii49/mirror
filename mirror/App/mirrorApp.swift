@@ -708,8 +708,8 @@ struct mirrorApp: App {
     /// entries are fetched (and decrypted). "Today" is the journal day (from 4 AM): writing just
     /// after midnight belongs to the night before, so it doesn't use up today's second reflection.
     @MainActor
-    static func anotherReflectionAllowed(after newestToday: Insight, context: ModelContext) -> Bool {
-        let startOfToday = DateHelpers.journalDayStart(for: Date())
+    static func anotherReflectionAllowed(after newestToday: Insight, context: ModelContext, now: Date = Date()) -> Bool {
+        let startOfToday = DateHelpers.journalDayStart(for: now)
         // Notes in a collection kept out of insights don't call for another reflection.
         let todayEntries = InsightScope(context: context)
             .filter((try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= startOfToday }))) ?? [])
@@ -732,12 +732,31 @@ struct mirrorApp: App {
     /// The background catch-up used `!hasDailyNudgeForToday`, which skipped the same-day second
     /// reflection when the user saved and left the app right away.
     @MainActor
-    static func dailyReflectionMayBeDue(context: ModelContext) -> Bool {
-        let today = DateHelpers.dayIdentifier(for: Date())
+    static func dailyReflectionMayBeDue(context: ModelContext, now: Date = Date()) -> Bool {
+        let today = DateHelpers.dayIdentifier(for: now)
         let rows = (try? context.fetch(FetchDescriptor<Insight>(predicate: #Predicate { $0.periodIdentifier == today }))) ?? []
         guard let newestToday = rows.filter({ $0.type == .dailyNudge }).max(by: { $0.generatedAt < $1.generatedAt }),
-              !InsightService.isUngroundedFallback(newestToday.content) else { return true }
-        return anotherReflectionAllowed(after: newestToday, context: context)
+              !InsightService.isUngroundedFallback(newestToday.content) else {
+            if let earlier = realReflectionEarlierThisJournalDay(today: today, context: context, now: now) {
+                return anotherReflectionAllowed(after: earlier, context: context, now: now)
+            }
+            return true
+        }
+        return anotherReflectionAllowed(after: newestToday, context: context, now: now)
+    }
+
+    /// The newest real daily reflection made since today's journal day began (4 AM) but on an
+    /// earlier calendar day: one made at 10 PM when it is now 12:10 AM. Rows are keyed by calendar
+    /// day, so after midnight the day looked empty and a second reflection about the same evening
+    /// was made about two hours after the first, against the 24h rule (audit M3, owner 2026-12-09).
+    /// It counts as today's reflection: another one needs `allowsAnotherReflectionToday`.
+    @MainActor
+    static func realReflectionEarlierThisJournalDay(today: String, context: ModelContext, now: Date) -> Insight? {
+        let start = DateHelpers.journalDayStart(for: now)
+        let rows = (try? context.fetch(FetchDescriptor<Insight>(predicate: #Predicate { $0.generatedAt >= start }))) ?? []
+        return rows
+            .filter { $0.type == .dailyNudge && $0.periodIdentifier != today && !InsightService.isUngroundedFallback($0.content) }
+            .max { $0.generatedAt < $1.generatedAt }
     }
 
     @MainActor
@@ -772,6 +791,15 @@ struct mirrorApp: App {
             guard anotherReflectionAllowed(after: newestToday, context: context) else {
                 #if DEBUG
                 print("[nudge] blocked: newestToday-is-real")
+                #endif
+                return
+            }
+            isExtraReflection = true
+        } else if let earlier = realReflectionEarlierThisJournalDay(today: today, context: context, now: Date()) {
+            // Past midnight, before 4 AM: tonight's reflection is on yesterday's calendar row (M3).
+            guard anotherReflectionAllowed(after: earlier, context: context) else {
+                #if DEBUG
+                print("[nudge] blocked: real reflection earlier this journal day")
                 #endif
                 return
             }
