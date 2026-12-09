@@ -420,8 +420,8 @@ final class InsightViewModel {
         // showing something actionable matters more there.
         guard DateHelpers.isInLastWeekOfMonth(now) else {
             // The first week of a month shows last month's report, made in that month's last
-            // week: the 2nd's "report is ready" notice opened onto "waiting for month end" (UI 8,
-            // owner 2026-12-09).
+            // week, instead of "waiting for month end" the moment the month turns (UI 8, owner
+            // 2026-12-09). The "ready" notice no longer repeats on the 2nd (H2).
             if let lastMonth = Self.previousMonthIdentifier(now: now, calendar: cal),
                cal.component(.day, from: now) <= 7,
                let prior = insights

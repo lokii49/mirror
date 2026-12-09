@@ -59,7 +59,9 @@ struct WriteToolbar: ToolbarContent {
             .preferringVerticalBar()
         }
 
-        if let cancel, isExistingEntry {
+        // Not during Delete's Undo countdown (the editor is cleared then, and leaving would keep that
+        // empty text as the edit draft) or while a picture is still being attached.
+        if let cancel, isExistingEntry, !pendingDelete, !isAddingAttachment {
             ToolbarItem(placement: .topBarLeading) {
                 Button("Cancel", action: cancel)
                     .accessibilityHint("Keeps your changes as a draft")

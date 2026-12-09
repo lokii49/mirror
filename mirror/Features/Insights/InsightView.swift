@@ -1288,6 +1288,12 @@ private struct ExplorationTile: View {
                     tileTitle(titleSize).lineLimit(1)
                     tileBadge
                 }
+                // A slightly smaller title first, as minimumScaleFactor did before (ViewThatFits
+                // measures the unscaled width), so default-size tiles don't stack for a few points.
+                HStack(spacing: 6) {
+                    tileTitle(titleSize * 0.85).lineLimit(1)
+                    tileBadge
+                }
                 VStack(alignment: .leading, spacing: 4) {
                     tileTitle(titleSize).lineLimit(2)
                     tileBadge

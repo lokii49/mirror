@@ -44,7 +44,14 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         if let first = cells.first { first.tap() }
         sleep(1)
         shot(app, "selection bar one selected")
-        XCTAssertTrue(app.buttons["Done"].exists, "Done is missing from the selection bar")
+        // On screen and tappable, not only present: a row too wide runs off the edge.
+        let done = app.buttons["Done"]
+        let window = app.windows.firstMatch.frame
+        XCTAssertTrue(done.exists && done.isHittable && window.contains(done.frame), "Done is off the selection bar")
+        for name in ["Move to", "Delete"] {
+            let b = app.buttons[name]
+            XCTAssertTrue(b.exists && window.contains(b.frame), "\(name) is off the selection bar")
+        }
         app.terminate()
     }
 

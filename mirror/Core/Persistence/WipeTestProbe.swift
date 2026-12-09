@@ -43,8 +43,8 @@ enum WipeTestProbe {
         if args.contains("--wipeTestErase") {
             try? await Task.sleep(for: .seconds(20))
             await snapshot(context: context, label: "before-erase")
-            let erasedAt = Date()
             JournalErase.eraseEverything(context: context)
+            let erasedAt = Date()
             let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
             log(["event": "erased", "outcome": outcome.rawValue])
         }

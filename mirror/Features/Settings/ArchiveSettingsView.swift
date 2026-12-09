@@ -377,8 +377,9 @@ struct ArchiveSettingsView: View {
     }
 
     private func deleteAllData() {
-        let erasedAt = Date()
         JournalErase.eraseEverything(context: modelContext)
+        // After the erase's save: only an export that starts after it carries the deletions.
+        let erasedAt = Date()
         // The erase's deletions sync like any other; the message says whether iCloud has them
         // yet (owner, 2026-12-09). Never deletes the CloudKit zone: see JournalCloudWipe.
         Task { @MainActor in

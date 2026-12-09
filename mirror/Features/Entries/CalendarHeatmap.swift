@@ -478,8 +478,11 @@ struct CalendarHeatmap: View {
 
     @ViewBuilder
     private func monthStripCell(for date: Date, showsMarks: Bool) -> some View {
-        // At least 36 wide; wider when large text makes the numeral wider (the strip scrolls).
-        paperDayCell(for: date, numeralSize: 17, showsMarks: showsMarks).frame(minWidth: 36)
+        // 36 wide, as before; at accessibility sizes as wide as the grown numeral needs (the strip
+        // scrolls). A bare minWidth in the scroll view left today's fill at the digits' own width.
+        paperDayCell(for: date, numeralSize: 17, showsMarks: showsMarks)
+            .frame(width: typeSize.isAccessibilitySize ? nil : 36)
+            .frame(minWidth: 36)
     }
 
     /// Paper & Ink (owner 2026-11-07): a serif numeral on the page, today filled in plum, and a
