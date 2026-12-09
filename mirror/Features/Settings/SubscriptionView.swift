@@ -61,6 +61,7 @@ struct SubscriptionView: View {
                 }
             }
         }
+        .modifier(PurchaseConfirmationToast(showsErrors: true))
         .task {
             await subscriptionService.refresh()
             await subscriptionService.loadProducts()
@@ -231,6 +232,13 @@ struct SubscriptionView: View {
                                         Text(subtitle).scaledFont(12)
                                             .foregroundStyle(.secondary)
                                     }
+                                    // Gap 3 (owner picked A, 2026-12-09): the trial the Settings
+                                    // card promises, on the plan rows too, only while this Apple
+                                    // ID can still use it.
+                                    if let length = trialLength(package) {
+                                        Text("Free for \(length)").scaledFont(12, weight: .medium)
+                                            .foregroundStyle(MirrorTheme.primary)
+                                    }
                                 }
                                 Spacer()
                                 Text(package.storeProduct.localizedPriceString)
@@ -284,10 +292,13 @@ struct SubscriptionView: View {
             }
             return "Billed yearly"
         default:
-            guard subscriptionService.isTrialEligible(package),
-                  let length = PaywallView.freeTrialLength(package) else { return nil }
-            return "Free for \(length)"
+            return nil
         }
+    }
+
+    private func trialLength(_ package: Package) -> String? {
+        guard subscriptionService.isTrialEligible(package) else { return nil }
+        return PaywallView.freeTrialLength(package)
     }
 
     private var manageSection: some View {

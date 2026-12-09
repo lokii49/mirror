@@ -47,6 +47,10 @@ final class SubscriptionService {
     private(set) var activeProductIDs: Set<String> = []
     /// One-line result of a Restore tap that found nothing to restore (not an error).
     private(set) var restoreMessage: String?
+    /// A purchase or restore that changed nothing on screen (UI 3, owner picked a toast,
+    /// 2026-12-09): a switch Apple schedules for the next renewal, or a restore that finds the
+    /// plan already active. `PurchaseConfirmationToast` shows it and clears it.
+    var confirmation: String?
     /// RevenueCat's current app user ID, for the support row in Settings. Re-read after the launch
     /// iCloud login and on every customer info update, so a Settings screen opened before the
     /// login finished doesn't keep showing the anonymous ID.
@@ -143,6 +147,7 @@ final class SubscriptionService {
     func clearMessages() {
         purchaseError = nil
         restoreMessage = nil
+        confirmation = nil
     }
 
     func loadProducts() async {
@@ -162,6 +167,9 @@ final class SubscriptionService {
             Self.publishPricesToWidgets(core: localizedMonthlyPrice(for: .core),
                                         deep: localizedMonthlyPrice(for: .deep))
             await loadTrialEligibility()
+            // A store that answers with no products (a storefront hiccup, a missing offering) is
+            // a failed load too: the paywall showed a spinner and a grey Subscribe forever (gap 1).
+            productsLoadFailed = !hasProducts
         } catch {
             // A cached list from an earlier load is still good; only an empty paywall needs a retry.
             productsLoadFailed = !hasProducts
@@ -190,9 +198,14 @@ final class SubscriptionService {
         defer { isPurchasing = false }
 
         do {
+            let tierBefore = tier
             let result = try await Purchases.shared.purchase(package: package)
             guard !result.userCancelled else { return }
             updateTier(from: result.customerInfo)
+            if Self.changeWaitsForRenewal(tierBefore: tierBefore, tierAfter: tier,
+                                          bought: package.storeProduct.productIdentifier, active: activeProductIDs) {
+                confirmation = String(localized: "Your new plan starts at your next renewal.")
+            }
         } catch ErrorCode.purchaseCancelledError {
             // Closing the App Store sheet is a choice, not a failure: no red text.
         } catch ErrorCode.paymentPendingError {
@@ -202,6 +215,13 @@ final class SubscriptionService {
         }
     }
 
+    /// A paid plan that stays the same after a purchase of a product not yet active: Apple moves
+    /// a same-level switch (monthly ↔ yearly) or a downgrade to the next renewal.
+    nonisolated static func changeWaitsForRenewal(tierBefore: SubscriptionTier, tierAfter: SubscriptionTier,
+                                                  bought: String, active: Set<String>) -> Bool {
+        tierBefore != .free && tierAfter == tierBefore && !active.contains(bought)
+    }
+
     func restorePurchases() async {
         clearMessages()
         do {
@@ -209,6 +229,8 @@ final class SubscriptionService {
             updateTier(from: customerInfo)
             if customerInfo.entitlements.active.isEmpty {
                 restoreMessage = String(localized: "No active subscription found for this Apple ID.")
+            } else {
+                confirmation = String(localized: "Your plan is active.")
             }
         } catch {
             purchaseError = error.localizedDescription
