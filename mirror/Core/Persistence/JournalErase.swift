@@ -38,6 +38,9 @@ enum JournalErase {
         WidgetBridge.clearJournalDerived()
         // And the lock-screen reminder, which can quote a line of today's reflection.
         Task { await NotificationService.dropNudgePreview() }
+        // A digest or report "ready" for writing that's gone.
+        NotificationService.cancelWeeklyDigestNotice(removeDelivered: true)
+        NotificationService.cancelMonthlyReportNotice(removeDelivered: true)
         // Scratch reminders: EntryTrash cancels them, but these entries are deleted directly.
         Task { await ScratchReminders.cancelAll() }
     }

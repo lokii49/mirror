@@ -234,26 +234,18 @@ enum NotificationService {
         try? await center.add(request)
     }
 
-    /// Core subscribers only — Sunday 7AM repeating. Schedules (or re-schedules)
-    /// whenever the weekly digest generates so it's always armed for the next Sunday.
-    static func scheduleWeeklyDigest() async {
-        guard await isAuthorized() else { return }
-        let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [digestID])
-
-        let content = UNMutableNotificationContent()
-        content.title = title
-        content.body = String(localized: "Your weekly reflection is ready.", comment: "Push notification body for weekly digest")
-        content.sound = .default
-
-        var components = DateComponents()
-        components.weekday = 1
-        components.hour = 7
-        components.minute = 0
-
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: digestID, content: content, trigger: trigger)
-        try? await center.add(request)
+    /// "Your weekly reflection is ready." once, for the digest just saved (`digestText`): at 7:00
+    /// when it was made earlier that morning (the nightly pass, the overnight refresh), else right
+    /// away. Never for the fallback card. It used to be a request repeating every Sunday 7:00, so
+    /// it kept saying "ready" after a lapse to Free, in weeks with no digest and after a fallback
+    /// (audit H2, 2026-12-09). Callers skip it while the app is in front: the digest is on screen.
+    static func announceWeeklyDigest(digestText: String, now: Date = Date()) async {
+        guard !InsightService.isUngroundedFallback(digestText) else { return }
+        await announceReady(
+            id: digestID,
+            body: String(localized: "Your weekly reflection is ready.", comment: "Push notification body for weekly digest"),
+            at: readyFireDate(now: now, hour: 7)
+        )
     }
 
     /// Deep subscribers only — fires immediately when 3+ consecutive negative moods detected.
@@ -277,25 +269,63 @@ enum NotificationService {
         try? await center.add(request)
     }
 
-    /// Deep subscribers only — fires on the 2nd of each month at 9AM to surface monthly report.
-    static func scheduleMonthlyReportReminder() async {
+    /// Deep only. "Your monthly deep report is ready." once, for the report just saved: at 9:00
+    /// when it was made earlier that morning, else right away; never for the fallback. It used to
+    /// repeat on the 2nd of every month, also after losing Deep and in months with no report (H2).
+    static func announceMonthlyReport(reportText: String, now: Date = Date()) async {
+        guard !InsightService.isUngroundedFallback(reportText) else { return }
+        await announceReady(
+            id: monthlyReportID,
+            body: String(localized: "Your monthly deep report is ready.", comment: "Push notification body for monthly report"),
+            at: readyFireDate(now: now, hour: 9)
+        )
+    }
+
+    /// When a "ready" notice for something made at `now` goes out: at `hour` today when that's
+    /// still ahead (made overnight, announced in the morning), else in a few seconds.
+    static func readyFireDate(now: Date, hour: Int, calendar: Calendar = .current) -> Date {
+        if let morning = calendar.date(bySettingHour: hour, minute: 0, second: 0, of: now), morning > now {
+            return morning
+        }
+        return now.addingTimeInterval(5)
+    }
+
+    private static func announceReady(id: String, body: String, at date: Date) async {
         guard await isAuthorized() else { return }
         let center = UNUserNotificationCenter.current()
-        center.removePendingNotificationRequests(withIdentifiers: [monthlyReportID])
-
+        center.removePendingNotificationRequests(withIdentifiers: [id])
         let content = UNMutableNotificationContent()
         content.title = title
-        content.body = String(localized: "Your monthly deep report is ready.", comment: "Push notification body for monthly report")
+        content.body = body
         content.sound = .default
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, date.timeIntervalSinceNow), repeats: false)
+        try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
+    }
 
-        var components = DateComponents()
-        components.day = 2
-        components.hour = 9
-        components.minute = 0
+    /// A plan that no longer makes digests (Free) or reports (Free, Core), or Delete Everything:
+    /// drop any "ready" notice still waiting, and the delivered ones for a deleted journal.
+    static func cancelWeeklyDigestNotice(removeDelivered: Bool = false) {
+        cancel([digestID], removeDelivered: removeDelivered)
+    }
 
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: true)
-        let request = UNNotificationRequest(identifier: monthlyReportID, content: content, trigger: trigger)
-        try? await center.add(request)
+    static func cancelMonthlyReportNotice(removeDelivered: Bool = false) {
+        cancel([monthlyReportID], removeDelivered: removeDelivered)
+    }
+
+    private static func cancel(_ ids: [String], removeDelivered: Bool) {
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+        if removeDelivered { center.removeDeliveredNotifications(withIdentifiers: ids) }
+    }
+
+    /// 3.1.10 and earlier left "ready" requests repeating every Sunday / every 2nd. Removed on
+    /// app-active; the one-time ones this version schedules are left alone.
+    static func removeRepeatingReadyNotices() async {
+        let center = UNUserNotificationCenter.current()
+        let stale = await center.pendingNotificationRequests()
+            .filter { [digestID, monthlyReportID].contains($0.identifier) && ($0.trigger?.repeats ?? false) }
+            .map(\.identifier)
+        if !stale.isEmpty { center.removePendingNotificationRequests(withIdentifiers: stale) }
     }
 
     /// The standalone "time to write" reminder was folded into the unified
@@ -371,7 +401,18 @@ enum NotificationService {
         return trimmed[..<lastSpace].trimmingCharacters(in: .whitespaces) + "…"
     }
 
+    /// Settings › Notifications (`ProtocolSettingsView`, on by default). Every reminder scheduled
+    /// here checks it through `isAuthorized`: the switch only cancelled what was pending, and the
+    /// next app-active scheduled the check-in and the nudge again while it still read Off (audit
+    /// H1, 2026-12-09). Scratch reminders, set by hand per note, don't come through here.
+    static let enabledKey = "notificationsEnabled"
+
+    static var isEnabledInSettings: Bool {
+        UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true
+    }
+
     private static func isAuthorized() async -> Bool {
+        guard isEnabledInSettings else { return false }
         let status = await UNUserNotificationCenter.current().notificationSettings()
         return status.authorizationStatus == .authorized
             || status.authorizationStatus == .provisional

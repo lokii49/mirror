@@ -28,7 +28,7 @@ struct ProtocolSettingsView: View {
     @AppStorage("moodCheckInTimeUserSet") private var moodCheckInTimeUserSet: Bool = false
     @State private var showMoodCheckInPicker = false
 
-    @AppStorage("notificationsEnabled") private var notificationsEnabled: Bool = true
+    @AppStorage(NotificationService.enabledKey) private var notificationsEnabled: Bool = true
     @AppStorage("transcriptionLanguage") private var transcriptionLanguage: String = ""
     @AppStorage(ReflectionStyle.storageKey) private var reflectionStyleRaw: String = ReflectionStyle.gentle.rawValue
     @AppStorage(ChecklistSorting.storageKey) private var checklistSortingRaw = ""
@@ -522,7 +522,10 @@ struct ProtocolSettingsView: View {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { granted, _ in
             Task { @MainActor in
                 notificationPermission = granted ? .authorized : .denied
-                if !granted { notificationsEnabled = false }
+                if !granted { notificationsEnabled = false; return }
+                // Back on: the reminders the switch cancelled, now rather than at the next foreground.
+                applyNudgeTime(nudgeTime)
+                applyMoodCheckInEnabled(moodCheckInEnabled)
             }
         }
     }

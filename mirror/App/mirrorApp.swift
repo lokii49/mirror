@@ -607,9 +607,12 @@ struct mirrorApp: App {
                 hour: hour,
                 minute: minute
             )
+            if SubscriptionService.shared.tier != .deep { NotificationService.cancelMonthlyReportNotice() }
         } else {
             // Free (or lapsed): no "reflection is ready" left repeating from when reflections were made.
             await NotificationService.useWritingReminderBody()
+            NotificationService.cancelWeeklyDigestNotice()
+            NotificationService.cancelMonthlyReportNotice()
         }
 
         // Weekly digest only on Sunday
@@ -663,10 +666,15 @@ struct mirrorApp: App {
                 hour: hour,
                 minute: minute
             )
+            // Core no longer makes reports: no "report ready" left from a Deep plan.
+            if SubscriptionService.shared.tier != .deep { NotificationService.cancelMonthlyReportNotice() }
         } else {
             // Free (or lapsed): a nudge scheduled while every feature was free (3.1.7 and earlier
             // ran everyone as Deep) can still say "Your daily reflection is ready." every day.
             await NotificationService.useWritingReminderBody()
+            // Nor a digest or report "ready" waiting from when the plan made them.
+            NotificationService.cancelWeeklyDigestNotice()
+            NotificationService.cancelMonthlyReportNotice()
         }
 
         // Weekly digest: generate on Sundays proactively (fallback if nightly BGProcessingTask missed)
@@ -1012,6 +1020,17 @@ struct mirrorApp: App {
         return ((try? context.fetch(descriptor)) ?? []).count > 0
     }
 
+    /// Whether the person is looking at the app now (a "ready" notice would only repeat what's
+    /// on screen). False in the nightly task and the background refresh.
+    @MainActor
+    static var appIsInFront: Bool {
+        #if canImport(UIKit)
+        UIApplication.shared.applicationState == .active
+        #else
+        NSApp.isActive
+        #endif
+    }
+
     @MainActor
     static func runWeeklyDigestIfNeeded(context: ModelContext) async {
         let thisWeek = DateHelpers.digestWeekIdentifier(for: DateHelpers.now())
@@ -1063,9 +1082,8 @@ struct mirrorApp: App {
             context.insert(insight)
             try context.save()
             WidgetBridge.syncWeeklyDigest(from: context)
-            // scheduleWeeklyDigest is the sole fire — no separate one-time notification
-            // to avoid double-banner on Sunday at 7am.
-            await NotificationService.scheduleWeeklyDigest()
+            // Once, for a real digest made in the background; in front, it's already on screen.
+            if !appIsInFront { await NotificationService.announceWeeklyDigest(digestText: text) }
         } catch { /* Non-fatal */ }
     }
 
@@ -1133,7 +1151,7 @@ struct mirrorApp: App {
             context.insert(insight)
             try context.save()
             WidgetBridge.syncMonthlyReport(from: context)
-            await NotificationService.scheduleMonthlyReportReminder()
+            if !appIsInFront { await NotificationService.announceMonthlyReport(reportText: text) }
         } catch { /* Non-fatal */ }
     }
 
@@ -1476,6 +1494,8 @@ struct mirrorApp: App {
     /// the reminder was left on (it's on by default) before permission was
     /// granted, when nothing would otherwise have been scheduled.
     private func reArmUserReminders() async {
+        // 3.1.10 and earlier scheduled the digest/report "ready" repeating forever (audit H2).
+        await NotificationService.removeRepeatingReadyNotices()
         let d = UserDefaults.standard
         // `moodCheckInEnabled` defaults to true, so a missing value is on: users from before
         // 2026-10-16 keep it. Onboarding writes false for new users before asking permission.
