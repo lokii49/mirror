@@ -1262,17 +1262,20 @@ struct EntriesTabView: View {
                     }
                     .foregroundStyle(MirrorTheme.textSecondary)
                     .textCase(nil)
-                    // The plain list already insets headers 16 pt; 4 more lines the month up with the rows (20).
+                    // The header's 16 pt inset (set below) plus 4 lines the month up with the rows (20).
                     .padding(.horizontal, 4)
                     // Right under the calendar the row inset and section spacing already part them;
                     // 16 more left an empty band (owner, 2026-12-09).
                     .padding(.top, isFirstUnderCalendar(group, in: snapshot) ? 4 : 16)
-                    .padding(.bottom, 6)
                     // Pinned while its month scrolls under it: paper behind it, edge to edge, so rows
                     // don't show through the heading.
                     .background {
                         entriesGround.padding(.horizontal, -24)
                     }
+                    // No vertical header inset and no padding under the month: the first row's own
+                    // 14 pt is the gap, so the month sits with its entries (owner, 2026-12-09: it was
+                    // 35 pt above them, more than the 28 pt between two entries).
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
                 }
             }
