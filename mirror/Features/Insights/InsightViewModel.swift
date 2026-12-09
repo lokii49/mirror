@@ -261,9 +261,10 @@ final class InsightViewModel {
         // cooldown elapsed AND newer entries since) — serving before the count
         // gate means deleting an entry after it generated doesn't blank it.
         if !forceRegenerate, let cached = cachedThisWeek {
-            let stale = InsightService.weeklyDigestIsStale(
+            let stale = InsightService.weeklyDigestNeedsRefresh(
                 generatedAt: InsightService.stalenessBaseline(cachedAt: cached.generatedAt, .weeklyDigest, period: thisWeek),
-                newestWeekEntry: weekEntries.map(\.createdAt).max()
+                newestWeekEntry: weekEntries.map(\.createdAt).max(),
+                digestsThisWeek: insights.filter { $0.type == .weeklyDigest && $0.periodIdentifier == thisWeek }.count
             )
             guard stale else {
                 // A cached fallback insight's whole point is "try again" — but retrying needs

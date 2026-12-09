@@ -34,7 +34,6 @@ struct ProtocolSettingsView: View {
     @AppStorage(ChecklistSorting.storageKey) private var checklistSortingRaw = ""
     @State private var showLanguagePicker = false
     @State private var notificationPermission: UNAuthorizationStatus = .notDetermined
-    @State private var showSubscription = false
     @Query private var profiles: [UserProfile]
     @State private var showRecentlyDeleted = false
 
@@ -69,7 +68,9 @@ struct ProtocolSettingsView: View {
         nudgeHour = c.hour ?? 8
         nudgeMinute = c.minute ?? 0
         Task {
-            let insightReady = mirrorApp.hasDailyNudgeForToday(context: modelContext)
+            // Free sets the time too (owner, 2026-12-09), but its reminder only ever asks for
+            // writing: no "ready", no preview.
+            let insightReady = subscriptionService.isSubscribed && mirrorApp.hasDailyNudgeForToday(context: modelContext)
             let hasWritten = mirrorApp.hasEntryToday(context: modelContext)
             await NotificationService.rescheduleContextualNudge(
                 hasWrittenToday: hasWritten,
@@ -139,43 +140,44 @@ struct ProtocolSettingsView: View {
         SettingsScroll {
             VStack(spacing: 14) {
                 SettingsGroup(title: "Schedule") {
-                    // Daily nudge time — Core only
-                    if subscriptionService.isSubscribed {
-                        #if os(macOS)
+                    // Reminder time: every plan ("never punish free users for writing", owner
+                    // 2026-12-09). The reflection preview below stays Core.
+                    #if os(macOS)
+                    HStack {
+                        SettingsRowLabel(title: "Daily nudge time", systemImage: "bell.fill", iconColor: .orange)
+                        Spacer()
+                        macTimeField(nudgeTime, applyNudgeTime)
+                    }
+                    #else
+                    Button { withAnimation { showNudgeTimePicker.toggle() } } label: {
                         HStack {
                             SettingsRowLabel(title: "Daily nudge time", systemImage: "bell.fill", iconColor: .orange)
                             Spacer()
-                            macTimeField(nudgeTime, applyNudgeTime)
+                            SettingsValueText(text: nudgeTime.formatted(date: .omitted, time: .shortened))
+                            SettingsChevron()
+                                .rotationEffect(.degrees(showNudgeTimePicker ? 90 : 0))
+                                .animation(.easeInOut(duration: 0.2), value: showNudgeTimePicker)
                         }
-                        #else
-                        Button { withAnimation { showNudgeTimePicker.toggle() } } label: {
-                            HStack {
-                                SettingsRowLabel(title: "Daily nudge time", systemImage: "bell.fill", iconColor: .orange)
-                                Spacer()
-                                SettingsValueText(text: nudgeTime.formatted(date: .omitted, time: .shortened))
-                                SettingsChevron()
-                                    .rotationEffect(.degrees(showNudgeTimePicker ? 90 : 0))
-                                    .animation(.easeInOut(duration: 0.2), value: showNudgeTimePicker)
-                            }
-                        }
-                        .buttonStyle(.plain)
+                    }
+                    .buttonStyle(.plain)
 
-                        if showNudgeTimePicker {
-                            DatePicker(
-                                "",
-                                selection: Binding(
-                                    get: { nudgeTime },
-                                    set: { applyNudgeTime($0) }
-                                ),
-                                displayedComponents: .hourAndMinute
-                            )
-                            .platformWheelDatePicker()
-                            .labelsHidden()
-                            .frame(maxWidth: .infinity)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                        }
-                        #endif
+                    if showNudgeTimePicker {
+                        DatePicker(
+                            "",
+                            selection: Binding(
+                                get: { nudgeTime },
+                                set: { applyNudgeTime($0) }
+                            ),
+                            displayedComponents: .hourAndMinute
+                        )
+                        .platformWheelDatePicker()
+                        .labelsHidden()
+                        .frame(maxWidth: .infinity)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                    #endif
 
+                    if subscriptionService.isSubscribed {
                         SettingsDivider()
 
                         Toggle(isOn: $nudgePreviewEnabled) {
@@ -200,17 +202,6 @@ struct ProtocolSettingsView: View {
                                 )
                             }
                         }
-                    } else {
-                        Button { showSubscription = true } label: {
-                            HStack {
-                                SettingsRowLabel(title: "Daily nudge time", systemImage: "bell.fill", iconColor: .orange)
-                                    .opacity(0.45)
-                                Spacer()
-                                SettingsTierBadge(tier: "Core")
-                            }
-                        }
-                        .buttonStyle(.plain)
-                        .sheet(isPresented: $showSubscription) { SubscriptionView() }
                     }
 
                     SettingsDivider()

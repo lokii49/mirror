@@ -1119,9 +1119,10 @@ struct mirrorApp: App {
         // Already have this week's digest — regenerate only once it's gone stale
         // (24h cooldown elapsed AND newer entries since), else nothing to do.
         if let cached = cachedDigest {
-            guard InsightService.weeklyDigestIsStale(
+            guard InsightService.weeklyDigestNeedsRefresh(
                 generatedAt: InsightService.stalenessBaseline(cachedAt: cached.generatedAt, .weeklyDigest, period: thisWeek),
-                newestWeekEntry: weekEntries.first?.createdAt  // entries are sorted newest-first
+                newestWeekEntry: weekEntries.first?.createdAt,  // entries are sorted newest-first
+                digestsThisWeek: existing.filter { $0.type == .weeklyDigest }.count
             ) else { return }
         }
 
@@ -1244,6 +1245,24 @@ struct mirrorApp: App {
     // MARK: - Mood Alert (Deep only — 3+ recent negative-mood days)
 
     private static let moodAlertCooldownKey = "mirror.lastMoodAlertSent"
+    /// The last alert on any of the person's devices (iCloud key-value storage, as the check-in's
+    /// shown moment): seconds since 1970.
+    private static let moodAlertCloudKey = "moodAlertSentAt"
+
+    /// The newest alert moment, this device's or iCloud's; one more than 10 minutes in the future
+    /// (a clock set ahead) is ignored.
+    @MainActor
+    static func lastMoodAlertSent(now: Date = Date()) -> Date? {
+        let local = UserDefaults.standard.object(forKey: moodAlertCooldownKey) as? Date
+        let cloudSeconds = MoodCheckInShownDay.usable(NSUbiquitousKeyValueStore.default.double(forKey: moodAlertCloudKey), now: now)
+        let cloud = cloudSeconds.map { Date(timeIntervalSince1970: $0) }
+        switch (local, cloud) {
+        case let (l?, c?): return max(l, c)
+        case let (l?, nil): return l
+        case let (nil, c?): return c
+        default: return nil
+        }
+    }
     /// When a second same-day reflection last came back as the fallback (see
     /// InsightService.allowsAnotherReflectionToday). Per device, like the other generation state.
     static let extraReflectionFailedAttemptKey = "mirror.nudge.extraReflectionFailedAttempt"
@@ -1319,7 +1338,7 @@ struct mirrorApp: App {
     static func checkMoodAlertIfNeeded(context: ModelContext) async {
         guard SubscriptionService.shared.isDeep else { return }
 
-        // Cooldown: at most one alert per 24h
+        // Cooldown: at most one alert per 24h on this device (before 3.1.11 the only limit).
         if let last = UserDefaults.standard.object(forKey: moodAlertCooldownKey) as? Date,
            Date().timeIntervalSince(last) < 86400 { return }
 
@@ -1333,15 +1352,17 @@ struct mirrorApp: App {
         // the day wins) — not consecutive entries, which three low entries in
         // one afternoon could falsely trip.
         let checkIns = (try? context.fetch(FetchDescriptor<MoodCheckIn>())) ?? []
-        let lowMoodDays = MoodLog.recentNegativeMoodDays(
-            entries: entries,
-            checkIns: checkIns
-        )
+        let streak = MoodLog.recentNegativeStreak(entries: entries, checkIns: checkIns)
+        // Once per run of hard days, across the person's devices (owner, 2026-12-09): the same
+        // unchanged run alerted again each night and once on every device.
+        guard !MoodLog.moodAlertAlreadySent(lastSentAt: lastMoodAlertSent(), runStart: streak.firstDay) else { return }
 
         // With Settings › Notifications off nothing is sent, so the cooldown isn't started either.
-        if lowMoodDays >= 3, NotificationService.isEnabledInSettings {
-            UserDefaults.standard.set(Date(), forKey: moodAlertCooldownKey)
-            await NotificationService.sendMoodAlert(consecutiveCount: lowMoodDays)
+        if streak.count >= 3, NotificationService.isEnabledInSettings {
+            let now = Date()
+            UserDefaults.standard.set(now, forKey: moodAlertCooldownKey)
+            NSUbiquitousKeyValueStore.default.set(now.timeIntervalSince1970, forKey: moodAlertCloudKey)
+            await NotificationService.sendMoodAlert(consecutiveCount: streak.count)
         }
     }
 
