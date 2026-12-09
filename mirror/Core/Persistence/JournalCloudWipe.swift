@@ -53,6 +53,8 @@ enum JournalCloudWipe {
         var revision = 0
         /// Set when a pending erase is found cleared; the done message shows it once.
         var justCleared = false
+        /// Delete Everything's alert is still waiting for the answer (it says it itself).
+        var alertPending = false
     }
 
     static var lastOutcome: Outcome? {
@@ -90,9 +92,9 @@ enum JournalCloudWipe {
     /// The store whose rows count as "this device still has it"; set at launch.
     @MainActor static var container: ModelContainer?
 
-    /// After `JournalErase`: marks the erase pending and checks iCloud until it is clear or
-    /// `timeout` runs out. A pending erase is checked again after every successful export
-    /// (`settleIfPending`), and the person is told when it clears.
+    /// After `JournalErase`: marks the erase pending, starts checking iCloud, and waits up to
+    /// `timeout` for the answer, so the alert can say "and iCloud" when it's quick. A check that
+    /// finishes later shows the done message instead (`Status.justCleared`).
     @MainActor
     @discardableResult
     static func confirm(erasedAt: Date, timeout: Duration = .seconds(10)) async -> Outcome {
@@ -100,84 +102,84 @@ enum JournalCloudWipe {
             return record(.skipped, erasedAt: erasedAt)
         }
         record(.waiting, erasedAt: erasedAt)
+        Status.shared.alertPending = true
+        defer { Status.shared.alertPending = false }
+        settleIfPending()
         let clock = ContinuousClock()
         let deadline = clock.now + timeout
-        var checkedExport: Date?
-        while clock.now < deadline, !Task.isCancelled {
-            let export = JournalSafety.shared.lastExportSucceededStart
-            if let export, export != checkedExport, export > erasedAt.addingTimeInterval(-60) {
-                checkedExport = export
-                if await check(announce: false) == .wiped {
-                    // A check settleIfPending started may have flagged the done message: the
-                    // alert says it instead.
-                    Status.shared.justCleared = false
-                    return .wiped
-                }
-            }
-            try? await Task.sleep(for: .milliseconds(500))
+        while isPending, clock.now < deadline, !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(250))
         }
         return isPending ? .waiting : (lastOutcome ?? .waiting)
     }
 
-    /// A successful export or app-active while an erase is pending: check iCloud again.
+    /// A successful export, app-active or the erase itself, while an erase is pending: check
+    /// iCloud. One check at a time; a request during a check runs one more after it, so the
+    /// export that finishes the deletions is never missed.
     @MainActor
     static func settleIfPending() {
-        guard isPending, hasCloudContainer, checkTask == nil else { return }
-        Task { @MainActor in await check(announce: true) }
-    }
-
-    @MainActor private static var checkTask: Task<Outcome, Never>?
-
-    /// One check at a time, shared by `confirm` and `settleIfPending`, so the done message is
-    /// shown once. An error or an unreadable page means still waiting, never cleared.
-    @MainActor
-    @discardableResult
-    private static func check(announce: Bool) async -> Outcome {
-        if let checkTask { return await checkTask.value }
-        let task = Task { @MainActor () -> Outcome in
-            guard let erasedAt = pendingSince else { return lastOutcome ?? .waiting }
-            if JournalSafety.shared.accountAvailable == false { return record(.skipped, erasedAt: erasedAt) }
-            guard let cloudIDs = await cloudJournalIDs(), let localIDs = localJournalIDs(),
-                  isCleared(cloudIDs: cloudIDs, localIDs: localIDs) else { return .waiting }
-            record(.wiped, erasedAt: erasedAt)
-            if announce {
-                Status.shared.justCleared = true
-                #if os(iOS)
-                UIAccessibility.post(notification: .announcement, argument: doneMessage)
-                #endif
-            }
-            return .wiped
+        guard isPending, hasCloudContainer else { return }
+        if checkTask != nil {
+            recheck = true
+            return
         }
-        checkTask = task
-        let outcome = await task.value
-        checkTask = nil
-        return outcome
+        checkTask = Task { @MainActor in
+            repeat {
+                recheck = false
+                await checkOnce()
+            } while recheck && isPending
+            checkTask = nil
+        }
     }
 
-    /// The `CD_id` of every journal record in the zone, or nil when iCloud couldn't be read.
-    /// Fetches that one field only: never a journal field.
+    @MainActor private static var checkTask: Task<Void, Never>?
+    @MainActor private static var recheck = false
+
+    /// An error or an unreadable page means still waiting, never cleared.
     @MainActor
-    static func cloudJournalIDs() async -> [UUID?]? {
+    private static func checkOnce() async {
+        guard let erasedAt = pendingSince else { return }
+        if JournalSafety.shared.accountAvailable == false {
+            record(.skipped, erasedAt: erasedAt)
+            return
+        }
+        guard let localIDs = localJournalIDs(), await cloudHoldsOnly(localIDs) == true else { return }
+        record(.wiped, erasedAt: erasedAt)
+        // While the alert is still waiting it says so itself.
+        guard !Status.shared.alertPending else { return }
+        Status.shared.justCleared = true
+        #if os(iOS)
+        UIAccessibility.post(notification: .announcement, argument: doneMessage)
+        #endif
+    }
+
+    /// Whether every journal record in the zone is one of `localIDs` (`isCleared`), reading only
+    /// `CD_id`, never a journal field, and stopping at the first one that isn't. Nil when iCloud
+    /// couldn't be read. Reads the zone from the start, so it takes a while on a zone with a long
+    /// history (about 38 s on the 14 Pro after several 2,000-entry erases).
+    @MainActor
+    static func cloudHoldsOnly(_ localIDs: Set<UUID>) async -> Bool? {
         let db = CKContainer.default().privateCloudDatabase
-        var ids: [UUID?] = []
         var token: CKServerChangeToken?
         var more = true
         do {
             while more {
                 let changes = try await db.recordZoneChanges(inZoneWith: zoneID, since: token, desiredKeys: ["CD_id"])
+                var page: [UUID?] = []
                 for (_, result) in changes.modificationResultsByID {
                     guard case .success(let modification) = result else { return nil }
                     let record = modification.record
                     guard journalRecordTypes.contains(record.recordType) else { continue }
-                    ids.append((record["CD_id"] as? String).flatMap(UUID.init(uuidString:)))
+                    page.append((record["CD_id"] as? String).flatMap(UUID.init(uuidString:)))
                 }
+                if !isCleared(cloudIDs: page, localIDs: localIDs) { return false }
                 token = changes.changeToken
                 more = changes.moreComing
             }
         } catch {
-            return (error as? CKError)?.code == .zoneNotFound ? [] : nil
+            return (error as? CKError)?.code == .zoneNotFound ? true : nil
         }
-        return ids
+        return true
     }
 
     @MainActor
@@ -228,6 +230,30 @@ enum JournalCloudWipe {
         if let clearedAt, now.timeIntervalSince(clearedAt) < 86_400 { return .cleared }
         return nil
     }
+
+    #if DEBUG
+    /// `--wipeTestShowState=clearing|cleared|done`: puts Your Data's line (and, for done, the
+    /// message) on screen for captures, with no erase and no iCloud.
+    @MainActor
+    static func applyDebugState() {
+        guard let arg = ProcessInfo.processInfo.arguments.first(where: { $0.hasPrefix("--wipeTestShowState=") }) else { return }
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: pendingKey)
+        defaults.removeObject(forKey: clearedAtKey)
+        switch arg.dropFirst("--wipeTestShowState=".count) {
+        case "clearing": defaults.set(Date(), forKey: pendingKey)
+        case "cleared": defaults.set(Date(), forKey: clearedAtKey)
+        case "done":
+            defaults.set(Date(), forKey: clearedAtKey)
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(3))
+                Status.shared.justCleared = true
+            }
+        default: break
+        }
+        Status.shared.revision += 1
+    }
+    #endif
 
     /// The alert after Delete Everything.
     static func message(for outcome: Outcome) -> String? {

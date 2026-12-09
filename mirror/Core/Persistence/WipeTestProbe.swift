@@ -45,6 +45,12 @@ enum WipeTestProbe {
             try? await Task.sleep(for: .seconds(20))
             await snapshot(context: context, label: "before-erase")
             let erasedAt = JournalErase.eraseEverything(context: context)
+            if args.contains("--wipeTestWriteAfter") {
+                // Writing straight after the erase must not hold up "cleared".
+                context.insert(Entry(text: "Synthetic entry written after the erase.", mood: "Calm"))
+                try? context.save()
+                log(["event": "wrote-after"])
+            }
             let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
             log(["event": "erased", "outcome": outcome.rawValue, "erasedAt": erasedAt.timeIntervalSince1970,
                  "confirmSeconds": Int(Date().timeIntervalSince(erasedAt))])
@@ -90,9 +96,11 @@ enum WipeTestProbe {
             "lastExport": JournalSafety.shared.lastExportSucceededStart.map { Int($0.timeIntervalSince1970) } ?? 0,
             "backup": { let b = LocalJournalBackup.loadState(); return "\(b.entryCount)@\(b.snapshotAt.map { Int($0.timeIntervalSince1970) } ?? 0)\(b.frozen ? " frozen" : "")" }(),
             "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none",
+            "wipe.clearedAt": JournalCloudWipe.clearedAt.map { $0.timeIntervalSince1970 } ?? 0,
         ]
         let container = CKContainer.default()
         let db = container.privateCloudDatabase
+
         // Which account, as a short hash of the container-scoped user record id: two devices
         // share a private database only when these match. Never the Apple ID itself.
         if let status = try? await container.accountStatus() { line["account"] = status.rawValue }

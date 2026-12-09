@@ -129,6 +129,27 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         }
     }
 
+    /// Delete Everything's line in Your Data (clearing, cleared) and the done message.
+    @MainActor func testCloudWipeLineAndDoneMessage() throws {
+        for state in ["clearing", "cleared"] {
+            let app = launch(["--initialTab=insights", "--openSettings", "--wipeTestShowState=\(state)"], size: nil)
+            // The row's label is "Your Data, Export, import, iCloud sync", below the fold.
+            let yourData = app.staticTexts["Your Data"].firstMatch
+            XCTAssertTrue(yourData.waitForExistence(timeout: 20))
+            for _ in 0..<8 where !yourData.isHittable { app.swipeUp() }
+            yourData.tap()
+            let line = app.staticTexts[state == "clearing" ? "iCloud is still being cleared." : "Deleted from iCloud too."].firstMatch
+            for _ in 0..<8 where !line.isHittable { app.swipeUp() }
+            XCTAssertTrue(line.waitForExistence(timeout: 5))
+            shot(app, "your data \(state)")
+            app.terminate()
+        }
+        let app = launch(["--initialTab=insights", "--openSettings", "--wipeTestShowState=done"], size: nil)
+        let message = app.staticTexts["Your journal is deleted from iCloud too."].firstMatch
+        XCTAssertTrue(message.waitForExistence(timeout: 20))
+        shot(app, "done message over settings")
+    }
+
     @MainActor private func shot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

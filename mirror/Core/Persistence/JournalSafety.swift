@@ -91,6 +91,9 @@ final class JournalSafety {
         guard self.container == nil else { return }
         self.container = container
         JournalCloudWipe.container = container
+        #if DEBUG
+        JournalCloudWipe.applyDebugState()
+        #endif
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main) { [weak self] note in
             guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event else { return }
