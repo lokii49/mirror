@@ -260,7 +260,7 @@ final class JournalSafety {
             return
         }
         guard let backupIDs = await Task.detached(priority: .utility, operation: { try? Self.backupIDs() }).value,
-              let journalEntryIDs = try? Self.ids(of: Entry.self, \.id, in: container.mainContext),
+              let journalEntryIDs = try? Self.entryIDsInJournalOrTrash(container.mainContext),
               let journalCheckInIDs = try? Self.ids(of: MoodCheckIn.self, \.id, in: container.mainContext)
         else { return }
         // Entries a "Delete Everything" (on any device) erased are never offered back.
@@ -280,6 +280,14 @@ final class JournalSafety {
         } else {
             restoreOffer = RestoreOffer(entries: entries, checkIns: checkIns)
         }
+    }
+
+    /// Entries in the journal plus those in Recently Deleted (moved there on any device): a
+    /// trashed entry is no longer an `Entry`, and the offer used to bring it back (audit gap 8).
+    static func entryIDsInJournalOrTrash(_ context: ModelContext) throws -> Set<UUID> {
+        var trashed = FetchDescriptor<TrashedEntry>()
+        trashed.propertiesToFetch = [\.entryID]
+        return try ids(of: Entry.self, \.id, in: context).union(try context.fetch(trashed).map(\.entryID))
     }
 
     /// IDs only — a full fetch would fault in every entry's photo and voice blobs.
@@ -535,7 +543,7 @@ final class JournalSafety {
 
     private func missingFromJournal(context: ModelContext, backup: ModelContext) throws -> (entries: [Entry], checkIns: [MoodCheckIn]) {
         let userDeleted = LocalJournalBackup.userDeletedIDs()
-        let entryIDs = try Self.ids(of: Entry.self, \.id, in: context)
+        let entryIDs = try Self.entryIDsInJournalOrTrash(context)
             .union(JournalErasure.allErasedEntryIDs(in: context)).union(userDeleted)
         let checkInIDs = try Self.ids(of: MoodCheckIn.self, \.id, in: context)
             .union(JournalErasure.allErasedCheckInIDs(in: context)).union(userDeleted)

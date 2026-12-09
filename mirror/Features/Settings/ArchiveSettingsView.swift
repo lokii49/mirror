@@ -42,15 +42,10 @@ struct ArchiveSettingsView: View {
 
     private var iCloudStatusColor: Color { iCloudStatus.color }
 
-    private var exportCacheKey: Int {
-        var hasher = Hasher()
-        hasher.combine(entries.count)
-        for entry in entries {
-            hasher.combine(entry.createdAt)
-            hasher.combine(entry.encryptedMood)
-            hasher.combine(entry.encryptedText)
-        }
-        return hasher.finalize()
+    /// The journal revision, not a hash of every entry's stored fields read in `body` on each
+    /// update ("Noticing journal changes", audit gap 9).
+    private var exportCacheKey: JournalCacheKey {
+        JournalCacheKey(entries: entries.count, checkIns: 0, revision: JournalRevision.shared.value)
     }
 
     var body: some View {
@@ -184,7 +179,9 @@ struct ArchiveSettingsView: View {
             case .success(let urls):
                 guard let url = urls.first else { return }
                 let count = importEntries(from: url)
-                if count > 0 {
+                if count < 0 {
+                    importResultMessage = String(localized: "The import failed and nothing was added.")
+                } else if count > 0 {
                     importResultMessage = count == 1
                         ? String(localized: "Imported 1 entry.")
                         : String(localized: "Imported \(count) entries.")
@@ -358,11 +355,15 @@ struct ArchiveSettingsView: View {
         }
     }
 
+    /// The number of entries added, or -1 when nothing was: the content key can't be read (an
+    /// entry would be stored and synced unencrypted, since `encryptString` fails open) or the
+    /// save failed. All or nothing (audit gap 6).
     @discardableResult
     private func importEntries(from url: URL) -> Int {
         guard url.startAccessingSecurityScopedResource() else { return 0 }
         defer { url.stopAccessingSecurityScopedResource() }
         guard let raw = try? String(contentsOf: url, encoding: .utf8) else { return 0 }
+        guard MirrorEncryption.canEncrypt(creatingIfNeeded: true) else { return -1 }
 
         let separator = "\n\n---\n\n"
         var count = 0
@@ -383,7 +384,13 @@ struct ArchiveSettingsView: View {
             }
         }
 
-        try? modelContext.save()
+        guard count > 0 else { return 0 }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            return -1
+        }
         return count
     }
 

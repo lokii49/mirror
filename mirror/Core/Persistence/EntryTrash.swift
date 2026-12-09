@@ -7,6 +7,9 @@ extension Notification.Name {
     /// Entries moved to Recently Deleted by a user delete; `userInfo["ids"]` is `[UUID]`. The
     /// app shows an Undo toast for it (`TrashUndoToast`).
     static let mirrorEntriesTrashed = Notification.Name("mirror.entriesTrashed")
+    /// An edited entry's save failed after Write had closed (audit, Write gaps): the app says so
+    /// from its root (`TrashUndoToast`), as a new entry's failed save already did in Write.
+    static let mirrorEntryEditSaveFailed = Notification.Name("mirror.entryEditSaveFailed")
 }
 
 enum EntryTrash {

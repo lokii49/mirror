@@ -148,7 +148,9 @@ extension WriteView {
                     try ctx.save()
                     WriteDraftStore.clear(slot: editSlot)
                 } catch {
-                    // The edit draft stays; reopening the entry offers it back.
+                    // The edit draft stays; reopening the entry offers it back. Write has closed,
+                    // so the root says it (it used to fail silently).
+                    NotificationCenter.default.post(name: .mirrorEntryEditSaveFailed, object: nil)
                 }
                 // The reflection and the alert check both read this entry's mood.
                 _ = await moodDetection?.value
@@ -353,7 +355,14 @@ extension WriteView {
             voiceNoteTranscript: voiceNoteTranscript,
             additionalVoiceNoteData: additionalVoiceNoteData,
             additionalVoiceNoteDurations: additionalVoiceNoteDurations,
-            additionalVoiceNoteTranscripts: additionalVoiceNoteTranscripts
+            additionalVoiceNoteTranscripts: additionalVoiceNoteTranscripts,
+            collectionID: entryCollectionID,
+            voiceNoteLanguageCode: voiceNoteLanguageCode,
+            voiceNoteLanguageName: voiceNoteLanguageName,
+            voiceNoteEnglishTranslation: voiceNoteEnglishTranslation,
+            additionalVoiceNoteLanguageCodes: additionalVoiceNoteLanguageCodes,
+            additionalVoiceNoteLanguageNames: additionalVoiceNoteLanguageNames,
+            additionalVoiceNoteEnglishTranslations: additionalVoiceNoteEnglishTranslations
         )
 
         // Clear content immediately so the view looks empty
@@ -400,6 +409,13 @@ extension WriteView {
         additionalVoiceNoteData = undoSnapshot.additionalVoiceNoteData
         additionalVoiceNoteDurations = undoSnapshot.additionalVoiceNoteDurations
         additionalVoiceNoteTranscripts = undoSnapshot.additionalVoiceNoteTranscripts
+        entryCollectionID = undoSnapshot.collectionID
+        voiceNoteLanguageCode = undoSnapshot.voiceNoteLanguageCode
+        voiceNoteLanguageName = undoSnapshot.voiceNoteLanguageName
+        voiceNoteEnglishTranslation = undoSnapshot.voiceNoteEnglishTranslation
+        additionalVoiceNoteLanguageCodes = undoSnapshot.additionalVoiceNoteLanguageCodes
+        additionalVoiceNoteLanguageNames = undoSnapshot.additionalVoiceNoteLanguageNames
+        additionalVoiceNoteEnglishTranslations = undoSnapshot.additionalVoiceNoteEnglishTranslations
         // The stored draft was cleared at Discard: save what came back.
         if entry == nil {
             saveDraftAttachments()

@@ -110,6 +110,7 @@ struct OnboardingFlow: View {
         return Calendar.current.date(from: c) ?? Date()
     }()
     @State private var firstEntryText: String = ""
+    @State private var showCannotEncrypt = false
     @FocusState private var editorFocused: Bool
     @State private var welcomeAppeared = false
     @State private var askingNotificationPermission = false
@@ -147,6 +148,9 @@ struct OnboardingFlow: View {
                     .padding(.horizontal, 24)
                     .padding(.bottom, 32)
             }
+        }
+        .alert("This device can't encrypt right now. Try again once it's unlocked.", isPresented: $showCannotEncrypt) {
+            Button("OK", role: .cancel) {}
         }
         #if os(macOS)
         // Shown in a Mac sheet, which has no size of its own: without one the steps collapse.
@@ -704,6 +708,14 @@ struct OnboardingFlow: View {
                 step += 1
             }
         } else {
+            // The first entry is never stored unsealed: `encryptString` fails open when the key
+            // can't be read, and the entry would sync as plain text (audit gap 6). Stay on this
+            // step, words kept, so Begin can be tapped again.
+            let hasFirstEntry = !firstEntryText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            guard !hasFirstEntry || MirrorEncryption.canEncrypt(creatingIfNeeded: true) else {
+                showCannotEncrypt = true
+                return
+            }
             completeOnboarding()
         }
     }

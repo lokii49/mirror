@@ -680,10 +680,21 @@ struct EntryDetailView: View {
     #if os(iOS)
     private func sharePDF() {
         guard let url = makePDF() else { return }
-        presentShareSheet(items: [url])
+        // The PDF is the entry in plain text: gone once the share sheet closes (audit gap 9).
+        presentShareSheet(items: [url], from: nil, rect: nil) { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Exports left behind by an earlier run (the app quit with the sheet open).
+    private static func removeOldPDFExports() {
+        let tmp = FileManager.default.temporaryDirectory
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: tmp.path)) ?? []
+        where name.hasPrefix("mirror-entry-") && name.hasSuffix(".pdf") {
+            try? FileManager.default.removeItem(at: tmp.appendingPathComponent(name))
+        }
     }
 
     private func makePDF() -> URL? {
+        Self.removeOldPDFExports()
         let dateStr = entry.createdAt.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
         var html = "<html><body style='font-family: Georgia, serif; font-size: 15px; margin: 40px; line-height: 1.8;'>"
         html += "<p style='color: #888; font-size: 12px; font-family: -apple-system; letter-spacing: 0.05em;'>\(dateStr)"

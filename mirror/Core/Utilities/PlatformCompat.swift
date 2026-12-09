@@ -215,7 +215,7 @@ struct OptionalNavigationStack<Content: View>: View {
 /// source). Without an anchor it uses the foreground scene's key window. It used to present from
 /// the first scene's root view controller: the wrong window with several open, nothing at all
 /// while a sheet was up, and no popover source where one is required.
-@MainActor func presentShareSheet(items: [Any], from anchor: UIView?, rect: CGRect?) {
+@MainActor func presentShareSheet(items: [Any], from anchor: UIView?, rect: CGRect?, onFinish: (() -> Void)? = nil) {
     let window = anchor?.window ?? UIApplication.shared.connectedScenes
         .compactMap { $0 as? UIWindowScene }
         .first { $0.activationState == .foregroundActive }?
@@ -223,6 +223,7 @@ struct OptionalNavigationStack<Content: View>: View {
     guard var presenter = window?.rootViewController else { return }
     while let next = presenter.presentedViewController, !next.isBeingDismissed { presenter = next }
     let av = UIActivityViewController(activityItems: items, applicationActivities: nil)
+    if let onFinish { av.completionWithItemsHandler = { _, _, _, _ in onFinish() } }
     if let popover = av.popoverPresentationController {
         let source = anchor ?? presenter.view!
         popover.sourceView = source

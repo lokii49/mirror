@@ -625,6 +625,12 @@ struct EntriesTabView: View {
                 } else {
                     snapshotCache = newSnapshot
                 }
+                // A selection never holds rows the list no longer shows: select 3, search, select 2,
+                // Delete removed 5 (audit gap 10).
+                if !selectedIDs.isEmpty {
+                    let visible = visibleEntryIDs(newSnapshot)
+                    if !selectedIDs.isSubset(of: visible) { selectedIDs.formIntersection(visible) }
+                }
                 animatePinChange = false
             }
             #if os(macOS)

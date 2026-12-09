@@ -15,9 +15,11 @@ enum EntryDuplicates {
     }
 
     /// The comparison key, or nil when the text is too short to call a duplicate.
+    /// Photo tokens aren't words: two entries of five photos each had "exactly the same text",
+    /// and merging moved one's photos to Recently Deleted (audit, Write gaps).
     static func key(for text: String) -> String? {
+        guard strippedWordCount(text) >= minimumWords else { return nil }
         let words = text.split(whereSeparator: \.isWhitespace)
-        guard words.count >= minimumWords else { return nil }
         return words.joined(separator: " ")
     }
 

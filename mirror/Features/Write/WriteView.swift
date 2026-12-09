@@ -26,6 +26,15 @@ struct DraftUndoSnapshot {
     var additionalVoiceNoteData: [Data] = []
     var additionalVoiceNoteDurations: [TimeInterval] = []
     var additionalVoiceNoteTranscripts: [String] = []
+    // Undo used to bring a discarded Scratch note back Unfiled, where saving it fed reflections,
+    // and voice notes without their language (audit W5).
+    var collectionID: UUID? = nil
+    var voiceNoteLanguageCode: String? = nil
+    var voiceNoteLanguageName: String? = nil
+    var voiceNoteEnglishTranslation: String? = nil
+    var additionalVoiceNoteLanguageCodes: [String] = []
+    var additionalVoiceNoteLanguageNames: [String] = []
+    var additionalVoiceNoteEnglishTranslations: [String] = []
 }
 
 struct WriteView: View {
