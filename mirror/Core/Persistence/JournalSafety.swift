@@ -217,6 +217,8 @@ final class JournalSafety {
                 importSucceededThisLaunch = true
                 reconcileRestoredCopies()
                 refreshRestoreOffer()
+                // A record another device sent may be the one a pending erase was waiting on.
+                JournalCloudWipe.settleIfPending()
             }
         default:
             break
