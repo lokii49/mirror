@@ -176,7 +176,7 @@ struct WidgetAppLockLine: View {
     var body: some View {
         HStack(spacing: 5) {
             Image(systemName: "lock.fill").font(.system(size: 10))
-            Text(plural ? "Open to see them" : "Open to see it")
+            (plural ? Text("Open to see them") : Text("Open to see it"))
                 .font(.system(size: 12, weight: .medium))
         }
         .foregroundStyle(.white.opacity(0.7))
