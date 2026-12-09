@@ -715,11 +715,25 @@ struct EntriesTabView: View {
         }
     }
 
+    private var activeFiltersRow: some View { activeFiltersRow(shown: nil) }
+
+    /// `shown`: how many entries the filters leave, as "3 of 23" (iPhone/iPad list; the Mac
+    /// header already counts them). The first month heading can be hidden, so this is the
+    /// only count on screen (UI 5, owner 2026-12-09).
     @ViewBuilder
-    private var activeFiltersRow: some View {
+    private func activeFiltersRow(shown: Int?) -> some View {
         HStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 activeFilterChips
+            }
+            if let shown {
+                Text("\(shown) of \(entries.count)", comment: "Entries matching the filters, of all entries")
+                    .scaledFont(12, weight: .medium)
+                    .monospacedDigit()
+                    .foregroundStyle(MirrorTheme.textTertiary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel(Text("\(shown) of \(entries.count) entries"))
             }
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -1172,10 +1186,18 @@ struct EntriesTabView: View {
                 .id(Self.listTopID)
             }
 
+            // The first row under the calendar strip gets 8 pt: since the strip lost its bottom
+            // inset, banners and the filter row sat about 4 pt under it (UI 4, owner 2026-12-09).
+            let firstUnderCalendar: EntriesTopRow? = EntriesTopRow.first(
+                restore: journalSafety.restoreOffer != nil,
+                notBackedUp: journalSafety.showsNotBackedUp(now: backupStatusNow),
+                unreadable: UnreadableEntriesBanner.shouldShow(unreadableCount: snapshot.unreadableCount, dismissedCount: unreadableBannerDismissedCount),
+                filters: filters.isActive || !searchText.isEmpty)
+
             if journalSafety.restoreOffer != nil {
                 Section {
                     RestoreFromDeviceBanner()
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .restore ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1184,7 +1206,7 @@ struct EntriesTabView: View {
             if journalSafety.showsNotBackedUp(now: backupStatusNow) {
                 Section {
                     NotBackedUpBanner(exportError: journalSafety.exportError, now: backupStatusNow)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .notBackedUp ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1193,7 +1215,7 @@ struct EntriesTabView: View {
             if UnreadableEntriesBanner.shouldShow(unreadableCount: snapshot.unreadableCount, dismissedCount: unreadableBannerDismissedCount) {
                 Section {
                     unreadableBanner(snapshot)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .unreadable ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1202,8 +1224,8 @@ struct EntriesTabView: View {
             // Active filters row
             if filters.isActive || !searchText.isEmpty {
                 Section {
-                    activeFiltersRow
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                    activeFiltersRow(shown: snapshot.filteredEntries.count)
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .filters ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -2666,5 +2688,17 @@ private struct EntryZoomDestination: ViewModifier {
         #else
         content
         #endif
+    }
+}
+
+/// The rows that can sit right under the Entries calendar strip, in list order.
+enum EntriesTopRow {
+    case restore, notBackedUp, unreadable, filters
+
+    static func first(restore: Bool, notBackedUp: Bool, unreadable: Bool, filters: Bool) -> EntriesTopRow? {
+        if restore { return .restore }
+        if notBackedUp { return .notBackedUp }
+        if unreadable { return .unreadable }
+        return filters ? .filters : nil
     }
 }

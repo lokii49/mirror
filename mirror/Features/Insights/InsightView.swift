@@ -876,7 +876,9 @@ struct InsightView: View {
                 insight: insight,
                 isExpanded: digestExpanded,
                 showSourceButton: showGenerationDetails,
-                note: "Last week's digest — write 3 entries this week for a fresh one.",
+                // Dated by its real week rather than "last week" (UI 8, owner 2026-12-09). Only
+                // last week's digest reaches this state (audit M9).
+                note: "Week of \(Self.lastDigestWeekLabel()) — write 3 entries this week for a fresh one.",
                 onToggleExpanded: {
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                         digestExpanded.toggle()
@@ -1189,6 +1191,15 @@ private struct BrainEntryCard: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Self.hubColor.opacity(0.35), lineWidth: 1)
         )
+    }
+}
+
+extension InsightView {
+    /// "1 December": the Monday of last week's digest week (ISO Monday–Sunday, like the digest).
+    static func lastDigestWeekLabel(now: Date = DateHelpers.now()) -> String {
+        guard let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: now),
+              let monday = DateHelpers.digestWeekDays(for: lastWeek)?.monday else { return "" }
+        return monday.formatted(.dateTime.day().month(.wide))
     }
 }
 

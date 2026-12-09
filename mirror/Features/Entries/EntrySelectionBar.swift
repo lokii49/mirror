@@ -16,45 +16,66 @@ struct EntrySelectionBar: View {
 
     private var accent: Color { Color.accentColor }
 
-    var body: some View {
-        VStack(spacing: 0) {
-            Divider().overlay(MirrorTheme.inkBorder)
-            HStack(spacing: 16) {
-                Button(allSelected ? "Deselect All" : "Select All", action: toggleAll)
-                    .scaledFont(15, weight: .medium)
-                Spacer(minLength: 4)
+    private func row(showsCount: Bool) -> some View {
+        HStack(spacing: 16) {
+            Button(allSelected ? "Deselect All" : "Select All", action: toggleAll)
+                .scaledFont(15, weight: .medium)
+                .lineLimit(1)
+                .fixedSize()
+            Spacer(minLength: 4)
+            if showsCount {
                 Text(count == 0 ? String(localized: "Select entries") : String(localized: "\(count) selected"))
                     .scaledFont(14, weight: .semibold, design: .default)
                     .foregroundStyle(.secondary)
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
                 Spacer(minLength: 4)
-                Menu {
-                    Button("Unfiled", systemImage: "tray") { move(nil) }
-                    ForEach(lookup.items) { item in
-                        Button(item.name, systemImage: item.icon) { move(item.id) }
-                    }
-                    Divider()
-                    Button("New collection…", systemImage: "folder.badge.plus") {
-                        creating = true
-                    }
-                } label: {
-                    Image(systemName: "folder")
-                        .scaledFont(18, weight: .semibold)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .disabled(count == 0)
-                .accessibilityLabel("Move to")
-                Button(role: .destructive, action: delete) {
-                    Image(systemName: "trash")
-                        .scaledFont(18, weight: .semibold)
-                        .frame(width: 36, height: 36)
-                        .contentShape(Rectangle())
-                }
-                .disabled(count == 0)
-                .accessibilityLabel("Delete")
-                Button("Done", action: done)
-                    .scaledFont(15, weight: .semibold)
+            }
+            moveMenu
+            Button(role: .destructive, action: delete) {
+                Image(systemName: "trash")
+                    .scaledFont(18, weight: .semibold)
+                    .frame(minWidth: 36, minHeight: 36)
+                    .contentShape(Rectangle())
+            }
+            .disabled(count == 0)
+            .accessibilityLabel("Delete")
+            Button("Done", action: done)
+                .scaledFont(15, weight: .semibold)
+                .lineLimit(1)
+                .fixedSize()
+        }
+    }
+
+    private var moveMenu: some View {
+        Menu {
+            Button("Unfiled", systemImage: "tray") { move(nil) }
+            ForEach(lookup.items) { item in
+                Button(item.name, systemImage: item.icon) { move(item.id) }
+            }
+            Divider()
+            Button("New collection…", systemImage: "folder.badge.plus") {
+                creating = true
+            }
+        } label: {
+            Image(systemName: "folder")
+                .scaledFont(18, weight: .semibold)
+                .frame(minWidth: 36, minHeight: 36)
+                .contentShape(Rectangle())
+        }
+        .disabled(count == 0)
+        .accessibilityLabel("Move to")
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider().overlay(MirrorTheme.inkBorder)
+            // At accessibility sizes the one fixed row truncated every label ("3 selec…", "Mo…");
+            // the count goes first when it doesn't fit (UI 6, owner 2026-12-09).
+            ViewThatFits(in: .horizontal) {
+                row(showsCount: true)
+                row(showsCount: false)
             }
             .tint(accent)
             .buttonStyle(.plain)

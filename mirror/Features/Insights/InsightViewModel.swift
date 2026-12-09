@@ -380,6 +380,11 @@ final class InsightViewModel {
     // MARK: - Monthly Report
     // On-demand if no cache. Background end-of-month task pre-generates so it's ready on wake.
 
+    /// "2026-11" on any day of December 2026.
+    static func previousMonthIdentifier(now: Date, calendar: Calendar = .current) -> String? {
+        calendar.date(byAdding: .month, value: -1, to: now).map(DateHelpers.monthIdentifier(for:))
+    }
+
     func loadMonthlyReport(entries: [Entry], insights: [Insight], context: ModelContext, forceRegenerate: Bool = false) async {
         let thisMonth = DateHelpers.monthIdentifier(for: DateHelpers.now())
         let coordinatorKey = "monthlyReport_\(thisMonth)"
@@ -414,6 +419,18 @@ final class InsightViewModel {
         // while weekly treats entry count as primary since its wait is at most a few days and
         // showing something actionable matters more there.
         guard DateHelpers.isInLastWeekOfMonth(now) else {
+            // The first week of a month shows last month's report, made in that month's last
+            // week: the 2nd's "report is ready" notice opened onto "waiting for month end" (UI 8,
+            // owner 2026-12-09).
+            if let lastMonth = Self.previousMonthIdentifier(now: now, calendar: cal),
+               cal.component(.day, from: now) <= 7,
+               let prior = insights
+                .filter({ $0.type == .monthlyReport && $0.periodIdentifier == lastMonth
+                          && !InsightService.isUngroundedFallback($0.content) })
+                .max(by: { $0.generatedAt < $1.generatedAt }) {
+                monthlyReportState = .loaded(prior)
+                return
+            }
             monthlyReportState = .waitingForMonthEnd(entryCount: thisMonthEntries.count)
             return
         }

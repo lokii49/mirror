@@ -432,12 +432,28 @@ struct CalendarHeatmap: View {
                 onForward: { viewDate = cal.date(byAdding: .weekOfYear, value: 1, to: viewDate) ?? viewDate }
             )
 
-            HStack(spacing: 6) {
-                ForEach(weekDays, id: \.self) { day in
-                    weekDayCell(for: day)
+            // At accessibility sizes the numerals grow with the text, so the week takes two rows
+            // instead of clipping at both ends (UI 12, owner 2026-12-09).
+            if typeSize.isAccessibilitySize {
+                let days = weekDays
+                VStack(spacing: 8) {
+                    HStack(spacing: 6) {
+                        ForEach(days.prefix(4), id: \.self) { day in weekDayCell(for: day) }
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(days.dropFirst(4), id: \.self) { day in weekDayCell(for: day) }
+                        if days.count > 4 { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    }
                 }
+                .padding(.horizontal, 16)
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(weekDays, id: \.self) { day in
+                        weekDayCell(for: day)
+                    }
+                }
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
         }
         // Swipe left/right to change week
         .gesture(
@@ -462,7 +478,8 @@ struct CalendarHeatmap: View {
 
     @ViewBuilder
     private func monthStripCell(for date: Date, showsMarks: Bool) -> some View {
-        paperDayCell(for: date, numeralSize: 17, showsMarks: showsMarks).frame(width: 36)
+        // At least 36 wide; wider when large text makes the numeral wider (the strip scrolls).
+        paperDayCell(for: date, numeralSize: 17, showsMarks: showsMarks).frame(minWidth: 36)
     }
 
     /// Paper & Ink (owner 2026-11-07): a serif numeral on the page, today filled in plum, and a
@@ -487,8 +504,12 @@ struct CalendarHeatmap: View {
                 .foregroundStyle(isFuture ? futureInk : .tertiary)
                 .opacity(isWeekend ? weekendOpacity : 1)
             Text(date.formatted(.dateTime.day()))
-                .font(.system(size: numeralSize, weight: isToday ? .semibold : .regular, design: .serif))
+                // Grows with the text size like the weekday letter above it (UI 12): fixed
+                // numerals under growing letters read as a mismatch at accessibility sizes.
+                .scaledFont(numeralSize, weight: isToday ? .semibold : .regular, design: .serif)
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(isToday ? AnyShapeStyle(Color.white) : (isFuture ? AnyShapeStyle(futureInk) : AnyShapeStyle(MirrorTheme.textPrimary)))
                 // How many entries, when more than one (owner, 2026-11-07: a small count), at the
                 // numeral's top right (owner, 2026-12-09: it had its own line under every day, which
@@ -505,6 +526,10 @@ struct CalendarHeatmap: View {
                             .accessibilityHidden(true)
                     }
                 }
+                // Under the minimum height at the default size (no change there); room around the
+                // numeral once it grows.
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: numeralSize + 16)
                 .background {
                     if isToday {

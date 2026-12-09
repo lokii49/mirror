@@ -46,6 +46,31 @@ struct ArchiveSettingsView: View {
 
     private var iCloudStatusColor: Color { iCloudStatus.color }
 
+    /// "Last upload 10:42" once this device has finished an upload to iCloud; else the status.
+    private var iCloudSyncDetail: Text {
+        guard iCloudStatus == .active, let last = JournalSafety.shared.lastExportSucceededStart else {
+            return Text(iCloudStatus.label)
+        }
+        return Text("Last upload \(Self.moment(last))", comment: "Your Data: when this device last finished uploading to iCloud")
+    }
+
+    /// "Device backup: 09:10, 214 entries": the on-device copy `LocalJournalBackup` keeps.
+    private var deviceBackupLine: String? {
+        let state = LocalJournalBackup.loadState()
+        guard let at = state.snapshotAt, state.entryCount > 0 else { return nil }
+        let moment = Self.moment(at)
+        return state.entryCount == 1
+            ? String(localized: "Device backup: \(moment), 1 entry")
+            : String(localized: "Device backup: \(moment), \(state.entryCount) entries")
+    }
+
+    /// The time alone today, else the date and time.
+    static func moment(_ date: Date, now: Date = Date()) -> String {
+        Calendar.current.isDate(date, inSameDayAs: now)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(date: .abbreviated, time: .shortened)
+    }
+
     /// The journal revision, not a hash of every entry's stored fields read in `body` on each
     /// update ("Noticing journal changes", audit gap 9).
     private var exportCacheKey: JournalCacheKey {
@@ -133,16 +158,25 @@ struct ArchiveSettingsView: View {
 
                     SettingsDivider()
 
-                    HStack {
-                        SettingsRowLabel(title: "iCloud sync", systemImage: "icloud.fill", iconColor: .blue)
-                        Spacer()
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(iCloudStatusColor)
-                                .frame(width: 7, height: 7)
-                            Text(iCloudStatus.label)
-                                .scaledFont(13, weight: .regular, design: .default)
-                                .foregroundStyle(MirrorTheme.textSecondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            SettingsRowLabel(title: "iCloud sync", systemImage: "icloud.fill", iconColor: .blue)
+                            Spacer()
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(iCloudStatusColor)
+                                    .frame(width: 7, height: 7)
+                                iCloudSyncDetail
+                                    .scaledFont(13, weight: .regular, design: .default)
+                                    .foregroundStyle(MirrorTheme.textSecondary)
+                            }
+                        }
+                        // So people can see they're protected before turning iCloud off (UI 10).
+                        if let deviceBackupLine {
+                            Text(deviceBackupLine)
+                                .scaledFont(12, weight: .regular, design: .default)
+                                .foregroundStyle(MirrorTheme.textTertiary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
 

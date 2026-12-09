@@ -6,6 +6,9 @@ import SwiftData
 struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    /// At accessibility sizes the pinned bar (button, cancel line, four links) took about half
+    /// the screen; there only the button stays pinned and the rest ends the scroll (UI 1).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var subscriptionService = SubscriptionService.shared
     @State private var selectedTier: PaywallTier
     @State private var selectedProductID = ""
@@ -122,6 +125,9 @@ struct PaywallView: View {
                     tierPicker
                     featuresSection
                     planSection
+                    if dynamicTypeSize.isAccessibilitySize {
+                        termsAndLinks.padding(.top, 8)
+                    }
                 }
                 .padding(16)
             }
@@ -537,6 +543,23 @@ struct PaywallView: View {
             .buttonStyle(.plain)
             .disabled(ctaDisabled)
 
+            if !dynamicTypeSize.isAccessibilitySize {
+                termsAndLinks
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider().overlay(MirrorTheme.inkBorder) }
+    }
+}
+
+extension PaywallView {
+    /// The cancel line and the purchase/legal links: under the button, or at the end of the
+    /// scroll at accessibility sizes.
+    fileprivate var termsAndLinks: some View {
+        VStack(spacing: 10) {
             Text(showsTrial ? "Cancel anytime in App Store settings. No charge during trial." : "Cancel anytime in App Store settings.")
                 .scaledFont(12, weight: .regular, design: .default)
                 .textCase(nil)
@@ -565,15 +588,8 @@ struct PaywallView: View {
             .textCase(nil)
             .foregroundStyle(MirrorTheme.textSecondary)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider().overlay(MirrorTheme.inkBorder) }
     }
-}
 
-extension PaywallView {
     /// Apple's offer-code sheet. Hidden for the iPhone app on a Mac, where RevenueCat found the older
     /// StoreKit 1 version of this sheet crashes.
     fileprivate var offersRedeemCode: Bool { RedeemCodeSheet.isAvailable }
