@@ -197,13 +197,22 @@ struct ArchiveSettingsView: View {
                         Text("Deletes all entries, check-ins and insights from this device and from iCloud. Your other devices remove them when they next connect. This can't be undone.")
                     }
 
-                    if JournalCloudWipe.stillClearing(lastExportStart: JournalSafety.shared.lastExportSucceededStart,
-                                                      accountAvailable: JournalSafety.shared.accountAvailable) {
+                    if let line = JournalCloudWipe.line() {
                         SettingsDivider()
-                        Text("iCloud is still being cleared.")
-                            .scaledFont(13, weight: .regular, design: .default)
-                            .foregroundStyle(MirrorTheme.textSecondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack(spacing: 8) {
+                            if line == .clearing {
+                                ProgressView().controlSize(.small)
+                            } else {
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(MirrorTheme.primary)
+                                    .accessibilityHidden(true)
+                            }
+                            (line == .clearing ? Text("iCloud is still being cleared.") : Text("Deleted from iCloud too."))
+                                .scaledFont(13, weight: .regular, design: .default)
+                                .foregroundStyle(MirrorTheme.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -377,11 +386,10 @@ struct ArchiveSettingsView: View {
     }
 
     private func deleteAllData() {
-        JournalErase.eraseEverything(context: modelContext)
-        // After the erase's save: only an export that starts after it carries the deletions.
-        let erasedAt = Date()
-        // The erase's deletions sync like any other; the message says whether iCloud has them
-        // yet (owner, 2026-12-09). Never deletes the CloudKit zone: see JournalCloudWipe.
+        let erasedAt = JournalErase.eraseEverything(context: modelContext)
+        // The erase's deletions sync like any other; the message says whether iCloud is clear
+        // yet, checked in iCloud itself (owner, 2026-12-09). Never deletes the CloudKit zone:
+        // see JournalCloudWipe.
         Task { @MainActor in
             let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
             wipeMessage = JournalCloudWipe.message(for: outcome)

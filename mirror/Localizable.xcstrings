@@ -2519,6 +2519,64 @@
         }
       }
     },
+    "Deleted from iCloud too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auch aus iCloud gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "También eliminado de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Également supprimé d'iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminato anche da iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloudからも削除しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud에서도 삭제했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Também excluído do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалено и из iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "也已从 iCloud 删除。"
+          }
+        }
+      }
+    },
     "Deleted from this device and iCloud." : {
       "localizations" : {
         "de" : {
@@ -2577,60 +2635,60 @@
         }
       }
     },
-    "Deleted from this device. iCloud is still being cleared." : {
+    "Deleted from this device. iCloud is still being cleared; MirrorNotes will tell you when it's done." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Von diesem Gerät gelöscht. iCloud wird noch geleert."
+            "value" : "Von diesem Gerät gelöscht. iCloud wird noch geleert; MirrorNotes sagt dir, wenn es fertig ist."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Eliminado de este dispositivo. iCloud aún se está vaciando."
+            "value" : "Eliminado de este dispositivo. iCloud aún se está vaciando; MirrorNotes te avisará cuando termine."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Supprimé de cet appareil. iCloud est encore en cours de nettoyage."
+            "value" : "Supprimé de cet appareil. iCloud est encore en cours de nettoyage ; MirrorNotes vous préviendra quand ce sera fait."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Eliminato da questo dispositivo. iCloud è ancora in fase di svuotamento."
+            "value" : "Eliminato da questo dispositivo. iCloud è ancora in fase di svuotamento; MirrorNotes ti avviserà quando avrà finito."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "このデバイスから削除しました。iCloudからの削除はまだ進行中です。"
+            "value" : "このデバイスから削除しました。iCloudからの削除はまだ進行中です。完了したらMirrorNotesがお知らせします。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비우는 중입니다."
+            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비우는 중이며, 완료되면 MirrorNotes가 알려 드립니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Excluído deste dispositivo. O iCloud ainda está sendo limpo."
+            "value" : "Excluído deste dispositivo. O iCloud ainda está sendo limpo; o MirrorNotes vai avisar quando terminar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Удалено с этого устройства. iCloud ещё очищается."
+            "value" : "Удалено с этого устройства. iCloud ещё очищается; MirrorNotes сообщит, когда всё будет готово."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "已从此设备删除。iCloud 仍在清除中。"
+            "value" : "已从此设备删除。iCloud 仍在清除中，完成后 MirrorNotes 会告诉你。"
           }
         }
       }
@@ -8943,6 +9001,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在 Mac 上每日打卡"
+          }
+        }
+      }
+    },
+    "Your journal is deleted from iCloud too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dein Journal ist auch aus iCloud gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu diario también se eliminó de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre journal est également supprimé d'iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il tuo diario è stato eliminato anche da iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ジャーナルはiCloudからも削除されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "저널이 iCloud에서도 삭제되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seu diário também foi excluído do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваш дневник удалён и из iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的日记也已从 iCloud 删除。"
           }
         }
       }

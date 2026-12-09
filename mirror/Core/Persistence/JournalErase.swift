@@ -3,8 +3,12 @@ import SwiftData
 
 /// Settings > Delete Everything. Static so it can be tested without the view.
 enum JournalErase {
+    /// Returns when the deletions were saved (`JournalCloudWipe` waits from then for iCloud to
+    /// be clear). Taken just before the save: on the 14 Pro the export carrying the deletions
+    /// started before `save()` returned.
     @MainActor
-    static func eraseEverything(context: ModelContext) {
+    @discardableResult
+    static func eraseEverything(context: ModelContext) -> Date {
         let entries = (try? context.fetch(FetchDescriptor<Entry>())) ?? []
         let checkIns = (try? context.fetch(FetchDescriptor<MoodCheckIn>())) ?? []
         // Entries in Recently Deleted are still in other devices' backups.
@@ -26,6 +30,7 @@ enum JournalErase {
         (try? context.fetch(FetchDescriptor<JournalCollection>()))?.forEach { context.delete($0) }
         (try? context.fetch(FetchDescriptor<SavedEntryView>()))?.forEach { context.delete($0) }
         trashed.forEach { context.delete($0) }
+        let savedAt = Date()
         try? context.save()
         MoodCheckInMigration.eraseLegacyRecords()
         JournalSafety.shared.journalWasErased()
@@ -43,5 +48,6 @@ enum JournalErase {
         NotificationService.cancelMonthlyReportNotice(removeDelivered: true)
         // Scratch reminders: EntryTrash cancels them, but these entries are deleted directly.
         Task { await ScratchReminders.cancelAll() }
+        return savedAt
     }
 }

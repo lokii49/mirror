@@ -146,6 +146,7 @@ struct MacSettingsRoot: View {
                     // Keep each pane's padding: overlapping their backgrounds clips the
                     // preceding card's rounded corners and shadow.
                     ArchiveSettingsView()
+                        .modifier(CloudWipeDoneToast())
                     if SubscriptionService.shared.isSubscribed {
                         SmartSearchSettingsView()
                     }

@@ -2,25 +2,26 @@ import Testing
 import Foundation
 @testable import mirror
 
-/// Delete Everything's iCloud state: cleared only by an export that started after the erase.
+/// Delete Everything's iCloud state: clear only when every journal record iCloud holds is one
+/// this device still has (writing made since the erase).
 struct JournalCloudWipeTests {
-    let erasedAt = Date(timeIntervalSince1970: 1_800_000_000)
+    let a = UUID(), b = UUID()
 
-    @Test func anExportAfterTheEraseClearsIt() {
-        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: erasedAt.addingTimeInterval(2),
-                                         accountAvailable: true) == .wiped)
+    @Test func anEmptyZoneIsClear() {
+        #expect(JournalCloudWipe.isCleared(cloudIDs: [], localIDs: []))
     }
 
-    @Test func anExportFromBeforeTheEraseDoesNot() {
-        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: erasedAt.addingTimeInterval(-60),
-                                         accountAvailable: true) == .waiting)
-        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: erasedAt,
-                                         accountAvailable: true) == .waiting)
-        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: nil, accountAvailable: nil) == .waiting)
+    @Test func aRecordThisDeviceDeletedIsNotClear() {
+        #expect(!JournalCloudWipe.isCleared(cloudIDs: [a], localIDs: []))
+        #expect(!JournalCloudWipe.isCleared(cloudIDs: [a, b], localIDs: [b]))
     }
 
-    @Test func noAccountHasNothingToClear() {
-        #expect(JournalCloudWipe.outcome(erasedAt: erasedAt, lastExportStart: nil, accountAvailable: false) == .skipped)
+    @Test func writingAfterTheEraseDoesNotHoldItUp() {
+        #expect(JournalCloudWipe.isCleared(cloudIDs: [b], localIDs: [b]))
+    }
+
+    @Test func aRecordWithNoIDIsNotClear() {
+        #expect(!JournalCloudWipe.isCleared(cloudIDs: [nil], localIDs: [a]))
     }
 
     @Test func everyShownOutcomeHasALine() {

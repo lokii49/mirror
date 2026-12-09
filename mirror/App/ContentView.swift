@@ -290,6 +290,8 @@ struct ContentView: View {
         }
         // Undo after a delete (it goes to Recently Deleted without asking first).
         .modifier(TrashUndoToast())
+        // "Your journal is deleted from iCloud too." when a Delete Everything finishes later.
+        .modifier(CloudWipeDoneToast())
         #if os(iOS)
         .onAppear {
             MirrorNavigationAppearance.apply()

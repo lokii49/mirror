@@ -138,6 +138,8 @@ struct InsightView: View {
                 SettingsView()
                     // Shows the sheet can be swiped down; Settings' Done button closes it too.
                     .presentationDragIndicator(.visible)
+                    // The root's copy is under this sheet, where Delete Everything is.
+                    .modifier(CloudWipeDoneToast())
             }
             #if DEBUG
             // `--openBrainView`: device/simulator screenshots land on Brain View without a tap
