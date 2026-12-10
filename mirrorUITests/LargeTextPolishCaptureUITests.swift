@@ -163,15 +163,15 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
     /// Undo countdown, instead of popping back to a reader showing the trashed entry.
     @MainActor func testDeleteFromEditorLeavesTheReader() throws {
         let app = launch(["--initialTab=entries", "--scratchDraftStorage"], size: nil)
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
-        // The seeded demo's newest entry (StoreDemoSeed, synthetic text).
+        // The seeded demo's newest entry (StoreDemoSeed, synthetic text). iPad: a sidebar, no tab bar.
         let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'First week leading'")).firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        XCTAssertTrue(row.waitForExistence(timeout: 30))
         for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
         row.tap()
         let edit = app.buttons["Edit"]
         XCTAssertTrue(edit.waitForExistence(timeout: 10))
         edit.tap()
+        // iPad: the reader column's Edit did nothing on iOS 27 until the split view pushed the editor.
         XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 10), "the editor didn't open")
         let more = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'More' OR identifier == 'ellipsis' OR label == 'ellipsis'")).firstMatch
         XCTAssertTrue(more.waitForExistence(timeout: 5), "no More menu in the editor")

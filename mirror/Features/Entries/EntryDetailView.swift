@@ -24,6 +24,10 @@ struct EntryDetailView: View {
     /// Told when the editor opens and closes, so Entries can hold its layout across a fold while
     /// an edit is open (EntriesSplitView.heldSideBySide).
     var onEditorPresented: ((Bool) -> Void)? = nil
+    /// Set by a reader that isn't the stack's root (iPad's reader column): the parent pushes the
+    /// editor. A `navigationDestination` declared in that column was ignored on iOS 27 (Edit
+    /// set `showEditor` and nothing opened; iPad Air simulator, 2026-12-10).
+    var onEdit: (() -> Void)? = nil
 
     @State private var showEditor = false
     /// `Entry.contentDecryptionFailed`, checked once on appear (it opens every photo and
@@ -348,7 +352,9 @@ struct EntryDetailView: View {
     private var editButton: some View {
         // An icon, not the word: a text button stays in a horizontal bar on iPhone Duo while More
         // moves to the vertical one, splitting the reader's two buttons (owner, 2026-10-11).
-        Button("Edit", systemImage: "pencil") { showEditor = true }
+        Button("Edit", systemImage: "pencil") {
+            if let onEdit { onEdit() } else { showEditor = true }
+        }
             .scaledFont(16, weight: .semibold)
             .foregroundStyle(Color.accentColor)
             .disabled(entry.textDecryptionFailed || contentUnreadable)
