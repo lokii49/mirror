@@ -41,6 +41,27 @@ enum WipeTestProbe {
             try? context.save()
             log(["event": "seeded", "entries": n])
         }
+        // Every CloudKit export event, with iCloud's Entry count read when each one ends, so the
+        // "first export after the erase leaves iCloud empty" rule is checked at the instant it
+        // flips, not 15-30 s later.
+        // From launch, before any erase: the export carrying a small erase ends within the 10 s
+        // confirm, and an observer started after it logged nothing (2026-12-10).
+        if args.contains("--wipeTestReport") { Task { @MainActor in
+            for await note in NotificationCenter.default.notifications(named: NSPersistentCloudKitContainer.eventChangedNotification) {
+                guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                        as? NSPersistentCloudKitContainer.Event, event.type == .export else { continue }
+                var line: [String: Any] = ["event": "export", "start": event.startDate.timeIntervalSince1970,
+                                           "ended": event.endDate != nil, "ok": event.succeeded,
+                                           "wipe.pending": JournalCloudWipe.isPending,
+                                           "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none"]
+                log(line)
+                // Counted in its own task so a slow count never delays the next event's line.
+                if event.endDate != nil {
+                    let start = event.startDate.timeIntervalSince1970
+                    Task { @MainActor in log(["event": "export-count", "start": start, "cloud.CD_Entry": await cloudEntryCount()]) }
+                }
+            }
+        } }
         if args.contains("--wipeTestErase") {
             try? await Task.sleep(for: .seconds(20))
             await snapshot(context: context, label: "before-erase")
@@ -56,25 +77,6 @@ enum WipeTestProbe {
                  "confirmSeconds": Int(Date().timeIntervalSince(erasedAt))])
         }
         guard args.contains("--wipeTestReport") else { return }
-        // Every CloudKit export event, with iCloud's Entry count read when each one ends, so the
-        // "first export after the erase leaves iCloud empty" rule is checked at the instant it
-        // flips, not 15-30 s later.
-        Task { @MainActor in
-            for await note in NotificationCenter.default.notifications(named: NSPersistentCloudKitContainer.eventChangedNotification) {
-                guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                        as? NSPersistentCloudKitContainer.Event, event.type == .export else { continue }
-                var line: [String: Any] = ["event": "export", "start": event.startDate.timeIntervalSince1970,
-                                           "ended": event.endDate != nil, "ok": event.succeeded,
-                                           "wipe.pending": JournalCloudWipe.isPending,
-                                           "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none"]
-                log(line)
-                // Counted in its own task so a slow count never delays the next event's line.
-                if event.endDate != nil {
-                    let start = event.startDate.timeIntervalSince1970
-                    Task { @MainActor in log(["event": "export-count", "start": start, "cloud.CD_Entry": await cloudEntryCount()]) }
-                }
-            }
-        }
         for _ in 0..<24 {
             await snapshot(context: context, label: "tick")
             try? await Task.sleep(for: .seconds(15))

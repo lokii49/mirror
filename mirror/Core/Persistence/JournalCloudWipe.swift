@@ -124,8 +124,11 @@ enum JournalCloudWipe {
     /// iCloud. One check at a time; a request during a check runs one more after it, so the
     /// export that finishes the deletions is never missed.
     @MainActor
-    static func settleIfPending() {
+    static func settleIfPending(fromRetryTimer: Bool = false) {
         guard isPending, hasCloudContainer else { return }
+        // The backoff counts only checks the timer itself started; an upload or app-active
+        // check starts it again from 30 s.
+        if !fromRetryTimer { retryDelay = retryDelays.first! }
         if checkTask != nil {
             recheck = true
             return
@@ -172,7 +175,7 @@ enum JournalCloudWipe {
         retryTask = Task { @MainActor in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            settleIfPending()
+            settleIfPending(fromRetryTimer: true)
         }
     }
 
