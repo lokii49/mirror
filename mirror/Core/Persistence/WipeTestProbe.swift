@@ -97,6 +97,10 @@ enum WipeTestProbe {
             "backup": { let b = LocalJournalBackup.loadState(); return "\(b.entryCount)@\(b.snapshotAt.map { Int($0.timeIntervalSince1970) } ?? 0)\(b.frozen ? " frozen" : "")" }(),
             "wipe.last": JournalCloudWipe.lastOutcome?.rawValue ?? "none",
             "wipe.clearedAt": JournalCloudWipe.clearedAt.map { $0.timeIntervalSince1970 } ?? 0,
+            "wipe.line": JournalCloudWipe.line().map { "\($0)" } ?? "none",
+            "in.account": JournalSafety.shared.accountAvailable.map { "\($0)" } ?? "nil",
+            "in.exportError": JournalSafety.shared.exportError.map { "\($0.label)\($0.isTransient ? " transient" : "")" } ?? "none",
+            "in.lastCheckFailed": JournalCloudWipe.Status.shared.lastCheckFailed,
         ]
         let container = CKContainer.default()
         let db = container.privateCloudDatabase
