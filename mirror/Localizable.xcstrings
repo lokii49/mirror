@@ -9379,60 +9379,60 @@
         }
       }
     },
-    "With App Lock on, widgets hide your words until you open MirrorNotes." : {
+    "With App Lock on, widgets show your counts and moods but not your words." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Ist die App-Sperre an, zeigen Widgets deine Worte erst, wenn du MirrorNotes öffnest."
+            "value" : "Ist die App-Sperre an, zeigen Widgets deine Zahlen und Stimmungen, aber nicht deine Worte."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Con el bloqueo de la app activado, los widgets ocultan tus palabras hasta que abras MirrorNotes."
+            "value" : "Con el bloqueo de la app activado, los widgets muestran tus cifras y estados de ánimo, pero no tus palabras."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Avec le verrouillage de l'app activé, les widgets masquent vos mots jusqu'à ce que vous ouvriez MirrorNotes."
+            "value" : "Avec le verrouillage de l'app activé, les widgets affichent vos chiffres et vos humeurs, mais pas vos mots."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Con il blocco app attivo, i widget nascondono le tue parole finché non apri MirrorNotes."
+            "value" : "Con il blocco app attivo, i widget mostrano i tuoi numeri e i tuoi stati d'animo, ma non le tue parole."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "アプリロックがオンのとき、ウィジェットはMirrorNotesを開くまであなたの言葉を表示しません。"
+            "value" : "アプリロックがオンのとき、ウィジェットには件数や気分は表示されますが、あなたの言葉は表示されません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "앱 잠금을 켜면 MirrorNotes를 열기 전까지 위젯에 내 글이 표시되지 않습니다."
+            "value" : "앱 잠금을 켜면 위젯에 개수와 기분은 표시되지만 내 글은 표시되지 않습니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Com o bloqueio do app ativado, os widgets escondem suas palavras até você abrir o MirrorNotes."
+            "value" : "Com o bloqueio do app ativado, os widgets mostram seus números e humores, mas não suas palavras."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Когда блокировка приложения включена, виджеты скрывают ваши слова, пока вы не откроете MirrorNotes."
+            "value" : "Когда блокировка приложения включена, виджеты показывают числа и настроение, но не ваши слова."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "开启 App 锁定后，小组件会隐藏你的文字，直到你打开 MirrorNotes。"
+            "value" : "开启 App 锁定后，小组件会显示你的数量和心情，但不显示你的文字。"
           }
         }
       }

@@ -771,7 +771,7 @@ enum FeatureCardRegistry {
         .init(
             id: "app-lock-widgets-3111",
             title: "App Lock covers widgets",
-            body: "With App Lock on, widgets hide your words until you open MirrorNotes.",
+            body: "With App Lock on, widgets show your counts and moods but not your words.",
             symbolName: "lock.rectangle.stack",
             accentColor: .indigo,
             tier: .free,
@@ -787,7 +787,9 @@ enum FeatureCardRegistry {
             accentColor: .blue,
             tier: .free,
             sinceVersion: "3.1.11",
-            showInFeatureGuide: false
+            showInFeatureGuide: false,
+            // Measured on the 14 Pro only; the Mac's Delete Everything hasn't been run yet.
+            iOSOnly: true
         ),
         .init(
             id: "ask-answers-3111",
