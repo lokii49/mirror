@@ -71,6 +71,49 @@ final class PhotoLineInputMethodUITests: XCTestCase {
         return (app, tv)
     }
 
+    /// Audit W9: closing the full-screen photo while editing a saved entry kept the reader's
+    /// stored text, not the edits (the editor's onAppear ran again and reloaded the entry).
+    /// Not reproduced (iOS 27 simulator, 2026-12-10): passes with and without a guard on the
+    /// editor's onAppear, so none was added; kept as a regression check.
+    @MainActor func testClosingFullscreenPhotoKeepsEdits() throws {
+        #if !targetEnvironment(simulator)
+        // A phone gets the demo Suggestion's map, which links to Maps: a tap opens the link, not
+        // the full-screen photo, and a test runner can't paste a plain picture there.
+        throw XCTSkip("Needs an unlinked photo: simulator only")
+        #endif
+        let (app, tv) = launchWithAPhoto()
+        app.typeText("Synthetic first line for the photo test.")
+        let save = app.descendants(matching: .any).matching(identifier: "write.save").firstMatch
+        XCTAssertTrue(save.waitForExistence(timeout: 5))
+        save.tap()
+        app.tabBars.buttons["Entries"].tap()
+        let row = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'Synthetic first line'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the saved entry isn't listed")
+        row.tap()
+        // The simulator's first photo reader can keep the main thread busy for a while.
+        let edit = app.buttons.matching(NSPredicate(format: "label == 'Edit'")).firstMatch
+        XCTAssertTrue(edit.waitForExistence(timeout: 30), "no Edit in the reader")
+        edit.tap()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        editor.tap()
+        app.typeText(" Edited after saving.")
+        let edited = text(editor)
+        XCTAssertTrue(edited.contains("Edited after saving."))
+        // The picture sits at the top of the entry; a tap on it opens it full screen.
+        let photoLine = editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 80))
+        photoLine.tap()
+        let done = app.buttons["Done"]
+        XCTAssertTrue(done.waitForExistence(timeout: 5), "the photo didn't open full screen")
+        attach(app, "fullscreen photo")
+        done.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        attach(app, "after closing the photo")
+        XCTAssertTrue(text(app.textViews.firstMatch).contains("Edited after saving."),
+                      "closing the photo put the stored text back over the edit")
+        _ = tv
+    }
+
     private var globe: NSPredicate {
         NSPredicate(format: "label IN %@ OR identifier IN %@", ["Next keyboard", "Next Keyboard"], ["Next keyboard", "Next Keyboard"])
     }
