@@ -99,7 +99,12 @@ struct EntriesSplitView: View {
         }
         // A new entry in the column (a deep link) or none (deleted, closed) removes the reader and
         // any editor on it.
-        .onChange(of: selection?.id) { _, _ in heldSideBySide = nil }
+        .onChange(of: selection?.id) { _, id in
+            heldSideBySide = nil
+            // The editor goes with its reader: an entry deleted on another device or a link to
+            // another entry closes it, as when the column declared it.
+            if editing?.id != id { editing = nil }
+        }
         // Compact, the list pushes the entry itself. Clearing here means an unfold can't draw
         // the reader for an entry deleted meanwhile before the list hands its pushed one over.
         .onChange(of: sideBySide) { _, side in if !side { selection = nil } }
