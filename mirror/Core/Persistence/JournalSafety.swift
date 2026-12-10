@@ -79,14 +79,24 @@ final class JournalSafety {
     /// in-flight upload. `now` comes from the view's TimelineView.
     func showsNotBackedUp(now: Date) -> Bool {
         guard hasSeenCloudKitEvent, accountAvailable == true, hasPendingChanges, let lastLocalSave else { return false }
-        // While Delete Everything is clearing iCloud, Your Data says where that stands; "not
-        // backed up" over an emptied journal would read as if entries were at risk.
+        // While Delete Everything is clearing iCloud and nothing has been written since, Your
+        // Data says where that stands; "not backed up" over an emptied journal would read as if
+        // entries were at risk. Writing after the erase gets the warning as usual: the erase has
+        // no time limit, so hiding it for as long as it's pending could hide it for good.
         _ = JournalCloudWipe.Status.shared.revision
-        if JournalCloudWipe.isPending { return false }
+        if JournalCloudWipe.isPending, journalIsEmpty { return false }
         // A network error kept from an earlier launch gets the normal wait: the next upload may
         // well succeed.
         let failing = exportError.map { !$0.isTransient } ?? false
         return failing || now.timeIntervalSince(lastLocalSave) > 120
+    }
+
+    /// No entries and no mood check-ins on this device (counts only, nothing decrypted).
+    private var journalIsEmpty: Bool {
+        guard let context = container?.mainContext else { return false }
+        let entries = (try? context.fetchCount(FetchDescriptor<Entry>())) ?? 1
+        let checkIns = (try? context.fetchCount(FetchDescriptor<MoodCheckIn>())) ?? 1
+        return entries == 0 && checkIns == 0
     }
 
     // MARK: - Lifecycle
