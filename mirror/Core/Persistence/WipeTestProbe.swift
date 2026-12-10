@@ -101,6 +101,8 @@ enum WipeTestProbe {
             "in.account": JournalSafety.shared.accountAvailable.map { "\($0)" } ?? "nil",
             "in.exportError": JournalSafety.shared.exportError.map { "\($0.label)\($0.isTransient ? " transient" : "")" } ?? "none",
             "in.lastCheckFailed": JournalCloudWipe.Status.shared.lastCheckFailed,
+            "chk.count": JournalCloudWipe.debugChecks,
+            "chk.last": "\(JournalCloudWipe.debugLastResult) err \(JournalCloudWipe.debugLastError)",
         ]
         let container = CKContainer.default()
         let db = container.privateCloudDatabase

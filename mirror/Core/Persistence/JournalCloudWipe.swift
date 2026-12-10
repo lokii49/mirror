@@ -191,12 +191,18 @@ enum JournalCloudWipe {
         // `--wipeTestFailChecks=N`: the first N checks act as if iCloud couldn't be read.
         if debugFailedChecks < debugFailChecks {
             debugFailedChecks += 1
+            debugChecks += 1
+            debugLastResult = "forced"
             setLastCheckFailed(true)
             return
         }
         #endif
         guard let localIDs = localJournalIDs() else { return }
         let cleared = await cloudHoldsOnly(localIDs)
+        #if DEBUG
+        debugChecks += 1
+        debugLastResult = cleared.map { "\($0)" } ?? "unreadable"
+        #endif
         setLastCheckFailed(cleared == nil)
         guard cleared == true else { return }
         record(.wiped, erasedAt: erasedAt)
@@ -232,10 +238,20 @@ enum JournalCloudWipe {
                 more = changes.moreComing
             }
         } catch {
+            #if DEBUG
+            debugLastError = "\((error as NSError).domain) \((error as NSError).code)"
+            #endif
             return (error as? CKError)?.code == .zoneNotFound ? true : nil
         }
         return true
     }
+
+    #if DEBUG
+    /// The wipe-test probe's view of the checks: how many ran, the last result and error code.
+    nonisolated(unsafe) static var debugLastError = "none"
+    @MainActor static var debugChecks = 0
+    @MainActor static var debugLastResult = "none"
+    #endif
 
     @MainActor
     private static func localJournalIDs() -> Set<UUID>? {
