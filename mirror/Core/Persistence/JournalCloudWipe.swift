@@ -259,7 +259,7 @@ enum JournalCloudWipe {
     static func message(for outcome: Outcome) -> String? {
         switch outcome {
         case .wiped: String(localized: "Deleted from this device and iCloud.")
-        case .waiting: String(localized: "Deleted from this device. iCloud is still being cleared; MirrorNotes will tell you when it's done.")
+        case .waiting: String(localized: "Deleted from this device. iCloud is still being cleared. Keep MirrorNotes open until it's done.")
         case .skipped: nil
         }
     }

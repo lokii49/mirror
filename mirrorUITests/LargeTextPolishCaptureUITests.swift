@@ -138,7 +138,7 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
             XCTAssertTrue(yourData.waitForExistence(timeout: 20))
             for _ in 0..<8 where !yourData.isHittable { app.swipeUp() }
             yourData.tap()
-            let line = app.staticTexts[state == "clearing" ? "iCloud is still being cleared." : "Deleted from iCloud too."].firstMatch
+            let line = app.staticTexts[state == "clearing" ? "iCloud is still being cleared. Keep MirrorNotes open until it's done." : "Deleted from iCloud too."].firstMatch
             for _ in 0..<8 where !line.isHittable { app.swipeUp() }
             XCTAssertTrue(line.waitForExistence(timeout: 5))
             shot(app, "your data \(state)")

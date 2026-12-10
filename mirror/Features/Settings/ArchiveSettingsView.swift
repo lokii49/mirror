@@ -194,7 +194,7 @@ struct ArchiveSettingsView: View {
                         Button("Delete Everything", role: .destructive) { deleteAllData() }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("Deletes all entries, check-ins and insights from this device and from iCloud. Your other devices remove them when they next connect. This can't be undone.")
+                        Text("Deletes all entries, check-ins and insights from this device and from iCloud. Keep MirrorNotes open until it's done. Your other devices remove them when they next connect. This can't be undone.")
                     }
 
                     if let line = JournalCloudWipe.line() {
@@ -207,7 +207,7 @@ struct ArchiveSettingsView: View {
                                     .foregroundStyle(MirrorTheme.primary)
                                     .accessibilityHidden(true)
                             }
-                            (line == .clearing ? Text("iCloud is still being cleared.") : Text("Deleted from iCloud too."))
+                            (line == .clearing ? Text("iCloud is still being cleared. Keep MirrorNotes open until it's done.") : Text("Deleted from iCloud too."))
                                 .scaledFont(13, weight: .regular, design: .default)
                                 .foregroundStyle(MirrorTheme.textSecondary)
                         }

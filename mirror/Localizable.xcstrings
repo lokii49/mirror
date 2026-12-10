@@ -2635,118 +2635,118 @@
         }
       }
     },
-    "Deleted from this device. iCloud is still being cleared; MirrorNotes will tell you when it's done." : {
+    "Deleted from this device. iCloud is still being cleared. Keep MirrorNotes open until it's done." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Von diesem Gerät gelöscht. iCloud wird noch geleert; MirrorNotes sagt dir, wenn es fertig ist."
+            "value" : "Von diesem Gerät gelöscht. iCloud wird noch geleert. Lass MirrorNotes geöffnet, bis es fertig ist."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Eliminado de este dispositivo. iCloud aún se está vaciando; MirrorNotes te avisará cuando termine."
+            "value" : "Eliminado de este dispositivo. iCloud aún se está vaciando. Mantén MirrorNotes abierta hasta que termine."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Supprimé de cet appareil. iCloud est encore en cours de nettoyage ; MirrorNotes vous préviendra quand ce sera fait."
+            "value" : "Supprimé de cet appareil. iCloud est encore en cours de nettoyage. Gardez MirrorNotes ouverte jusqu'à la fin."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Eliminato da questo dispositivo. iCloud è ancora in fase di svuotamento; MirrorNotes ti avviserà quando avrà finito."
+            "value" : "Eliminato da questo dispositivo. iCloud è ancora in fase di svuotamento. Tieni aperta MirrorNotes finché non ha finito."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "このデバイスから削除しました。iCloudからの削除はまだ進行中です。完了したらMirrorNotesがお知らせします。"
+            "value" : "このデバイスから削除しました。iCloudからの削除はまだ進行中です。完了するまでMirrorNotesを開いたままにしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비우는 중이며, 완료되면 MirrorNotes가 알려 드립니다."
+            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비우는 중입니다. 완료될 때까지 MirrorNotes를 열어 두세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Excluído deste dispositivo. O iCloud ainda está sendo limpo; o MirrorNotes vai avisar quando terminar."
+            "value" : "Excluído deste dispositivo. O iCloud ainda está sendo limpo. Mantenha o MirrorNotes aberto até terminar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Удалено с этого устройства. iCloud ещё очищается; MirrorNotes сообщит, когда всё будет готово."
+            "value" : "Удалено с этого устройства. iCloud ещё очищается. Не закрывайте MirrorNotes, пока всё не завершится."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "已从此设备删除。iCloud 仍在清除中，完成后 MirrorNotes 会告诉你。"
+            "value" : "已从此设备删除。iCloud 仍在清除中。完成前请保持 MirrorNotes 打开。"
           }
         }
       }
     },
-    "Deletes all entries, check-ins and insights from this device and from iCloud. Your other devices remove them when they next connect. This can't be undone." : {
+    "Deletes all entries, check-ins and insights from this device and from iCloud. Keep MirrorNotes open until it's done. Your other devices remove them when they next connect. This can't be undone." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Löscht alle Einträge, Check-ins und Insights von diesem Gerät und aus iCloud. Deine anderen Geräte entfernen sie, sobald sie sich das nächste Mal verbinden. Dies kann nicht rückgängig gemacht werden."
+            "value" : "Löscht alle Einträge, Check-ins und Insights von diesem Gerät und aus iCloud. Lass MirrorNotes geöffnet, bis es fertig ist. Deine anderen Geräte entfernen sie, sobald sie sich das nächste Mal verbinden. Dies kann nicht rückgängig gemacht werden."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Elimina todas las entradas, registros de ánimo e insights de este dispositivo y de iCloud. Tus otros dispositivos los quitarán la próxima vez que se conecten. No se puede deshacer."
+            "value" : "Elimina todas las entradas, registros de ánimo e insights de este dispositivo y de iCloud. Mantén MirrorNotes abierta hasta que termine. Tus otros dispositivos los quitarán la próxima vez que se conecten. No se puede deshacer."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Supprime toutes les entrées, humeurs enregistrées et analyses de cet appareil et d'iCloud. Vos autres appareils les retireront à leur prochaine connexion. Cette action est irréversible."
+            "value" : "Supprime toutes les entrées, humeurs enregistrées et analyses de cet appareil et d'iCloud. Gardez MirrorNotes ouverte jusqu'à la fin. Vos autres appareils les retireront à leur prochaine connexion. Cette action est irréversible."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Elimina tutte le voci, i check-in e gli insight da questo dispositivo e da iCloud. Gli altri tuoi dispositivi li rimuoveranno alla prossima connessione. L'operazione non può essere annullata."
+            "value" : "Elimina tutte le voci, i check-in e gli insight da questo dispositivo e da iCloud. Tieni aperta MirrorNotes finché non ha finito. Gli altri tuoi dispositivi li rimuoveranno alla prossima connessione. L'operazione non può essere annullata."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "このデバイスとiCloudから、すべてのエントリー、チェックイン、インサイトを削除します。ほかのデバイスでは、次に接続したときに削除されます。この操作は取り消せません。"
+            "value" : "このデバイスとiCloudから、すべてのエントリー、チェックイン、インサイトを削除します。完了するまでMirrorNotesを開いたままにしてください。ほかのデバイスでは、次に接続したときに削除されます。この操作は取り消せません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "이 기기와 iCloud에서 모든 항목, 체크인, 인사이트를 삭제합니다. 다른 기기에서는 다음에 연결될 때 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
+            "value" : "이 기기와 iCloud에서 모든 항목, 체크인, 인사이트를 삭제합니다. 완료될 때까지 MirrorNotes를 열어 두세요. 다른 기기에서는 다음에 연결될 때 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Exclui todas as entradas, check-ins e insights deste dispositivo e do iCloud. Seus outros dispositivos os removerão na próxima vez que se conectarem. Não é possível desfazer."
+            "value" : "Exclui todas as entradas, check-ins e insights deste dispositivo e do iCloud. Mantenha o MirrorNotes aberto até terminar. Seus outros dispositivos os removerão na próxima vez que se conectarem. Não é possível desfazer."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "Удаляет все записи, отметки настроения и выводы с этого устройства и из iCloud. Другие ваши устройства удалят их при следующем подключении. Это действие нельзя отменить."
+            "value" : "Удаляет все записи, отметки настроения и выводы с этого устройства и из iCloud. Не закрывайте MirrorNotes, пока всё не завершится. Другие ваши устройства удалят их при следующем подключении. Это действие нельзя отменить."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "从此设备和 iCloud 中删除所有条目、心情记录和洞察。你的其他设备会在下次连接时将其移除。此操作无法撤销。"
+            "value" : "从此设备和 iCloud 中删除所有条目、心情记录和洞察。完成前请保持 MirrorNotes 打开。你的其他设备会在下次连接时将其移除。此操作无法撤销。"
           }
         }
       }
@@ -4154,60 +4154,60 @@
         }
       }
     },
-    "iCloud is still being cleared." : {
+    "iCloud is still being cleared. Keep MirrorNotes open until it's done." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud wird noch geleert."
+            "value" : "iCloud wird noch geleert. Lass MirrorNotes geöffnet, bis es fertig ist."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud aún se está vaciando."
+            "value" : "iCloud aún se está vaciando. Mantén MirrorNotes abierta hasta que termine."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud est encore en cours de nettoyage."
+            "value" : "iCloud est encore en cours de nettoyage. Gardez MirrorNotes ouverte jusqu'à la fin."
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud è ancora in fase di svuotamento."
+            "value" : "iCloud è ancora in fase di svuotamento. Tieni aperta MirrorNotes finché non ha finito."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloudからの削除はまだ進行中です。"
+            "value" : "iCloudからの削除はまだ進行中です。完了するまでMirrorNotesを開いたままにしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud는 아직 비우는 중입니다."
+            "value" : "iCloud는 아직 비우는 중입니다. 완료될 때까지 MirrorNotes를 열어 두세요."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "O iCloud ainda está sendo limpo."
+            "value" : "O iCloud ainda está sendo limpo. Mantenha o MirrorNotes aberto até terminar."
           }
         },
         "ru" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud ещё очищается."
+            "value" : "iCloud ещё очищается. Не закрывайте MirrorNotes, пока всё не завершится."
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "needs_review",
-            "value" : "iCloud 仍在清除中。"
+            "value" : "iCloud 仍在清除中。完成前请保持 MirrorNotes 打开。"
           }
         }
       }
