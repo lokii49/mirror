@@ -1,6 +1,10 @@
-• Collections : donnez à chacune une icône et une couleur.
-• Demandez dans une collection : choisissez-la dans le menu en haut de Demander.
-• Le petit widget Encore à faire a un + pour une nouvelle liste de tâches.
-• La recherche trouve les mots japonais et chinois tapés sans espaces.
-• Le point d’humeur s’ouvre aussi quand vous lancez MirrorNotes après votre heure de point, et ne s’ouvre plus quand un widget ou une commande vous a amené là.
-• Corrections : les commandes du Centre de contrôle et le + du widget Encore à faire ouvrent maintenant MirrorNotes ; la saisie en japonais, chinois et coréen à côté d’une photo ; les mots tapés juste après une photo avec lien ne prennent plus son lien ; l’enregistreur ne s’ouvre plus avec ses boutons hors de l’écran quand le clavier est affiché.
+• Le widget Écriture rapide et l'heure du rappel d'écriture quotidien sont désormais gratuits avec tous les forfaits.
+• Avec le verrouillage de l'app activé, les widgets affichent vos chiffres et vos humeurs, mais pas vos mots.
+• Tout supprimer vous prévient dès qu'iCloud est vidé lui aussi.
+• Si votre forfait prend fin, vos réponses passées dans Demander restent lisibles.
+• Avec Core, vous voyez combien de questions il vous reste ce mois-ci.
+• Écrire : en modifiant une entrée, Annuler garde vos modifications en brouillon, et une nouvelle entrée affiche « Maintenant » jusqu'à ce que vous choisissiez une date.
+• Vos données indique votre dernier envoi vers iCloud et la sauvegarde de l'appareil.
+• Les alertes d'humeur arrivent une fois par série de jours difficiles, pas chaque soir.
+• Grandes tailles de texte : le calendrier, les cartes d'Aperçus, la barre de sélection et l'écran des forfaits s'affichent correctement.
+• Corrections : sur iPad, Modifier dans l'entrée à côté de la liste ouvre de nouveau l'éditeur ; deux façons dont Écrire pouvait perdre du texte, les notifications « prêt » qui se répétaient, l'interrupteur Notifications et les copies restaurées d'entrées.

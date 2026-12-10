@@ -1,8 +1,6 @@
-• Collections and saved views in the sidebar.
-• Today shows your writing streak, this week's mood and Log mood.
-• With the daily check-in reminder on, the check-in opens by itself at your check-in time while MirrorNotes is open.
-• Collections: give each one an icon and a colour. Ask inside one collection.
-• Paste a picture into an entry to attach it.
-• Insights: point at a mood dot to see its entry, use the arrow keys on Mood timeline, and see where Tab is.
-• Search finds Japanese and Chinese words typed without spaces.
-• Fix: two New Entry windows no longer share one draft.
+• Quick Write widget and the daily writing reminder time are now free on every plan.
+• If your plan ends, your past Ask answers stay readable.
+• Core shows how many Ask questions are left this month.
+• Your Data shows your last iCloud upload and your device backup.
+• Mood alerts come once per run of hard days, not every night.
+• Fixes: two ways Write could lose writing, “ready” notifications that repeated, the Notifications switch, and restored copies of entries.

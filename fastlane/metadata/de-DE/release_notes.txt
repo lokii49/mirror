@@ -1,6 +1,10 @@
-• Sammlungen: Gib jeder ein Symbol und eine Farbe.
-• In einer Sammlung fragen: Wähle sie oben in „Fragen“ aus dem Menü.
-• Das kleine Widget „Noch offen“ hat ein + für eine neue Checkliste.
-• Die Suche findet japanische und chinesische Wörter, die ohne Leerzeichen getippt sind.
-• Der Stimmungs-Check-in öffnet sich auch, wenn du MirrorNotes nach deiner Check-in-Zeit startest, und nicht mehr, wenn dich ein Widget oder eine Steuerung hergebracht hat.
-• Behoben: Die Steuerelemente im Kontrollzentrum und das + im Widget „Noch offen“ öffnen jetzt MirrorNotes; Japanisch, Chinesisch und Koreanisch tippen neben einem Foto; direkt nach einem verlinkten Foto getippte Wörter übernehmen nicht mehr seinen Link; der Rekorder öffnet sich bei eingeblendeter Tastatur nicht mehr mit Tasten außerhalb des Bildschirms.
+• Das Widget „Schnell schreiben“ und die Uhrzeit der täglichen Schreiberinnerung sind jetzt in jedem Plan kostenlos.
+• Ist die App-Sperre an, zeigen Widgets deine Zahlen und Stimmungen, aber nicht deine Worte.
+• „Alles löschen“ sagt dir, sobald auch iCloud geleert ist.
+• Endet dein Plan, kannst du deine früheren Antworten in „Fragen“ weiter lesen.
+• Mit Core siehst du, wie viele Fragen dir diesen Monat noch bleiben.
+• Schreiben: Beim Bearbeiten eines Eintrags behält „Abbrechen“ deine Änderungen als Entwurf, und ein neuer Eintrag zeigt „Jetzt“, bis du ein Datum wählst.
+• „Deine Daten“ zeigt deinen letzten iCloud-Upload und dein Geräte-Backup.
+• Stimmungswarnungen kommen einmal pro Phase schwerer Tage, nicht jede Nacht.
+• Größere Textgrößen: Kalender, Karten in „Einblicke“, die Auswahlleiste und die Plan-Übersicht passen jetzt.
+• Fehlerbehebungen: Auf dem iPad öffnet „Bearbeiten“ im Eintrag neben der Liste wieder den Editor; zwei Wege, auf denen beim Schreiben Text verloren gehen konnte, sich wiederholende „Bereit“-Mitteilungen, der Schalter für Benachrichtigungen und wiederhergestellte Kopien von Einträgen.
