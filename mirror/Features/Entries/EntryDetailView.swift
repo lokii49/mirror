@@ -318,7 +318,8 @@ struct EntryDetailView: View {
             }
         }
         .navigationDestination(isPresented: $showEditor) {
-            WriteView(entry: entry, autoFocus: true, showsBackButton: true)
+            WriteView(entry: entry, autoFocus: true, showsBackButton: true,
+                      onDeleteEntry: onDone == nil ? nil : { leaveThenTrash(announce: false) })
         }
         .onChange(of: showEditor) { _, open in onEditorPresented?(open) }
         .modifier(OrganizationPrompts(newCollectionFor: $newCollectionFor, savingView: $savingViewUnused, saveView: { _ in }))
@@ -328,15 +329,19 @@ struct EntryDetailView: View {
     #if !os(macOS)
     /// Leave the reader first, then delete (as on Mac): the reader column or the pushed reader
     /// must not render a deleted entry.
-    private func deleteToTrash() {
+    private func deleteToTrash() { leaveThenTrash() }
+    #endif
+
+    /// Leave the reader first (with any editor pushed on it), then trash: neither may render a
+    /// deleted entry. `announce: false` from the editor, which already offered its Undo countdown.
+    private func leaveThenTrash(announce: Bool = true) {
         onDone?()
         let doomed = entry
         let context = modelContext
         DispatchQueue.main.async {
-            try? EntryTrash.moveToTrash([doomed], in: context)
+            try? EntryTrash.moveToTrash([doomed], in: context, announce: announce)
         }
     }
-    #endif
 
     private var editButton: some View {
         // An icon, not the word: a text button stays in a horizontal bar on iPhone Duo while More
@@ -478,7 +483,8 @@ struct EntryDetailView: View {
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugOpenEditor)) { _ in showEditor = true }
         #endif
         .navigationDestination(isPresented: $showEditor) {
-            WriteView(entry: entry, autoFocus: true, showsBackButton: true)
+            WriteView(entry: entry, autoFocus: true, showsBackButton: true,
+                      onDeleteEntry: onDone == nil ? nil : { leaveThenTrash(announce: false) })
         }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugConfirmDelete)) { _ in macDeleteEntry() }
@@ -584,13 +590,7 @@ struct EntryDetailView: View {
     }
 
     /// Leave the reader first, then delete: SwiftUI must not render a deleted entry.
-    private func macDeleteEntry() {
-        onDone?()
-        let doomed = entry
-        DispatchQueue.main.async {
-            try? EntryTrash.moveToTrash([doomed], in: modelContext)
-        }
-    }
+    private func macDeleteEntry() { leaveThenTrash() }
 
     /// "WEDNESDAY · 30 SEPTEMBER 2026 · 9:42 AM"
     private var macDateLine: String {

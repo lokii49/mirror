@@ -159,6 +159,39 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         shot(app, "done message over settings")
     }
 
+    /// Audit W8: Delete from an editor opened from the reader leaves both, after the editor's
+    /// Undo countdown, instead of popping back to a reader showing the trashed entry.
+    @MainActor func testDeleteFromEditorLeavesTheReader() throws {
+        let app = launch(["--initialTab=entries", "--scratchDraftStorage"], size: nil)
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 20))
+        // The seeded demo's newest entry (StoreDemoSeed, synthetic text).
+        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'First week leading'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        for _ in 0..<6 where !row.isHittable { app.swipeUp(velocity: .slow) }
+        row.tap()
+        let edit = app.buttons["Edit"]
+        XCTAssertTrue(edit.waitForExistence(timeout: 10))
+        edit.tap()
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 10), "the editor didn't open")
+        let more = app.navigationBars.buttons.matching(NSPredicate(format: "label == 'More' OR identifier == 'ellipsis' OR label == 'ellipsis'")).firstMatch
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "no More menu in the editor")
+        more.tap()
+        let delete = app.buttons["Delete entry"]
+        XCTAssertTrue(delete.waitForExistence(timeout: 5))
+        delete.tap()
+        shot(app, "editor delete countdown")
+        // Countdown is 10 s; then the reader and the editor are gone and the list shows.
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: app.buttons["Edit"])
+        waitForExpectations(timeout: 25)
+        sleep(2)
+        shot(app, "after editor delete")
+        XCTAssertEqual(app.state, .runningForeground, "the app quit")
+        XCTAssertFalse(app.buttons["Edit"].exists, "back on a reader after deleting its entry")
+        XCTAssertFalse(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'First week leading'")).firstMatch.exists,
+                       "the deleted entry is still listed")
+    }
+
     @MainActor private func shot(_ app: XCUIApplication, _ name: String) {
         let attachment = XCTAttachment(screenshot: app.screenshot())
         attachment.name = name

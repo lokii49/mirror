@@ -89,6 +89,10 @@ struct WriteView: View {
     var showsBackButton: Bool = false
     var initialText: String = ""
     var onSaveComplete: (() -> Void)? = nil
+    /// Set by the reader that pushed this editor: Delete leaves the reader (and this editor with
+    /// it) first, then trashes the entry. Popping back to the reader would render a deleted
+    /// model (audit W8).
+    var onDeleteEntry: (() -> Void)? = nil
 
     @State var viewModel = WriteViewModel()
     @State var isKeyboardVisible = false

@@ -449,6 +449,10 @@ extension WriteView {
 
     func deleteAndDismiss() {
         editCommitted = true
+        if entry != nil, let onDeleteEntry {
+            onDeleteEntry()
+            return
+        }
         if let entry {
             // The editor already offered its own Undo countdown.
             try? EntryTrash.moveToTrash([entry], in: modelContext, announce: false)
