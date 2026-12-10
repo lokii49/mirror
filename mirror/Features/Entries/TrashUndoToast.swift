@@ -8,6 +8,7 @@ struct TrashUndoToast: ViewModifier {
     @State private var trashedIDs: [UUID] = []
     @State private var hideTask: Task<Void, Never>?
     @State private var undoFailed = false
+    @State private var editSaveFailed = false
 
     static let visibleSeconds: Double = 6
 
@@ -29,6 +30,14 @@ struct TrashUndoToast: ViewModifier {
             .onReceive(NotificationCenter.default.publisher(for: .mirrorEntriesTrashed)) { note in
                 guard let ids = note.userInfo?["ids"] as? [UUID], !ids.isEmpty else { return }
                 show(ids)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: .mirrorEntryEditSaveFailed)) { _ in
+                editSaveFailed = true
+            }
+            .alert("Couldn't save this entry", isPresented: $editSaveFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your writing is still here and kept as a draft on this device. Try saving again.")
             }
             .alert("Couldn't restore", isPresented: $undoFailed) {
                 Button("OK", role: .cancel) {}

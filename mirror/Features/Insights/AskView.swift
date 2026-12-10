@@ -22,6 +22,7 @@ struct AskView: View {
     @State private var subscriptionService = SubscriptionService.shared
     @State private var modelManager = ModelDownloadManager.shared
     @State private var showPaywall = false
+    @State private var paywallTier: PaywallView.PaywallTier = .core
     @State private var cachedAskHistory: [Insight] = []
     @State private var cachedChatHistory: [Insight] = []
 
@@ -220,7 +221,17 @@ struct AskView: View {
             case .idle:
                 Color.clear
             case .subscriptionRequired:
-                askLockedState
+                // A lapsed plan keeps its answers readable; only asking is locked (owner, 2026-12-09:
+                // "Free keeps reading what was already made" covers Ask too).
+                if cachedAskHistory.isEmpty {
+                    askLockedState
+                } else {
+                    VStack(spacing: 0) {
+                        content
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        lapsedAskBar
+                    }
+                }
             case .notEnoughEntries(let remaining):
                 askNotEnoughEntriesState(remaining: remaining)
             case .modelNotInstalled:
@@ -260,7 +271,7 @@ struct AskView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywall) { PaywallView(initialTier: paywallTier) }
         .onAppear {
             viewModel.loadAskState(entries: entries)
             #if os(macOS)
@@ -307,6 +318,31 @@ struct AskView: View {
         cachedChatHistory = cachedAskHistory.sorted { $0.generatedAt < $1.generatedAt }
     }
 
+    private var lapsedAskBar: some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text("Asking is part of Core")
+                .foregroundStyle(MirrorTheme.textSecondary)
+            Spacer(minLength: 8)
+            Button {
+                paywallTier = .core
+                showPaywall = true
+            } label: {
+                Text("View Plans")
+                    .fontWeight(.semibold)
+                    .foregroundStyle(MirrorTheme.primary)
+            }
+            .buttonStyle(.plain)
+        }
+        .scaledFont(14, weight: .regular, design: .default)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(MirrorTheme.inkRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(MirrorTheme.inkBorder, lineWidth: 1))
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .accessibilityIdentifier("ask.lapsedBar")
+    }
+
     private var askLockedState: some View {
         VStack(spacing: 24) {
             Spacer()
@@ -329,6 +365,7 @@ struct AskView: View {
                     .multilineTextAlignment(.center)
             }
             Button {
+                paywallTier = .core
                 showPaywall = true
             } label: {
                 Text("Unlock with Core")
@@ -600,6 +637,38 @@ struct AskView: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     }
 
+    private var askCapLine: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Text("\(remaining) of \(monthLimit) left this month ·")
+                    .foregroundStyle(MirrorTheme.textSecondary)
+                deepLink
+            }
+            VStack(alignment: .leading, spacing: 2) {
+                Text("\(remaining) of \(monthLimit) left this month")
+                    .foregroundStyle(MirrorTheme.textSecondary)
+                deepLink
+            }
+        }
+        .scaledFont(13, weight: .regular, design: .default)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 16)
+        .padding(.top, 8)
+        .accessibilityIdentifier("ask.capLine")
+    }
+
+    private var deepLink: some View {
+        Button {
+            paywallTier = .deep
+            showPaywall = true
+        } label: {
+            Text("Unlimited with Deep")
+                .fontWeight(.semibold)
+                .foregroundStyle(MirrorTheme.primary)
+        }
+        .buttonStyle(.plain)
+    }
+
     private var inputBar: some View {
         VStack(spacing: 0) {
             VStack(spacing: 0) {
@@ -610,6 +679,12 @@ struct AskView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 16)
                         .padding(.top, 8)
+                }
+
+                // UI 2 (owner picked B, 2026-12-09): Core sees the count before the cap, with the
+                // way past it, instead of only "Monthly limit reached" once it's hit.
+                if !subscriptionService.isDeep, subscriptionService.isSubscribed, remaining <= 3 {
+                    askCapLine
                 }
 
                 if let languageNotice {

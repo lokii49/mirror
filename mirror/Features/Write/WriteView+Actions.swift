@@ -47,6 +47,24 @@ extension WriteView {
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
+    /// The text a save writes, with its styles. Blank lines and spaces at the start used to be
+    /// trimmed with the styles left where they were, so a heading and checklist under two empty
+    /// lines came back one line off, photo sizes and links too (audit W3). Text that starts with
+    /// writing keeps its styles exactly as they are.
+    func trimmedForSave() -> (text: String, textStyleData: Data?, inlineStyleData: Data?) {
+        let text = viewModel.text
+        guard let first = text.unicodeScalars.first, CharacterSet.whitespacesAndNewlines.contains(first) else {
+            return (text.trimmingCharacters(in: .whitespacesAndNewlines), viewModel.textStyleData, inlineStyleData)
+        }
+        let trimmed = ScratchNotes.trimmed(text: text, textStyleData: viewModel.textStyleData, inlineStyleData: inlineStyleData)
+        return (trimmed.text.trimmingCharacters(in: .whitespacesAndNewlines), trimmed.textStyleData, trimmed.inlineStyleData)
+    }
+
+    /// A new entry's date: the one picked, else the moment it's saved. Write is the launch tab
+    /// and stays resident, so the time it appeared put an 8 AM entry on the night before when
+    /// the app was opened at 11 PM (audit W4).
+    var newEntryDate: Date { entryDateChosen ? entryDate : Date() }
+
     /// Fingerprint of everything a save would write for an existing entry. Used
     /// to skip the write when the entry was only opened to read — the trimmed
     /// text is compared, so an emptied entry still differs and still saves (1.3).
@@ -74,6 +92,10 @@ extension WriteView {
     /// saved entry after this view is gone, instead of being silently
     /// abandoned or corrupting whatever comes next.
     func saveAndDismiss(skipDuplicateCheck: Bool = false) {
+        // Delete's Undo countdown has already cleared the editor: saving now would write the
+        // entry back empty (text, photos, voice notes) and the countdown would then trash it,
+        // so restoring it gave back nothing (audit W1, 2026-12-09). Undo or wait it out.
+        guard !pendingDelete else { return }
         commitPendingTag()
         if let entry {
             // Snapshot before the handoff below clears failedTranscriptionIndexes —
@@ -144,7 +166,9 @@ extension WriteView {
                     try ctx.save()
                     WriteDraftStore.clear(slot: editSlot)
                 } catch {
-                    // The edit draft stays; reopening the entry offers it back.
+                    // The edit draft stays; reopening the entry offers it back. Write has closed,
+                    // so the root says it (it used to fail silently).
+                    NotificationCenter.default.post(name: .mirrorEntryEditSaveFailed, object: nil)
                 }
                 // The reflection and the alert check both read this entry's mood.
                 _ = await moodDetection?.value
@@ -163,16 +187,18 @@ extension WriteView {
                     entrySaveFailed = true
                     return
                 }
-                let plain = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                let saved = trimmedForSave()
+                let plain = saved.text
                 let entry = Entry(text: plain, mood: viewModel.selectedMood, source: !draftVoiceNotes.isEmpty && plain.isEmpty ? .voice : .typed)
-                entry.createdAt = entryDate
-                entry.weekIdentifier = DateHelpers.weekIdentifier(for: entryDate)
+                let date = newEntryDate
+                entry.createdAt = date
+                entry.weekIdentifier = DateHelpers.weekIdentifier(for: date)
                 entry.tags = entryTags
                 entry.collectionID = entryCollectionID
                 entry.fontChoice = entryFontChoiceRaw
-                entry.textStyleData = viewModel.textStyleData
+                entry.textStyleData = saved.textStyleData
                 entry.photoDataArray = photoDataArray
-                entry.inlineStyleData = inlineStyleData
+                entry.inlineStyleData = saved.inlineStyleData
                 entry.wordCount = strippedWordCount(plain)
                 entry.voiceNoteData = voiceNoteData
                 entry.voiceNoteDuration = voiceNoteDuration
@@ -223,6 +249,7 @@ extension WriteView {
     /// Saves even while a voice note is still transcribing (1.4) — see
     /// `saveAndDismiss()`'s doc comment.
     func saveDraft(skipDuplicateCheck: Bool = false) {
+        guard !pendingDelete else { return }   // see saveAndDismiss
         commitPendingTag()
         guard entry == nil, hasDraftContent else { return }
         if !skipDuplicateCheck, let date = existingCopyDate() {
@@ -235,16 +262,18 @@ extension WriteView {
             entrySaveFailed = true
             return
         }
-        let plain = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let saved = trimmedForSave()
+        let plain = saved.text
         let savedEntry = Entry(text: plain, mood: viewModel.selectedMood, source: !draftVoiceNotes.isEmpty && plain.isEmpty ? .voice : .typed)
-        savedEntry.createdAt = entryDate
-        savedEntry.weekIdentifier = DateHelpers.weekIdentifier(for: entryDate)
+        let date = newEntryDate
+        savedEntry.createdAt = date
+        savedEntry.weekIdentifier = DateHelpers.weekIdentifier(for: date)
         savedEntry.tags = entryTags
         savedEntry.collectionID = entryCollectionID
         savedEntry.fontChoice = entryFontChoiceRaw
-        savedEntry.textStyleData = viewModel.textStyleData
+        savedEntry.textStyleData = saved.textStyleData
         savedEntry.photoDataArray = photoDataArray
-        savedEntry.inlineStyleData = inlineStyleData
+        savedEntry.inlineStyleData = saved.inlineStyleData
         savedEntry.wordCount = strippedWordCount(plain)
         savedEntry.voiceNoteData = voiceNoteData
         savedEntry.voiceNoteDuration = voiceNoteDuration
@@ -286,6 +315,7 @@ extension WriteView {
     }
 
     func clearDraft() {
+        draftGeneration += 1
         viewModel.text = ""
         viewModel.textStyleData = nil
         viewModel.selectedMood = nil
@@ -323,10 +353,11 @@ extension WriteView {
     }
 
     func update(_ entry: Entry) {
-        let plain = viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let saved = trimmedForSave()
+        let plain = saved.text
         entry.text = plain
-        entry.textStyleData = viewModel.textStyleData
-        entry.inlineStyleData = inlineStyleData
+        entry.textStyleData = saved.textStyleData
+        entry.inlineStyleData = saved.inlineStyleData
         entry.wordCount = strippedWordCount(plain)
         entry.mood = viewModel.selectedMood
         entry.source = !draftVoiceNotes.isEmpty && plain.isEmpty ? .voice : .typed
@@ -348,7 +379,14 @@ extension WriteView {
             voiceNoteTranscript: voiceNoteTranscript,
             additionalVoiceNoteData: additionalVoiceNoteData,
             additionalVoiceNoteDurations: additionalVoiceNoteDurations,
-            additionalVoiceNoteTranscripts: additionalVoiceNoteTranscripts
+            additionalVoiceNoteTranscripts: additionalVoiceNoteTranscripts,
+            collectionID: entryCollectionID,
+            voiceNoteLanguageCode: voiceNoteLanguageCode,
+            voiceNoteLanguageName: voiceNoteLanguageName,
+            voiceNoteEnglishTranslation: voiceNoteEnglishTranslation,
+            additionalVoiceNoteLanguageCodes: additionalVoiceNoteLanguageCodes,
+            additionalVoiceNoteLanguageNames: additionalVoiceNoteLanguageNames,
+            additionalVoiceNoteEnglishTranslations: additionalVoiceNoteEnglishTranslations
         )
 
         // Clear content immediately so the view looks empty
@@ -395,6 +433,13 @@ extension WriteView {
         additionalVoiceNoteData = undoSnapshot.additionalVoiceNoteData
         additionalVoiceNoteDurations = undoSnapshot.additionalVoiceNoteDurations
         additionalVoiceNoteTranscripts = undoSnapshot.additionalVoiceNoteTranscripts
+        entryCollectionID = undoSnapshot.collectionID
+        voiceNoteLanguageCode = undoSnapshot.voiceNoteLanguageCode
+        voiceNoteLanguageName = undoSnapshot.voiceNoteLanguageName
+        voiceNoteEnglishTranslation = undoSnapshot.voiceNoteEnglishTranslation
+        additionalVoiceNoteLanguageCodes = undoSnapshot.additionalVoiceNoteLanguageCodes
+        additionalVoiceNoteLanguageNames = undoSnapshot.additionalVoiceNoteLanguageNames
+        additionalVoiceNoteEnglishTranslations = undoSnapshot.additionalVoiceNoteEnglishTranslations
         // The stored draft was cleared at Discard: save what came back.
         if entry == nil {
             saveDraftAttachments()
@@ -404,6 +449,10 @@ extension WriteView {
 
     func deleteAndDismiss() {
         editCommitted = true
+        if entry != nil, let onDeleteEntry {
+            onDeleteEntry()
+            return
+        }
         if let entry {
             // The editor already offered its own Undo countdown.
             try? EntryTrash.moveToTrash([entry], in: modelContext, announce: false)
@@ -453,8 +502,24 @@ extension WriteView {
         #endif
     }
 
-    var newEntryDraftSlot: WriteDraftStore.Slot { Self.newEntryDraftSlot(standaloneWindow: isStandaloneWindow) }
-    var newEntryAttachmentLocation: DraftAttachmentStore.Location? { Self.newEntryAttachmentLocation(standaloneWindow: isStandaloneWindow) }
+    /// A new entry opened with prompt text (the Prompt widget's sheet, a Mac prompt tile, "Write
+    /// about this"). It keeps its draft in a slot of its own, never the main editor's (audit W2).
+    var isPromptEditor: Bool { entry == nil && !initialText.isEmpty }
+
+    var newEntryDraftSlot: WriteDraftStore.Slot {
+        isPromptEditor ? .promptEntry : Self.newEntryDraftSlot(standaloneWindow: isStandaloneWindow)
+    }
+    var newEntryAttachmentLocation: DraftAttachmentStore.Location? {
+        isPromptEditor ? .prompt : Self.newEntryAttachmentLocation(standaloneWindow: isStandaloneWindow)
+    }
+
+    /// A prompt editor's draft left behind (the app quit before Save, the sheet was swiped away,
+    /// a Mac prompt replaced by another) goes to Drafts, where Write lists it, instead of being
+    /// overwritten by the next prompt. Run when the main editor or a prompt editor appears.
+    static func movePromptDraftToDrafts() {
+        guard usesPersistentDraftStorage() else { return }
+        SavedDraftStore.stash(from: .promptEntry, attachments: .prompt)
+    }
 
     /// Debounced draft write. `onChange(of: viewModel.text)` fires on every
     /// keystroke and `saveDraftToStorage` encrypts the whole document + tag
@@ -603,6 +668,13 @@ extension WriteView {
             draftSaveState = .idle
             return
         }
+        // A prompt nobody wrote under isn't a draft: it would only fill Drafts with prompts.
+        if isPromptEditor, photoDataArray.isEmpty, draftVoiceNotes.isEmpty, entryTags.isEmpty, viewModel.selectedMood == nil,
+           viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines) == initialText.trimmingCharacters(in: .whitespacesAndNewlines) {
+            clearDraftStorage()
+            draftSaveState = .idle
+            return
+        }
         // On failure (key unavailable) the previous stored draft stays as it was.
         let saved = WriteDraftStore.save(WriteDraftStore.Payload(
             text: viewModel.text,
@@ -638,10 +710,15 @@ extension WriteView {
             draftSaveState = .idle
             return
         }
+        // Restored over the entry's stored photos: its tokens must point at those (audit W6).
+        let body = photoDataArray == loadedPhotoDataArray
+            ? (text: viewModel.text, inlineStyleData: inlineStyleData)
+            : EditDraftPhotos.mapped(text: viewModel.text, inlineStyleData: inlineStyleData,
+                                     current: photoDataArray, stored: loadedPhotoDataArray)
         let saved = WriteDraftStore.save(WriteDraftStore.Payload(
-            text: viewModel.text,
+            text: body.text,
             textStyleData: viewModel.textStyleData,
-            inlineStyleData: inlineStyleData,
+            inlineStyleData: body.inlineStyleData,
             mood: viewModel.selectedMood,
             tags: entryTags,
             entryDate: entryDate,
@@ -806,6 +883,7 @@ extension WriteView {
     static func clearAllDraftStorage() {
         clearDraftStorage(slot: .newEntry, attachments: .live)
         clearDraftStorage(slot: .newEntryWindow, attachments: .window)
+        clearDraftStorage(slot: .promptEntry, attachments: .prompt)
         clearDraftStorage(slot: .scratchNote, attachments: nil)
     }
 
@@ -829,8 +907,10 @@ extension WriteView {
         guard usesPersistentDraftStorage() else { return }
         DraftAttachmentStore.clearIncludingPreserved()
         DraftAttachmentStore.clearIncludingPreserved(at: .window)
+        DraftAttachmentStore.clearIncludingPreserved(at: .prompt)
         WriteDraftStore.clearIncludingPreserved()
         WriteDraftStore.clearIncludingPreserved(slot: .newEntryWindow)
+        WriteDraftStore.clearIncludingPreserved(slot: .promptEntry)
         WriteDraftStore.clearIncludingPreserved(slot: .scratchNote)
         WriteDraftStore.clearAllEntryDrafts()
         SavedDraftStore.deleteAll()

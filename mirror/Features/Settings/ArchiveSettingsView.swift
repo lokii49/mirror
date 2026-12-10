@@ -15,6 +15,8 @@ struct ArchiveSettingsView: View {
 
     @State private var iCloudStatus: ICloudStatus = .checking
     @State private var showDeleteConfirmation = false
+    /// Delete Everything's iCloud result, shown after the erase and as a row while it failed.
+    @State private var wipeMessage: String?
     @State private var showImportPicker = false
     @State private var importResultMessage: String?
     @State private var showImportResult = false
@@ -27,6 +29,9 @@ struct ArchiveSettingsView: View {
     @State private var importPlan: ArchiveTransfer.ImportPlan?
     @State private var importChangedAsCopies = false
     @State private var lastImportBatch: ArchiveTransfer.ImportBatch?
+    /// The import's own result: "Undo import" is offered on it only, never on a later
+    /// Archive alert such as an export's (audit H5).
+    @State private var undoableMessage: String?
 
     // `exportedText` decrypts every entry's text on every body re-eval, but was
     // read directly in `body` via `ShareLink(item:)` — so every unrelated @State
@@ -39,15 +44,35 @@ struct ArchiveSettingsView: View {
 
     private var iCloudStatusColor: Color { iCloudStatus.color }
 
-    private var exportCacheKey: Int {
-        var hasher = Hasher()
-        hasher.combine(entries.count)
-        for entry in entries {
-            hasher.combine(entry.createdAt)
-            hasher.combine(entry.encryptedMood)
-            hasher.combine(entry.encryptedText)
+    /// "Last upload 10:42" once this device has finished an upload to iCloud; else the status.
+    private var iCloudSyncDetail: Text {
+        guard iCloudStatus == .active, let last = JournalSafety.shared.lastExportSucceededStart else {
+            return Text(iCloudStatus.label)
         }
-        return hasher.finalize()
+        return Text("Last upload \(Self.moment(last))", comment: "Your Data: when this device last finished uploading to iCloud")
+    }
+
+    /// "Device backup: 09:10, 214 entries": the on-device copy `LocalJournalBackup` keeps.
+    private var deviceBackupLine: String? {
+        let state = LocalJournalBackup.loadState()
+        guard let at = state.snapshotAt, state.entryCount > 0 else { return nil }
+        let moment = Self.moment(at)
+        return state.entryCount == 1
+            ? String(localized: "Device backup: \(moment), 1 entry")
+            : String(localized: "Device backup: \(moment), \(state.entryCount) entries")
+    }
+
+    /// The time alone today, else the date and time.
+    static func moment(_ date: Date, now: Date = Date()) -> String {
+        Calendar.current.isDate(date, inSameDayAs: now)
+            ? date.formatted(date: .omitted, time: .shortened)
+            : date.formatted(date: .abbreviated, time: .shortened)
+    }
+
+    /// The journal revision, not a hash of every entry's stored fields read in `body` on each
+    /// update ("Noticing journal changes", audit gap 9).
+    private var exportCacheKey: JournalCacheKey {
+        JournalCacheKey(entries: entries.count, checkIns: 0, revision: JournalRevision.shared.value)
     }
 
     var body: some View {
@@ -131,16 +156,25 @@ struct ArchiveSettingsView: View {
 
                     SettingsDivider()
 
-                    HStack {
-                        SettingsRowLabel(title: "iCloud sync", systemImage: "icloud.fill", iconColor: .blue)
-                        Spacer()
-                        HStack(spacing: 6) {
-                            Circle()
-                                .fill(iCloudStatusColor)
-                                .frame(width: 7, height: 7)
-                            Text(iCloudStatus.label)
-                                .scaledFont(13, weight: .regular, design: .default)
-                                .foregroundStyle(MirrorTheme.textSecondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            SettingsRowLabel(title: "iCloud sync", systemImage: "icloud.fill", iconColor: .blue)
+                            Spacer()
+                            HStack(spacing: 6) {
+                                Circle()
+                                    .fill(iCloudStatusColor)
+                                    .frame(width: 7, height: 7)
+                                iCloudSyncDetail
+                                    .scaledFont(13, weight: .regular, design: .default)
+                                    .foregroundStyle(MirrorTheme.textSecondary)
+                            }
+                        }
+                        // So people can see they're protected before turning iCloud off (UI 10).
+                        if let deviceBackupLine {
+                            Text(deviceBackupLine)
+                                .scaledFont(12, weight: .regular, design: .default)
+                                .foregroundStyle(MirrorTheme.textTertiary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }
                     }
 
@@ -160,7 +194,36 @@ struct ArchiveSettingsView: View {
                         Button("Delete Everything", role: .destructive) { deleteAllData() }
                         Button("Cancel", role: .cancel) {}
                     } message: {
-                        Text("Permanently deletes all entries, mood check-ins and insights from this device and iCloud. Cannot be undone.")
+                        Text("Deletes all entries, check-ins and insights from this device and from iCloud. Keep MirrorNotes open until it's done. Your other devices remove them when they next connect. This can't be undone.")
+                    }
+
+                    if let line = JournalCloudWipe.line() {
+                        SettingsDivider()
+                        HStack(spacing: 8) {
+                            switch line {
+                            case .clearing:
+                                ProgressView().controlSize(.small)
+                            case .blocked:
+                                Image(systemName: "icloud.slash")
+                                    .foregroundStyle(MirrorTheme.textSecondary)
+                                    .accessibilityHidden(true)
+                            case .cleared:
+                                Image(systemName: "checkmark")
+                                    .foregroundStyle(MirrorTheme.primary)
+                                    .accessibilityHidden(true)
+                            }
+                            Group {
+                                switch line {
+                                case .clearing: Text("iCloud is still being cleared. Keep MirrorNotes open until it's done.")
+                                case .blocked: Text("iCloud isn't cleared yet. MirrorNotes will finish when it can reach iCloud.")
+                                case .cleared: Text("Deleted from iCloud too.")
+                                }
+                            }
+                                .scaledFont(13, weight: .regular, design: .default)
+                                .foregroundStyle(MirrorTheme.textSecondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityElement(children: .combine)
                     }
                 }
             }
@@ -181,7 +244,9 @@ struct ArchiveSettingsView: View {
             case .success(let urls):
                 guard let url = urls.first else { return }
                 let count = importEntries(from: url)
-                if count > 0 {
+                if count < 0 {
+                    importResultMessage = String(localized: "The import failed and nothing was added.")
+                } else if count > 0 {
                     importResultMessage = count == 1
                         ? String(localized: "Imported 1 entry.")
                         : String(localized: "Imported \(count) entries.")
@@ -194,6 +259,11 @@ struct ArchiveSettingsView: View {
                 showImportResult = true
             }
         }
+        .alert("Delete Everything", isPresented: Binding(get: { wipeMessage != nil }, set: { if !$0 { wipeMessage = nil } })) {
+            Button("OK") { wipeMessage = nil }
+        } message: {
+            Text(wipeMessage ?? "")
+        }
         .alert("Import", isPresented: $showImportResult) {
             Button("OK") { importResultMessage = nil }
         } message: {
@@ -203,7 +273,7 @@ struct ArchiveSettingsView: View {
             message: $archiveMessage,
             plan: $importPlan,
             importChangedAsCopies: $importChangedAsCopies,
-            canUndo: lastImportBatch != nil,
+            canUndo: lastImportBatch != nil && archiveMessage != nil && archiveMessage == undoableMessage,
             apply: applyArchiveImport,
             undo: undoArchiveImport
         ))
@@ -287,6 +357,7 @@ struct ArchiveSettingsView: View {
             } else {
                 archiveMessage = String(localized: "Imported \(batch.digests.count) entries.")
             }
+            undoableMessage = archiveMessage
         } catch {
             archiveMessage = String(localized: "The import failed and nothing was added.")
         }
@@ -295,6 +366,7 @@ struct ArchiveSettingsView: View {
     private func undoArchiveImport() {
         guard let batch = lastImportBatch else { return }
         lastImportBatch = nil
+        undoableMessage = nil
         if let result = try? ArchiveTransfer.undoImport(batch, context: modelContext) {
             if batch.digests.isEmpty, batch.hasOrganization {
                 archiveMessage = String(localized: "Removed the imported collections and saved views.")
@@ -325,7 +397,14 @@ struct ArchiveSettingsView: View {
     }
 
     private func deleteAllData() {
-        JournalErase.eraseEverything(context: modelContext)
+        let erasedAt = JournalErase.eraseEverything(context: modelContext)
+        // The erase's deletions sync like any other; the message says whether iCloud is clear
+        // yet, checked in iCloud itself (owner, 2026-12-09). Never deletes the CloudKit zone:
+        // see JournalCloudWipe.
+        Task { @MainActor in
+            let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
+            wipeMessage = JournalCloudWipe.message(for: outcome, blocked: JournalCloudWipe.line() == .blocked)
+        }
     }
 
     private func checkiCloudStatus() async {
@@ -353,11 +432,15 @@ struct ArchiveSettingsView: View {
         }
     }
 
+    /// The number of entries added, or -1 when nothing was: the content key can't be read (an
+    /// entry would be stored and synced unencrypted, since `encryptString` fails open) or the
+    /// save failed. All or nothing (audit gap 6).
     @discardableResult
     private func importEntries(from url: URL) -> Int {
         guard url.startAccessingSecurityScopedResource() else { return 0 }
         defer { url.stopAccessingSecurityScopedResource() }
         guard let raw = try? String(contentsOf: url, encoding: .utf8) else { return 0 }
+        guard MirrorEncryption.canEncrypt(creatingIfNeeded: true) else { return -1 }
 
         let separator = "\n\n---\n\n"
         var count = 0
@@ -378,7 +461,13 @@ struct ArchiveSettingsView: View {
             }
         }
 
-        try? modelContext.save()
+        guard count > 0 else { return 0 }
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            return -1
+        }
         return count
     }
 

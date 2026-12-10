@@ -99,26 +99,53 @@ enum MoodLog {
         calendar: Calendar = .current,
         now: Date = Date()
     ) -> Int {
+        recentNegativeStreak(entries: entries, checkIns: checkIns, negativeMoods: negativeMoods,
+                             maxLookbackDays: maxLookbackDays, anchorGraceDays: anchorGraceDays,
+                             calendar: calendar, now: now).count
+    }
+
+    /// `recentNegativeMoodDays` plus where that run starts: its oldest hard day, or the lookback's
+    /// first day when the run goes back past it. The streak's identity, so the mood alert fires
+    /// once per run of hard days (owner, 2026-12-09).
+    static func recentNegativeStreak(
+        entries: [Entry],
+        checkIns: [MoodCheckIn],
+        negativeMoods: Set<String> = MirrorTheme.negativeMoods,
+        maxLookbackDays: Int = 12,
+        anchorGraceDays: Int = 2,
+        calendar: Calendar = .current,
+        now: Date = Date()
+    ) -> (count: Int, firstDay: Date?) {
         let byDay = dailyMoods(entries: entries, checkIns: checkIns, calendar: calendar)
-        guard !byDay.isEmpty else { return 0 }
+        guard !byDay.isEmpty else { return (0, nil) }
 
         let today = calendar.startOfDay(for: now)
         guard let cutoff = calendar.date(byAdding: .day, value: -maxLookbackDays, to: today),
               let anchorFloor = calendar.date(byAdding: .day, value: -anchorGraceDays, to: today)
-        else { return 0 }
+        else { return (0, nil) }
 
         let recent = byDay
             .filter { $0.key >= cutoff }
             .sorted { $0.key > $1.key }
-        guard let latestDay = recent.first?.key, latestDay >= anchorFloor else { return 0 }
+        guard let latestDay = recent.first?.key, latestDay >= anchorFloor else { return (0, nil) }
 
         var count = 0
-        for (_, event) in recent {
+        var firstDay: Date?
+        for (day, event) in recent {
             // `recent` holds only days that have a reading — gap days are absent,
             // which IS the gap-skip. Do not rewrite this to iterate calendar days.
-            if negativeMoods.contains(event.mood) { count += 1 } else { break }
+            if negativeMoods.contains(event.mood) { count += 1; firstDay = day } else { break }
         }
-        return count
+        // No lighter day inside the lookback: the run may go back further.
+        let runsPastLookback = count == recent.count
+        return (count, runsPastLookback && count > 0 ? cutoff : firstDay)
+    }
+
+    /// Whether an alert was already sent during the current run of hard days: sent on or after the
+    /// run's first day (`recentNegativeStreak`). A lighter day starts the next run afresh.
+    static func moodAlertAlreadySent(lastSentAt: Date?, runStart: Date?, calendar: Calendar = .current) -> Bool {
+        guard let lastSentAt, let runStart else { return false }
+        return calendar.startOfDay(for: lastSentAt) >= calendar.startOfDay(for: runStart)
     }
 
     /// The mood read most often in `events`. A tie goes to the mood read most recently, so the

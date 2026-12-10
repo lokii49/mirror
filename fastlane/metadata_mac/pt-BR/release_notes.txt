@@ -1,8 +1,6 @@
-• Coleções e visualizações salvas na barra lateral.
-• Hoje mostra sua sequência de escrita, o humor desta semana e Registrar humor.
-• Com o lembrete de check-in diário ativado, o check-in abre sozinho no seu horário de check-in enquanto o MirrorNotes está aberto.
-• Coleções: dê a cada uma um ícone e uma cor. Pergunte dentro de uma coleção.
-• Cole uma imagem em uma entrada para anexá-la.
-• Percepções: aponte para um ponto de humor para ver a entrada dele, use as setas na linha do tempo de humor e veja onde o Tab está.
-• A busca encontra palavras em japonês e chinês digitadas sem espaços.
-• Correção: duas janelas de Nova entrada não compartilham mais o mesmo rascunho.
+• O widget Escrita rápida e o horário do lembrete diário de escrita agora são grátis em todos os planos.
+• Se seu plano acabar, suas respostas anteriores de Perguntar continuam legíveis.
+• No Core, você vê quantas perguntas restam neste mês.
+• Seus dados mostra seu último envio ao iCloud e o backup do dispositivo.
+• Os alertas de humor chegam uma vez por sequência de dias difíceis, não toda noite.
+• Correções: duas formas de Escrever perder texto, avisos de “pronto” que se repetiam, o botão de Notificações e cópias restauradas de entradas.

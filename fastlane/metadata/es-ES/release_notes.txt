@@ -1,6 +1,10 @@
-• Colecciones: dale a cada una un icono y un color.
-• Pregunta dentro de una colección: elígela en el menú de la parte superior de Preguntar.
-• El widget pequeño de Pendientes tiene un + para una lista de tareas nueva.
-• La búsqueda encuentra palabras en japonés y chino escritas sin espacios.
-• El registro de ánimo también se abre cuando inicias MirrorNotes después de tu hora de registro, y ya no se abre cuando entraste desde un widget o un control.
-• Correcciones: los controles del Centro de control y el + del widget Pendientes ahora abren MirrorNotes; escribir en japonés, chino y coreano junto a una foto; las palabras escritas justo después de una foto con enlace ya no se llevan su enlace; la grabadora ya no se abre con sus botones fuera de la pantalla cuando el teclado está visible.
+• El widget Escritura rápida y la hora del recordatorio diario de escritura ahora son gratis en todos los planes.
+• Con el bloqueo de la app activado, los widgets muestran tus cifras y estados de ánimo, pero no tus palabras.
+• Eliminar todo te avisa cuando iCloud también se ha vaciado.
+• Si tu plan termina, puedes seguir leyendo tus respuestas anteriores de Preguntar.
+• Con Core ves cuántas preguntas te quedan este mes.
+• Escribir: al editar una entrada, Cancelar guarda tus cambios como borrador, y una entrada nueva muestra «Ahora» hasta que eliges una fecha.
+• Tus datos muestra tu última subida a iCloud y la copia de seguridad del dispositivo.
+• Las alertas de estado de ánimo llegan una vez por racha de días difíciles, no cada noche.
+• Tamaños de texto grandes: el calendario, las tarjetas de Perspectivas, la barra de selección y la pantalla de planes ahora caben.
+• Correcciones: en el iPad, Editar en la entrada junto a la lista vuelve a abrir el editor; dos formas en que Escribir podía perder texto, avisos de «listo» que se repetían, el interruptor de Notificaciones y las copias restauradas de entradas.

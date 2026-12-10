@@ -74,4 +74,11 @@ struct ExportErrorTests {
         #expect(decoded == error)
         #expect(decoded.label == "CoreData 134400")
     }
+
+    @Test func anExportCutOffByBackgroundingIsRecognised() {
+        let error = ExportError(failure: .init(domain: NSCocoaErrorDomain, code: ExportError.exportInterruptedCode), since: Date())
+        #expect(error.isExportInterrupted)
+        // Only Delete Everything's line lets it pass; the banner rules are unchanged.
+        #expect(!error.isTransient)
+    }
 }

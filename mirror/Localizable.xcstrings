@@ -65,6 +65,64 @@
         }
       }
     },
+    "1 more entry to unlock Ask" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Noch 1 Eintrag, um Fragen freizuschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "1 entrada más para desbloquear Preguntar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Encore 1 entrée pour débloquer Demander"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ancora 1 voce per sbloccare Chiedi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "あと1件で質問が使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "질문을 열려면 항목 1개가 더 필요해요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais 1 entrada para desbloquear Perguntar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ещё 1 запись, чтобы открыть «Спросить»"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "再写 1 条即可解锁提问"
+          }
+        }
+      }
+    },
     "\n\nBecause…" : {
       "comment" : "Mood log entry template seed text, after the cursor",
       "localizations" : {
@@ -257,6 +315,298 @@
     "\n2. \n3. " : {
       "comment" : "3 Wins entry template seed text, after the cursor",
       "shouldTranslate" : false
+    },
+    "%@ · Now" : {
+      "comment" : "Write's date line for a new entry with no date picked",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · Jetzt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · Ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · Maintenant"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · Adesso"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · 今"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · 지금"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · Agora"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · Сейчас"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ · 现在"
+          }
+        }
+      }
+    },
+    "%lld more entries to unlock Ask" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Noch %lld Einträge, um Fragen freizuschalten"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld entradas más para desbloquear Preguntar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Encore %lld entrées pour débloquer Demander"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ancora %lld voci per sbloccare Chiedi"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "あと%lld件で質問が使えます"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "질문을 열려면 항목 %lld개가 더 필요해요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mais %lld entradas para desbloquear Perguntar"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ещё записей до «Спросить»: %lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "再写 %lld 条即可解锁提问"
+          }
+        }
+      }
+    },
+    "%lld of %lld entries" : {
+      "comment" : "Entries matching the filters, of all entries",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld von %lld Einträgen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld de %lld entradas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld entrées sur %lld"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld di %lld voci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%2$lld件中%1$lld件のエントリー"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "항목 %2$lld개 중 %1$lld개"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld de %lld entradas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld из %lld записей"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%2$lld 条中的 %1$lld 条"
+          }
+        }
+      }
+    },
+    "%lld of %lld left this month" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld von %lld übrig diesen Monat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Te quedan %lld de %lld este mes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld sur %lld restantes ce mois-ci"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld di %lld rimaste questo mese"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今月の残り %lld / %lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이번 달 %2$lld개 중 %1$lld개 남음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld de %lld restantes este mês"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Осталось %lld из %lld в этом месяце"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "本月剩余 %lld / %lld"
+          }
+        }
+      }
+    },
+    "%lld of %lld left this month ·" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld von %lld übrig diesen Monat ·"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Te quedan %lld de %lld este mes ·"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld sur %lld restantes ce mois-ci ·"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld di %lld rimaste questo mese ·"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "今月の残り %lld / %lld ·"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이번 달 %2$lld개 중 %1$lld개 남음 ·"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%lld de %lld restantes este mês ·"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Осталось %lld из %lld в этом месяце ·"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "本月剩余 %lld / %lld ·"
+          }
+        }
+      }
     },
     "?" : {
       "localizations" : {
@@ -578,6 +928,64 @@
         }
       }
     },
+    "After Delete Everything, Your Data shows how clearing iCloud is going, and MirrorNotes tells you once your journal is gone from iCloud too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nach „Alles löschen“ zeigt „Deine Daten“, wie weit iCloud geleert ist, und MirrorNotes sagt dir, sobald dein Journal auch aus iCloud entfernt ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Después de Eliminar todo, Tus datos muestra cómo va la limpieza de iCloud, y MirrorNotes te avisa cuando tu diario ya no está en iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Après Tout supprimer, Vos données montre où en est le vidage d'iCloud, et MirrorNotes vous prévient dès que votre journal a aussi disparu d'iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dopo Elimina tutto, I tuoi dati mostra a che punto è lo svuotamento di iCloud, e MirrorNotes ti avvisa quando il tuo diario è sparito anche da iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「すべて削除」のあと、「あなたのデータ」でiCloudの消去の進み具合を確認でき、iCloudからもジャーナルが消えるとMirrorNotesがお知らせします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모두 삭제 후 내 데이터에서 iCloud 정리 진행 상황을 볼 수 있으며, iCloud에서도 일기가 지워지면 MirrorNotes가 알려 줍니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Depois de Excluir tudo, Seus dados mostra como está a limpeza do iCloud, e o MirrorNotes avisa quando seu diário sair do iCloud também."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "После «Удалить всё» в разделе «Ваши данные» видно, как идёт очистка iCloud, а MirrorNotes сообщит, когда ваш дневник исчезнет и из iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "执行“删除全部”后，“你的数据”会显示 iCloud 的清除进度；日记也从 iCloud 删除后，MirrorNotes 会告诉你。"
+          }
+        }
+      }
+    },
     "Airplane" : {
       "comment" : "Collection icon",
       "localizations" : {
@@ -704,6 +1112,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "也把打卡存入健康？"
+          }
+        }
+      }
+    },
+    "App Lock covers widgets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App-Sperre gilt für Widgets"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El bloqueo de la app cubre los widgets"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le verrouillage de l'app couvre les widgets"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il blocco app copre i widget"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "アプリロックがウィジェットにも"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "앱 잠금이 위젯에도 적용"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O bloqueio do app cobre os widgets"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Блокировка приложения скрывает виджеты"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "App 锁定也覆盖小组件"
           }
         }
       }
@@ -1227,6 +1693,64 @@
         }
       }
     },
+    "Asking is part of Core" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fragen ist Teil von Core"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Preguntar forma parte de Core"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Poser des questions fait partie de Core"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fare domande è incluso in Core"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "質問はCoreの機能です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "질문은 Core에 포함되어 있습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Perguntar faz parte do Core"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Вопросы входят в Core"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "提问是 Core 的功能"
+          }
+        }
+      }
+    },
     "Book" : {
       "comment" : "Collection icon",
       "localizations" : {
@@ -1483,6 +2007,122 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "相机"
+          }
+        }
+      }
+    },
+    "Cancel keeps your changes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abbrechen behält deine Änderungen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar guarda tus cambios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Annuler garde vos modifications"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Annulla conserva le tue modifiche"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "キャンセルしても変更は残ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "취소해도 변경 사항이 남아요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Cancelar guarda suas alterações"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Отмена» сохраняет изменения"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "取消会保留你的更改"
+          }
+        }
+      }
+    },
+    "Check your connection. Your journal isn't affected." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Prüfe deine Verbindung. Dein Journal ist davon nicht betroffen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Comprueba tu conexión. Tu diario no se ve afectado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vérifiez votre connexion. Votre journal n'est pas concerné."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Controlla la connessione. Il tuo diario non ne risente."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "接続を確認してください。ジャーナルには影響ありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "연결을 확인해 주세요. 일기에는 영향이 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Verifique sua conexão. Seu diário não é afetado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Проверьте подключение. Ваш дневник это не затрагивает."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "请检查网络连接。你的日记不受影响。"
           }
         }
       }
@@ -1872,6 +2512,64 @@
         }
       }
     },
+    "Couldn't load plans" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abos konnten nicht geladen werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se pudieron cargar los planes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossible de charger les formules"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Impossibile caricare i piani"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "プランを読み込めませんでした"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "플랜을 불러올 수 없습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não foi possível carregar os planos"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не удалось загрузить планы"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "无法载入方案"
+          }
+        }
+      }
+    },
     "Cup" : {
       "comment" : "Collection icon",
       "localizations" : {
@@ -1933,6 +2631,586 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "杯子"
+          }
+        }
+      }
+    },
+    "DAILY REFLECTION" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "TÄGLICHE REFLEXION"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "REFLEXIÓN DIARIA"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "RÉFLEXION QUOTIDIENNE"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "RIFLESSIONE QUOTIDIANA"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "デイリーリフレクション"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "데일리 리플렉션"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "REFLEXÃO DIÁRIA"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ЕЖЕДНЕВНАЯ РЕФЛЕКСИЯ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "每日反思"
+          }
+        }
+      }
+    },
+    "Delete Everything tells you when iCloud is clear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Alles löschen“ sagt dir, wann iCloud leer ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminar todo te avisa cuando iCloud está vacío"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tout supprimer vous indique quand iCloud est vidé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elimina tutto ti avvisa quando iCloud è svuotato"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「すべて削除」がiCloudの完了をお知らせ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "모두 삭제가 iCloud 정리 완료를 알려 줍니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Excluir tudo avisa quando o iCloud estiver limpo"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "«Удалить всё» сообщает, когда iCloud очищен"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“删除全部”会告诉你 iCloud 何时清除完毕"
+          }
+        }
+      }
+    },
+    "Deleted from iCloud too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Auch aus iCloud gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "También eliminado de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Également supprimé d'iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminato anche da iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloudからも削除しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud에서도 삭제했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Também excluído do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалено и из iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "也已从 iCloud 删除。"
+          }
+        }
+      }
+    },
+    "Deleted from this device and iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Von diesem Gerät und aus iCloud gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminado de este dispositivo y de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimé de cet appareil et d'iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminato da questo dispositivo e da iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このデバイスとiCloudから削除しました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 기기와 iCloud에서 삭제했습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Excluído deste dispositivo e do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалено с этого устройства и из iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已从此设备和 iCloud 中删除。"
+          }
+        }
+      }
+    },
+    "Deleted from this device. iCloud is still being cleared. Keep MirrorNotes open until it's done." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Von diesem Gerät gelöscht. iCloud wird noch geleert. Lass MirrorNotes geöffnet, bis es fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminado de este dispositivo. iCloud aún se está vaciando. Mantén MirrorNotes abierta hasta que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimé de cet appareil. iCloud est encore en cours de nettoyage. Gardez MirrorNotes ouverte jusqu'à la fin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminato da questo dispositivo. iCloud è ancora in fase di svuotamento. Tieni aperta MirrorNotes finché non ha finito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このデバイスから削除しました。iCloudからの削除はまだ進行中です。完了するまでMirrorNotesを開いたままにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비우는 중입니다. 완료될 때까지 MirrorNotes를 열어 두세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Excluído deste dispositivo. O iCloud ainda está sendo limpo. Mantenha o MirrorNotes aberto até terminar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалено с этого устройства. iCloud ещё очищается. Не закрывайте MirrorNotes, пока всё не завершится."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已从此设备删除。iCloud 仍在清除中。完成前请保持 MirrorNotes 打开。"
+          }
+        }
+      }
+    },
+    "Deleted from this device. iCloud isn't cleared yet; MirrorNotes will finish when it can reach iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Von diesem Gerät gelöscht. iCloud ist noch nicht geleert; MirrorNotes macht es fertig, sobald iCloud erreichbar ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminado de este dispositivo. iCloud aún no se ha vaciado; MirrorNotes terminará cuando pueda conectarse a iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimé de cet appareil. iCloud n'est pas encore vidé ; MirrorNotes terminera dès qu'il pourra joindre iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminato da questo dispositivo. iCloud non è ancora stato svuotato; MirrorNotes finirà quando potrà raggiungere iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このデバイスから削除しました。iCloudはまだ空になっていません。iCloudに接続できたら、MirrorNotesが完了させます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비워지지 않았으며, iCloud에 연결되면 MirrorNotes가 마무리합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Excluído deste dispositivo. O iCloud ainda não foi limpo; o MirrorNotes vai terminar quando conseguir acessar o iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалено с этого устройства. iCloud ещё не очищен; MirrorNotes завершит очистку, когда сможет подключиться к iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已从此设备删除。iCloud 尚未清除；MirrorNotes 能连接到 iCloud 时会完成清除。"
+          }
+        }
+      }
+    },
+    "Deletes all entries, check-ins and insights from this device and from iCloud. Keep MirrorNotes open until it's done. Your other devices remove them when they next connect. This can't be undone." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Löscht alle Einträge, Check-ins und Insights von diesem Gerät und aus iCloud. Lass MirrorNotes geöffnet, bis es fertig ist. Deine anderen Geräte entfernen sie, sobald sie sich das nächste Mal verbinden. Dies kann nicht rückgängig gemacht werden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elimina todas las entradas, registros de ánimo e insights de este dispositivo y de iCloud. Mantén MirrorNotes abierta hasta que termine. Tus otros dispositivos los quitarán la próxima vez que se conecten. No se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprime toutes les entrées, humeurs enregistrées et analyses de cet appareil et d'iCloud. Gardez MirrorNotes ouverte jusqu'à la fin. Vos autres appareils les retireront à leur prochaine connexion. Cette action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Elimina tutte le voci, i check-in e gli insight da questo dispositivo e da iCloud. Tieni aperta MirrorNotes finché non ha finito. Gli altri tuoi dispositivi li rimuoveranno alla prossima connessione. L'operazione non può essere annullata."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このデバイスとiCloudから、すべてのエントリー、チェックイン、インサイトを削除します。完了するまでMirrorNotesを開いたままにしてください。ほかのデバイスでは、次に接続したときに削除されます。この操作は取り消せません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 기기와 iCloud에서 모든 항목, 체크인, 인사이트를 삭제합니다. 완료될 때까지 MirrorNotes를 열어 두세요. 다른 기기에서는 다음에 연결될 때 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exclui todas as entradas, check-ins e insights deste dispositivo e do iCloud. Mantenha o MirrorNotes aberto até terminar. Seus outros dispositivos os removerão na próxima vez que se conectarem. Não é possível desfazer."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удаляет все записи, отметки настроения и выводы с этого устройства и из iCloud. Не закрывайте MirrorNotes, пока всё не завершится. Другие ваши устройства удалят их при следующем подключении. Это действие нельзя отменить."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "从此设备和 iCloud 中删除所有条目、心情记录和洞察。完成前请保持 MirrorNotes 打开。你的其他设备会在下次连接时将其移除。此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "Device backup: %@, 1 entry" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gerätebackup: %@, 1 Eintrag"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copia en el dispositivo: %@, 1 entrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sauvegarde sur l'appareil : %@, 1 entrée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Backup sul dispositivo: %@, 1 voce"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "デバイスのバックアップ：%@、1件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "기기 백업: %@, 항목 1개"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Backup no dispositivo: %@, 1 entrada"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Резервная копия на устройстве: %@, 1 запись"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "设备备份：%@，1 条"
+          }
+        }
+      }
+    },
+    "Device backup: %@, %lld entries" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Gerätebackup: %1$@, %2$lld Einträge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Copia en el dispositivo: %1$@, %2$lld entradas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sauvegarde sur l'appareil : %1$@, %2$lld entrées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Backup sul dispositivo: %1$@, %2$lld voci"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "デバイスのバックアップ：%1$@、%2$lld件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "기기 백업: %1$@, 항목 %2$lld개"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Backup no dispositivo: %1$@, %2$lld entradas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Резервная копия на устройстве: %1$@, записей: %2$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "设备备份：%1$@，%2$lld 条"
+          }
+        }
+      }
+    },
+    "Draft discarded" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Entwurf verworfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Borrador descartado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Brouillon supprimé"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Bozza scartata"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "下書きを破棄しました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "임시 저장을 삭제했습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Rascunho descartado"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Черновик удалён"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "草稿已放弃"
           }
         }
       }
@@ -2127,6 +3405,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "编辑带照片的条目"
+          }
+        }
+      }
+    },
+    "Editing an entry now has a Cancel that keeps your changes as a draft, and a new entry reads \"Now\" until you pick a date." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Beim Bearbeiten eines Eintrags gibt es jetzt „Abbrechen“, das deine Änderungen als Entwurf behält, und ein neuer Eintrag zeigt „Jetzt“, bis du ein Datum wählst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Al editar una entrada ahora hay un Cancelar que guarda tus cambios como borrador, y una entrada nueva muestra «Ahora» hasta que eliges una fecha."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La modification d'une entrée propose désormais Annuler, qui garde vos modifications en brouillon, et une nouvelle entrée affiche « Maintenant » jusqu'à ce que vous choisissiez une date."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Quando modifichi una voce ora c'è Annulla, che conserva le modifiche come bozza, e una nuova voce mostra «Adesso» finché non scegli una data."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "エントリーの編集中に「キャンセル」が使えるようになり、変更は下書きとして残ります。新しいエントリーは日付を選ぶまで「現在」と表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "항목을 편집할 때 변경 사항을 초안으로 남겨 두는 취소 버튼이 생겼고, 새 항목은 날짜를 고르기 전까지 '지금'으로 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ao editar uma entrada, agora há um Cancelar que guarda suas alterações como rascunho, e uma entrada nova mostra “Agora” até você escolher uma data."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "При правке записи теперь есть «Отмена», которая сохраняет изменения как черновик, а новая запись показывает «Сейчас», пока вы не выберете дату."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "编辑条目时现在有“取消”，会把你的更改保留为草稿；新条目在你选择日期前显示“现在”。"
           }
         }
       }
@@ -3166,6 +4502,122 @@
         }
       }
     },
+    "iCloud is still being cleared. Keep MirrorNotes open until it's done." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud wird noch geleert. Lass MirrorNotes geöffnet, bis es fertig ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud aún se está vaciando. Mantén MirrorNotes abierta hasta que termine."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud est encore en cours de nettoyage. Gardez MirrorNotes ouverte jusqu'à la fin."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud è ancora in fase di svuotamento. Tieni aperta MirrorNotes finché non ha finito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloudからの削除はまだ進行中です。完了するまでMirrorNotesを開いたままにしてください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud는 아직 비우는 중입니다. 완료될 때까지 MirrorNotes를 열어 두세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O iCloud ainda está sendo limpo. Mantenha o MirrorNotes aberto até terminar."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud ещё очищается. Не закрывайте MirrorNotes, пока всё не завершится."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud 仍在清除中。完成前请保持 MirrorNotes 打开。"
+          }
+        }
+      }
+    },
+    "iCloud isn't cleared yet. MirrorNotes will finish when it can reach iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud ist noch nicht geleert. MirrorNotes macht es fertig, sobald iCloud erreichbar ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud aún no se ha vaciado. MirrorNotes terminará cuando pueda conectarse a iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud n'est pas encore vidé. MirrorNotes terminera dès qu'il pourra joindre iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud non è ancora stato svuotato. MirrorNotes finirà quando potrà raggiungere iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloudはまだ空になっていません。iCloudに接続できたら、MirrorNotesが完了させます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud는 아직 비워지지 않았습니다. iCloud에 연결되면 MirrorNotes가 마무리합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O iCloud ainda não foi limpo. O MirrorNotes vai terminar quando conseguir acessar o iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud ещё не очищен. MirrorNotes завершит очистку, когда сможет подключиться к iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud 尚未清除。MirrorNotes 能连接到 iCloud 时会完成清除。"
+          }
+        }
+      }
+    },
     "Icon" : {
       "localizations" : {
         "de" : {
@@ -3226,6 +4678,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "图标"
+          }
+        }
+      }
+    },
+    "If your plan ends, your past Ask answers stay readable. On Core, Ask shows how many questions are left this month." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Endet dein Plan, kannst du frühere Antworten weiter lesen. Mit Core zeigt „Fragen“, wie viele Fragen dir diesen Monat noch bleiben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si tu plan termina, puedes seguir leyendo tus respuestas anteriores. Con Core, Preguntar muestra cuántas preguntas te quedan este mes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Si votre forfait prend fin, vos réponses passées restent lisibles. Avec Core, Demander indique combien de questions il vous reste ce mois-ci."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se il tuo piano termina, puoi ancora leggere le risposte passate. Con Core, Chiedi mostra quante domande ti restano questo mese."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "プランが終了しても、これまでの回答は読めます。Coreでは、今月あと何回質問できるかが表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "플랜이 끝나도 지난 답변은 계속 읽을 수 있습니다. Core에서는 이번 달에 남은 질문 수가 표시됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se seu plano acabar, suas respostas anteriores continuam legíveis. No Core, Perguntar mostra quantas perguntas restam neste mês."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Если тариф закончится, прошлые ответы останутся доступны для чтения. На Core раздел «Спросить» показывает, сколько вопросов осталось в этом месяце."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "如果方案到期，你以前的回答仍然可以阅读。使用 Core 时，“提问”会显示本月还剩几次提问。"
           }
         }
       }
@@ -3420,6 +4930,181 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "蓝紫"
+          }
+        }
+      }
+    },
+    "Keeps your changes as a draft" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Behält deine Änderungen als Entwurf"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Guarda tus cambios como borrador"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conserve vos modifications en brouillon"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Conserva le modifiche come bozza"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "変更は下書きとして残ります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "변경 사항은 임시 저장으로 남습니다"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mantém suas alterações como rascunho"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Изменения сохранятся как черновик"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的修改会保留为草稿"
+          }
+        }
+      }
+    },
+    "Know where your journal is" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Wisse, wo dein Journal ist"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sabe dónde está tu diario"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sachez où est votre journal"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sai dov'è il tuo diario"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ジャーナルの保存先がわかります"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "내 일기가 어디 있는지 확인"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Saiba onde está seu diário"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Знайте, где ваш дневник"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "了解你的日记在哪里"
+          }
+        }
+      }
+    },
+    "Last upload %@" : {
+      "comment" : "Your Data: when this device last finished uploading to iCloud",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Letzter Upload %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Última subida: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dernier envoi : %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ultimo caricamento: %@"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "最終アップロード %@"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "마지막 업로드 %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Último envio: %@"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Последняя выгрузка: %@"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "上次上传 %@"
           }
         }
       }
@@ -4706,6 +6391,64 @@
         }
       }
     },
+    "Off for notes kept out of reflections" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus bei Notizen, die aus Reflexionen herausgehalten werden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desactivado en notas excluidas de las reflexiones"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Désactivé pour les notes exclues des réflexions"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Disattivato per le note escluse dalle riflessioni"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リフレクションに使わないメモではオフ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "리플렉션에서 제외된 메모에서는 꺼져 있음"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Desativado em notas deixadas fora das reflexões"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Отключено для заметок, не используемых в размышлениях"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不用于回顾的笔记中已关闭"
+          }
+        }
+      }
+    },
     "Olive" : {
       "comment" : "Collection color",
       "localizations" : {
@@ -4896,6 +6639,187 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "设备端模型"
+          }
+        }
+      }
+    },
+    "Open MirrorNotes to look back on your week." : {
+      "comment" : "Push notification body on Sunday morning for a week that has enough entries for a weekly digest",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne MirrorNotes und blicke auf deine Woche zurück."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open MirrorNotes to look back on your week."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre MirrorNotes para repasar tu semana."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez MirrorNotes pour revenir sur votre semaine."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri MirrorNotes per ripercorrere la tua settimana."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MirrorNotesを開いて、今週をふり返りましょう。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MirrorNotes를 열고 이번 주를 돌아보세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra o MirrorNotes para relembrar sua semana."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Откройте MirrorNotes, чтобы оглянуться на свою неделю."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开 MirrorNotes，回顾你的这一周。"
+          }
+        }
+      }
+    },
+    "Open to see it" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnen, um sie zu sehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre para verlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrez pour la voir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apri per vederla"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "開いて確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "열어서 확인하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abra para ver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Откройте, чтобы увидеть"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开查看"
+          }
+        }
+      }
+    },
+    "Open to see them" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Öffnen, um sie zu sehen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abre para verlos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ouvrez pour les voir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Apri per vederli"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "開いて確認"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "열어서 확인하세요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abra para ver"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Откройте, чтобы увидеть"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "打开查看"
           }
         }
       }
@@ -5542,6 +7466,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "问题"
+          }
+        }
+      }
+    },
+    "Quick Write is free" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Schnell schreiben ist kostenlos"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escritura rápida es gratis"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Écriture rapide est gratuite"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Scrittura rapida è gratis"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "クイック執筆が無料に"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "빠른 쓰기 무료"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escrita rápida é grátis"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Быстрая запись бесплатно"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "快速写作免费了"
           }
         }
       }
@@ -6648,6 +8630,64 @@
         }
       }
     },
+    "The Quick Write widget and the daily writing reminder time now work on every plan." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Das Widget „Schnell schreiben“ und die Uhrzeit der täglichen Schreiberinnerung gibt es jetzt in jedem Plan."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "El widget Escritura rápida y la hora del recordatorio diario de escritura ahora funcionan en todos los planes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le widget Écriture rapide et l'heure du rappel d'écriture quotidien fonctionnent désormais avec tous les forfaits."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il widget Scrittura rapida e l'orario del promemoria di scrittura quotidiano ora funzionano con ogni piano."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「クイック執筆」ウィジェットと、毎日の書く時間のリマインダー設定が、すべてのプランで使えるようになりました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "빠른 쓰기 위젯과 매일 쓰기 알림 시간을 이제 모든 플랜에서 사용할 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O widget Escrita rápida e o horário do lembrete diário de escrita agora funcionam em todos os planos."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Виджет «Быстрая запись» и время ежедневного напоминания о записи теперь доступны на любом тарифе."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“快速写作”小组件和每日写作提醒时间现在适用于所有方案。"
+          }
+        }
+      }
+    },
     "The small Still Open widget now has a + that starts a new checklist, as the larger one does." : {
       "localizations" : {
         "de" : {
@@ -6971,6 +9011,64 @@
         }
       }
     },
+    "Unlimited with Deep" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Unbegrenzt mit Deep"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ilimitado con Deep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Illimité avec Deep"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Illimitato con Deep"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deepなら無制限"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deep에서는 무제한"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ilimitado com o Deep"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Без ограничений с Deep"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deep 不限次数"
+          }
+        }
+      }
+    },
     "Warm paper pages with a plum accent, serif titles, and today's reflection on top. Entries show titles, photos and tags at a glance." : {
       "localizations" : {
         "de" : {
@@ -7031,6 +9129,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "温暖的纸色页面搭配梅子色点缀、衬线标题，今天的反思置于最上方。条目一眼可见标题、照片和标签。"
+          }
+        }
+      }
+    },
+    "Week of %@ — write 3 entries this week for a fresh one." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Woche vom %@ – schreib diese Woche 3 Einträge für eine neue."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Semana del %@: escribe 3 entradas esta semana para uno nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Semaine du %@ — écrivez 3 entrées cette semaine pour en obtenir un nouveau."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Settimana del %@: scrivi 3 voci questa settimana per averne uno nuovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@の週 — 今週3件書くと新しいダイジェストが届きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 주 — 이번 주에 항목 3개를 쓰면 새 다이제스트가 나와요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Semana de %@ — escreva 3 entradas nesta semana para um novo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Неделя с %@ — напишите 3 записи на этой неделе, чтобы получить новую."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "%@ 那一周 — 本周写 3 条即可获得新的摘要。"
           }
         }
       }
@@ -7100,6 +9256,64 @@
         }
       }
     },
+    "Widgets hide your words while it's on. Notifications can still show lines from your reflections." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Solange sie an ist, zeigen Widgets deine Worte nicht. Mitteilungen können weiterhin Zeilen aus deinen Reflexionen zeigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mientras está activado, los widgets ocultan tus palabras. Las notificaciones aún pueden mostrar frases de tus reflexiones."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tant qu'il est activé, les widgets masquent vos mots. Les notifications peuvent toujours afficher des lignes de vos réflexions."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Finché è attivo, i widget nascondono le tue parole. Le notifiche possono comunque mostrare frasi delle tue riflessioni."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "オンの間、ウィジェットにはあなたの言葉が表示されません。通知には、引き続きリフレクションの一部が表示されることがあります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "켜져 있는 동안 위젯에는 내 글이 표시되지 않습니다. 알림에는 여전히 리플렉션의 문장이 표시될 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enquanto estiver ativado, os widgets escondem suas palavras. As notificações ainda podem mostrar trechos das suas reflexões."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пока она включена, виджеты скрывают ваши слова. Уведомления по-прежнему могут показывать строки из ваших рефлексий."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "开启期间，小组件会隐藏你的文字。通知仍可能显示你反思中的句子。"
+          }
+        }
+      }
+    },
     "With %@" : {
       "comment" : "Journaling Suggestion: the people in a moment, e.g. With Maya and Tom",
       "localizations" : {
@@ -7161,6 +9375,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "和 %@ 一起"
+          }
+        }
+      }
+    },
+    "With App Lock on, widgets show your counts and moods but not your words." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ist die App-Sperre an, zeigen Widgets deine Zahlen und Stimmungen, aber nicht deine Worte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con el bloqueo de la app activado, los widgets muestran tus cifras y estados de ánimo, pero no tus palabras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Avec le verrouillage de l'app activé, les widgets affichent vos chiffres et vos humeurs, mais pas vos mots."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Con il blocco app attivo, i widget mostrano i tuoi numeri e i tuoi stati d'animo, ma non le tue parole."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "アプリロックがオンのとき、ウィジェットには件数や気分は表示されますが、あなたの言葉は表示されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "앱 잠금을 켜면 위젯에 개수와 기분은 표시되지만 내 글은 표시되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Com o bloqueio do app ativado, os widgets mostram seus números e humores, mas não suas palavras."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Когда блокировка приложения включена, виджеты показывают числа и настроение, но не ваши слова."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "开启 App 锁定后，小组件会显示你的数量和心情，但不显示你的文字。"
           }
         }
       }
@@ -7359,6 +9631,64 @@
         }
       }
     },
+    "Your Ask answers stay" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Antworten bleiben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tus respuestas se quedan"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vos réponses restent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Le tue risposte restano"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「質問」の回答はそのまま"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "질문 답변은 그대로 남아요"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Suas respostas ficam"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваши ответы остаются"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的提问回答会保留"
+          }
+        }
+      }
+    },
     "Your collections and saved views are listed in the sidebar. Click one to see just its entries." : {
       "localizations" : {
         "de" : {
@@ -7483,6 +9813,354 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "在 Mac 上每日打卡"
+          }
+        }
+      }
+    },
+    "Your Data shows when your journal last reached iCloud and when this device last made its backup." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "„Deine Daten“ zeigt, wann dein Journal zuletzt in iCloud angekommen ist und wann dieses Gerät zuletzt sein Backup gemacht hat."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tus datos muestra cuándo llegó tu diario a iCloud por última vez y cuándo hizo este dispositivo su última copia."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Vos données indique quand votre journal a atteint iCloud pour la dernière fois et quand cet appareil a fait sa dernière sauvegarde."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "I tuoi dati mostra quando il tuo diario ha raggiunto iCloud l'ultima volta e quando questo dispositivo ha fatto l'ultimo backup."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "「あなたのデータ」に、ジャーナルが最後にiCloudに届いた日時と、このデバイスが最後にバックアップした日時が表示されます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "내 데이터에서 일기가 마지막으로 iCloud에 올라간 때와 이 기기가 마지막으로 백업한 때를 볼 수 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seus dados mostra quando seu diário chegou ao iCloud pela última vez e quando este dispositivo fez o último backup."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "В разделе «Ваши данные» видно, когда дневник в последний раз попал в iCloud и когда это устройство в последний раз сделало резервную копию."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "“你的数据”会显示日记上次到达 iCloud 的时间，以及此设备上次备份的时间。"
+          }
+        }
+      }
+    },
+    "Your journal is deleted from iCloud too." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dein Journal ist auch aus iCloud gelöscht."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu diario también se eliminó de iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre journal est également supprimé d'iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il tuo diario è stato eliminato anche da iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "ジャーナルはiCloudからも削除されました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "저널이 iCloud에서도 삭제되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seu diário também foi excluído do iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваш дневник удалён и из iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的日记也已从 iCloud 删除。"
+          }
+        }
+      }
+    },
+    "Your new plan starts at your next renewal." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dein neues Abo beginnt mit der nächsten Verlängerung."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu nuevo plan empieza en tu próxima renovación."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre nouvelle formule commence à votre prochain renouvellement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il nuovo piano inizia al prossimo rinnovo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "新しいプランは次回の更新時に始まります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "새 플랜은 다음 갱신 때 시작됩니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seu novo plano começa na próxima renovação."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Новый план начнётся при следующем продлении."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "新方案将在下次续订时开始。"
+          }
+        }
+      }
+    },
+    "Your plan is active." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dein Abo ist aktiv."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu plan está activo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre formule est active."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Il tuo piano è attivo."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "プランは有効です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "플랜이 활성화되어 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Seu plano está ativo."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваш план активен."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的方案已生效。"
+          }
+        }
+      }
+    },
+    "Your reflection\narrives soon…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Reflexion\nkommt bald …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu reflexión\nllega pronto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre réflexion\narrive bientôt…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La tua riflessione\narriva presto…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リフレクションは\nもうすぐ届きます…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "리플렉션이\n곧 도착해요…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sua reflexão\nchega em breve…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваша рефлексия\nскоро придёт…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的反思\n即将送达…"
+          }
+        }
+      }
+    },
+    "Your reflection arrives soon…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Deine Reflexion kommt bald …"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Tu reflexión llega pronto…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Votre réflexion arrive bientôt…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "La tua riflessione arriva presto…"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "リフレクションはもうすぐ届きます…"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "리플렉션이 곧 도착해요…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sua reflexão chega em breve…"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ваша рефлексия скоро придёт…"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "你的反思即将送达…"
           }
         }
       }
@@ -100334,64 +103012,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "宽"
-          }
-        }
-      }
-    },
-    "Widgets and notifications can still show lines from your reflections." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widgets und Mitteilungen können weiterhin Zeilen aus deinen Reflexionen zeigen."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Los widgets y las notificaciones aún pueden mostrar frases de tus reflexiones."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Les widgets et les notifications peuvent toujours afficher des lignes de vos réflexions."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widget e notifiche possono comunque mostrare frasi delle tue riflessioni."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "ウィジェットと通知には、引き続きリフレクションの一部が表示されることがあります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "위젯과 알림에는 여전히 리플렉션의 문장이 표시될 수 있습니다."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Widgets e notificações ainda podem mostrar trechos das suas reflexões."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Виджеты и уведомления по-прежнему могут показывать строки из ваших рефлексий."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "小组件和通知仍可能显示你反思中的句子。"
           }
         }
       }

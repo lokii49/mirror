@@ -73,7 +73,7 @@ struct ReviewView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywall) { PaywallView(initialTier: .deep) }  // a Deep lock (audit M1)
     }
 
     private var content: some View {

@@ -154,7 +154,9 @@ struct DigestWidgetView: View {
         // Free keeps seeing its latest digest, however old (owner, 2026-10-20), labelled
         // "Earlier" past last week; the lock shows only when none was ever made, since the empty
         // states promise a digest Free won't get.
-        if WidgetShared.isSubscribed() || entry.themeText != nil {
+        if entry.themeText != nil, WidgetShared.appLockOn() {
+            WidgetAppLockedCard(title: "WEEKLY DIGEST", link: "mirror://insights")
+        } else if WidgetShared.isSubscribed() || entry.themeText != nil {
             DigestUnlockedView(entry: entry)
         } else {
             DigestLockedView()

@@ -32,6 +32,7 @@ struct ContentView: View {
     @State private var selectedSidebarItem: AppSidebarItem? = ContentView.launchTab == 0 ? .entries : ContentView.launchTab == 2 ? .insights : .write
     @State private var insightViewModel = InsightViewModel()
     @State private var showPaywall = false
+    @State private var paywallTier: PaywallView.PaywallTier = .core
     @State private var entriesNavResetID = UUID()
     /// Tapping Entries in the tab bar while already on it: the list scrolls back to the top (or
     /// closes the open reader first). Insights gets this from the system; the Entries list sits
@@ -289,6 +290,8 @@ struct ContentView: View {
         }
         // Undo after a delete (it goes to Recently Deleted without asking first).
         .modifier(TrashUndoToast())
+        // "Your journal is deleted from iCloud too." when a Delete Everything finishes later.
+        .modifier(CloudWipeDoneToast())
         #if os(iOS)
         .onAppear {
             MirrorNavigationAppearance.apply()
@@ -329,7 +332,7 @@ struct ContentView: View {
             )
         }
         .sheet(isPresented: $showPaywall) {
-            PaywallView()
+            PaywallView(initialTier: paywallTier)
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(mode: .whatsNew)
@@ -550,7 +553,17 @@ struct ContentView: View {
         case "insights", "nudge":
             selectedTab = 2
             selectedSidebarItem = .insights
+        case "monthly-report", "mood-timeline":
+            // iPhone/iPad (the Mac handled these above): open Insights, then the page (audit M5).
+            InsightLink.shared.pending = url.host == "monthly-report" ? .monthlyReport : .moodTimeline
+            selectedTab = 2
+            selectedSidebarItem = .insights
         case "upgrade":
+            // `?tier=deep` from a Deep-locked widget (Monthly Report); a Core subscriber is only
+            // ever offered Deep (audit M1).
+            let asksDeep = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first { $0.name == "tier" }?.value == "deep"
+            paywallTier = asksDeep || SubscriptionService.shared.tier == .core ? .deep : .core
             showPaywall = true
         case "entry":
             if let idString = url.pathComponents.dropFirst().first,
@@ -680,7 +693,16 @@ struct ContentView: View {
                 macDestination = .write
                 return true
             }
-            return false
+            // Straight to the page: going through `selectedSidebarItem` did nothing when it already
+            // held that value (Quick Write, the mood alert's Write now; audit M11).
+            macDestination = .write
+            return true
+        case "entries":
+            macDestination = .entries
+            return true
+        case "insights", "nudge":
+            macDestination = .today
+            return true
         case "entry":
             guard let idString = url.pathComponents.dropFirst().first, let id = UUID(uuidString: idString) else { return true }
             NotificationCenter.default.post(name: .mirrorMacOpenEntry, object: nil, userInfo: ["id": id])
@@ -792,6 +814,9 @@ struct ContentView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         case .write:
             WriteTabView(initialText: macWriteInitialText, onSave: {
+                // A prompt's entry is saved: Write's next visit is the main editor again, with
+                // its own stored draft, not the prompt once more (audit W2).
+                macWriteInitialText = ""
                 macDestination = .entries
                 entriesNavResetID = UUID()
             })

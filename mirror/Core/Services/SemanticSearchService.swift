@@ -254,12 +254,19 @@ actor SemanticSearchService {
     /// by every document, since a refresh drops vectors of documents it isn't given. Coverage must
     /// hold for the journal and for the collection: a new collection's entries can all sit in the
     /// journal's unindexed 5%, and ranking only its indexed few would miss the rest.
-    func search(question: String, in documents: [Document], limit: Int, among: Set<UUID>? = nil) async -> [UUID]? {
+    ///
+    /// `maintainsIndex` false ranks against the index as it is and never refreshes it: for a
+    /// caller holding only part of the journal (the Mac reader's "Related entries", its 300 newest
+    /// entries). A refresh from such a list dropped every other entry's vector, so Ask then fell
+    /// below coverage and back to keywords (audit H7, 2026-12-09). Ask, which passes the whole
+    /// readable journal, keeps the index up to date.
+    func search(question: String, in documents: [Document], limit: Int, among: Set<UUID>? = nil,
+                maintainsIndex: Bool = true) async -> [UUID]? {
         guard modelState == .installed, !documents.isEmpty else { return nil }
         let current = documents.map(isCurrent)
         let covered = current.filter { $0 }.count
         guard Self.coversEnough(current: current, ids: documents.map(\.id), among: among) else {
-            Task { await refresh(documents) }
+            if maintainsIndex { Task { await refresh(documents) } }
             return nil
         }
         // llama.cpp logs to stderr by default; silence it before loading, as the Gemma path does.
@@ -273,7 +280,7 @@ actor SemanticSearchService {
         let ranked = scored.sorted { $0.score != $1.score ? $0.score > $1.score : $0.index < $1.index }
         let result = ranked.prefix(limit).map(\.id)
         // Entries written since the last pass get indexed in the background for the next question.
-        if covered < documents.count { Task { await refresh(documents) } }
+        if maintainsIndex, covered < documents.count { Task { await refresh(documents) } }
         return result
     }
 

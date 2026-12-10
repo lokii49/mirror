@@ -26,6 +26,15 @@ struct DraftUndoSnapshot {
     var additionalVoiceNoteData: [Data] = []
     var additionalVoiceNoteDurations: [TimeInterval] = []
     var additionalVoiceNoteTranscripts: [String] = []
+    // Undo used to bring a discarded Scratch note back Unfiled, where saving it fed reflections,
+    // and voice notes without their language (audit W5).
+    var collectionID: UUID? = nil
+    var voiceNoteLanguageCode: String? = nil
+    var voiceNoteLanguageName: String? = nil
+    var voiceNoteEnglishTranslation: String? = nil
+    var additionalVoiceNoteLanguageCodes: [String] = []
+    var additionalVoiceNoteLanguageNames: [String] = []
+    var additionalVoiceNoteEnglishTranslations: [String] = []
 }
 
 struct WriteView: View {
@@ -80,6 +89,10 @@ struct WriteView: View {
     var showsBackButton: Bool = false
     var initialText: String = ""
     var onSaveComplete: (() -> Void)? = nil
+    /// Set by the reader that pushed this editor: Delete leaves the reader (and this editor with
+    /// it) first, then trashes the entry. Popping back to the reader would render a deleted
+    /// model (audit W8).
+    var onDeleteEntry: (() -> Void)? = nil
 
     @State var viewModel = WriteViewModel()
     @State var isKeyboardVisible = false
@@ -124,6 +137,11 @@ struct WriteView: View {
     /// Hash of an existing entry's content as loaded, so saveAndDismiss can skip
     /// the write (and CloudKit modification) when the entry was only opened to read.
     @State var loadedContentHash: Int = 0
+    /// The entry's photos as opened, for its edit draft's tokens (`EditDraftPhotos`, audit W6).
+    @State var loadedPhotoDataArray: [Data] = []
+    /// Goes up each time the editor is cleared (save, discard): a mood suggestion still running
+    /// for the previous draft must not land on the next one (audit W7).
+    @State var draftGeneration = 0
     /// What the draft store actually holds for this editor (shown as a status label).
     @State var draftSaveState: DraftSaveState = .idle
     @State var attachmentsSaved = true
@@ -367,6 +385,7 @@ struct WriteView: View {
                         if entry == nil && !hasDraftContent && !focusMode {
                             WritingStarterChip(
                                 showsTalkItOut: SubscriptionService.offersTalkItOut(for: SubscriptionService.shared.tier),
+                                talkItOutKeptOut: draftIsKeptOut,
                                 onTalkItOut: { presentTalkItOut() },
                                 onUseTemplate: { text, cursorOffset in
                                     viewModel.text = text
@@ -511,11 +530,13 @@ struct WriteView: View {
                     Image(systemName: "trash")
                         .scaledFont(14, weight: .medium)
                         .foregroundStyle(.secondary)
-                    Text("Entry will be deleted")
+                    // A never-saved draft is discarded, not deleted (audit polish, 2026-12-09).
+                    (entry == nil ? Text("Draft discarded") : Text("Entry will be deleted"))
                         .scaledFont(14, weight: .medium)
                     Spacer()
                     Text("\(deleteCountdown)s")
-                        .font(.system(size: 13, weight: .medium).monospacedDigit())
+                        .scaledFont(13, weight: .medium)
+                        .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .contentTransition(.numericText(countsDown: true))
                         .animation(.easeInOut(duration: 0.3), value: deleteCountdown)
@@ -628,6 +649,7 @@ struct WriteView: View {
             if let entry {
                 entryContentUnreadable = entry.contentDecryptionFailed
                 photoDataArray = entry.photoDataArray
+                loadedPhotoDataArray = photoDataArray
                 inlineStyleData = entry.inlineStyleData
                 voiceNoteData = entry.voiceNoteData
                 voiceNoteDuration = entry.voiceNoteDuration
@@ -684,10 +706,12 @@ struct WriteView: View {
                 // Not while a discard waits on Undo: storage still holds the discarded draft until
                 // the countdown ends, and coming back to Write brought it back.
                 if initialText.isEmpty, !pendingDelete {
+                    if takesSavedDrafts { Self.movePromptDraftToDrafts() }
                     resumePendingSavedDraft(flushingEditor: false)
                     restoreDraftFromStorage()
                     prefillCollectionFromEntries()
                 } else if viewModel.text.isEmpty {
+                    if isPromptEditor { Self.movePromptDraftToDrafts() }   // an earlier prompt's writing
                     viewModel.text = initialText
                 }
                 // A restored draft only persists audio, not transcripts — decode
@@ -926,6 +950,8 @@ struct WriteView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { flushDraftSave() }
+            // The header shows the date a save would use (audit W4).
+            if phase == .active, entry == nil, !entryDateChosen { entryDate = Date() }
         }
         .modifier(OnDraftsErased(perform: handleDraftsErased, resume: { resumePendingSavedDraft(flushingEditor: true) }))
         .modifier(DraftRecoveryAlerts(

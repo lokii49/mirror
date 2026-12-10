@@ -21,6 +21,9 @@ struct CalendarHeatmap: View {
     var moodScope: InsightScope = .everything
     var selectedDate: Date?
     var onDaySelected: ((Date?) -> Void)?
+    /// The month the strip shows, in Month mode only (nil in Week and Year, which name no one
+    /// month). Entries uses it to drop a first month heading the calendar already names.
+    var onShownMonthChange: ((Date?) -> Void)? = nil
 
     private let cellSize: CGFloat = 12
     private let cellGap: CGFloat = 3
@@ -70,32 +73,48 @@ struct CalendarHeatmap: View {
         let days: [Date]
     }
 
+    /// The first day of `date`'s week in the person's region (Sunday in the US, Monday in the UK
+    /// and most of Europe). Setting `weekday = 1` on the locale week picked the Sunday that ENDS a
+    /// Monday-first week, so Week mode opened on next week there (audit M4).
+    private func weekStart(of date: Date) -> Date? {
+        Self.weekStart(of: date, calendar: cal)
+    }
+
+    static func weekStart(of date: Date, calendar: Calendar) -> Date? {
+        calendar.dateInterval(of: .weekOfYear, for: date)?.start
+    }
+
+    /// Year grid: which `veryShortWeekdaySymbols` index row `row` shows (0 = Sunday), and whether
+    /// it is labelled (Monday, Wednesday, Friday only).
+    static func yearRowWeekday(row: Int, firstWeekday: Int) -> (symbolIndex: Int, labelled: Bool) {
+        let index = (firstWeekday - 1 + row) % 7
+        return (index, [1, 3, 5].contains(index))
+    }
+
     private var weeks: [WeekColumn] {
-        var startComps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: today)
-        startComps.weekday = 1
         guard
-            let thisWeekSunday = cal.date(from: startComps),
-            let firstSunday = cal.date(byAdding: .weekOfYear, value: -(weeksToShow - 1), to: thisWeekSunday)
+            let thisWeekStart = weekStart(of: today),
+            let firstWeekStart = cal.date(byAdding: .weekOfYear, value: -(weeksToShow - 1), to: thisWeekStart)
         else { return [] }
 
         var result: [WeekColumn] = []
         var lastMonthLabel: String? = nil
 
         for i in 0..<weeksToShow {
-            guard let sunday = cal.date(byAdding: .weekOfYear, value: i, to: firstSunday) else { continue }
+            guard let columnStart = cal.date(byAdding: .weekOfYear, value: i, to: firstWeekStart) else { continue }
             var days: [Date?] = []
             for d in 0..<7 {
-                let day = cal.date(byAdding: .day, value: d, to: sunday)!
+                let day = cal.date(byAdding: .day, value: d, to: columnStart)!
                 days.append(day <= today ? day : nil)
             }
 
-            let monthStr = sunday.formatted(.dateTime.month(.abbreviated))
+            let monthStr = columnStart.formatted(.dateTime.month(.abbreviated))
             let isNewMonth = monthStr != lastMonthLabel
             if isNewMonth { lastMonthLabel = monthStr }
 
             var monthDate: Date? = nil
             if isNewMonth {
-                let comps = cal.dateComponents([.year, .month], from: sunday)
+                let comps = cal.dateComponents([.year, .month], from: columnStart)
                 monthDate = cal.date(from: comps)
             }
 
@@ -112,6 +131,17 @@ struct CalendarHeatmap: View {
 
     private var monthEntryCount: Int {
         monthDays.reduce(0) { $0 + (dayCache[cal.startOfDay(for: $1)]?.count ?? 0) }
+    }
+
+    /// Whether the month strip draws its mood-mark line. Before the day cache lands (cold launch)
+    /// it's read from `entries` directly: from the cache alone, the strip drew without marks and
+    /// grew about 10 pt a moment later (audit gap 11). A scan that stops at the first match.
+    private var monthHasEntries: Bool {
+        guard dayCache.isEmpty else { return monthEntryCount > 0 }
+        guard let first = monthDays.first, let last = monthDays.last,
+              let end = cal.date(byAdding: .day, value: 1, to: cal.startOfDay(for: last)) else { return false }
+        let start = cal.startOfDay(for: first)
+        return entries.contains { $0.createdAt >= start && $0.createdAt < end }
     }
 
     private func periodSubtitle(_ count: Int) -> LocalizedStringKey {
@@ -158,6 +188,11 @@ struct CalendarHeatmap: View {
             .mood
     }
 
+    private var shownMonth: Date? {
+        guard mode == .month else { return nil }
+        return cal.dateInterval(of: .month, for: viewDate)?.start
+    }
+
     // MARK: - Body
 
     var body: some View {
@@ -176,6 +211,8 @@ struct CalendarHeatmap: View {
         .onChange(of: selectedDate) { _, newDate in
             if let newDate { viewDate = newDate }
         }
+        // Fires on a new month or mode only: tapping a day in the same month changes nothing.
+        .onChange(of: shownMonth, initial: true) { _, month in onShownMonthChange?(month) }
         // Count, ends and JournalRevision: a mood or date edit saves, which bumps the revision.
         // The old key hashed every entry's mood on each body evaluation and missed date edits.
         .task(id: JournalCacheKey(entries: entries.count, checkIns: 0, revision: JournalRevision.shared.value,
@@ -367,20 +404,13 @@ struct CalendarHeatmap: View {
     // MARK: - Week View
 
     private var weekDays: [Date] {
-        var comps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: viewDate)
-        comps.weekday = 1
-        guard let sunday = cal.date(from: comps) else { return [] }
-        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: sunday) }
+        guard let start = weekStart(of: viewDate) else { return [] }
+        return (0..<7).compactMap { cal.date(byAdding: .day, value: $0, to: start) }
     }
 
     private var canGoForwardWeek: Bool {
-        var todayComps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: today)
-        todayComps.weekday = 1
-        var viewComps = cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: viewDate)
-        viewComps.weekday = 1
-        guard let thisSunday = cal.date(from: todayComps),
-              let viewSunday = cal.date(from: viewComps) else { return false }
-        return viewSunday < thisSunday
+        guard let thisWeek = weekStart(of: today), let viewWeek = weekStart(of: viewDate) else { return false }
+        return viewWeek < thisWeek
     }
 
     private var weekRangeTitle: String {
@@ -402,12 +432,28 @@ struct CalendarHeatmap: View {
                 onForward: { viewDate = cal.date(byAdding: .weekOfYear, value: 1, to: viewDate) ?? viewDate }
             )
 
-            HStack(spacing: 6) {
-                ForEach(weekDays, id: \.self) { day in
-                    weekDayCell(for: day)
+            // At accessibility sizes the numerals grow with the text, so the week takes two rows
+            // instead of clipping at both ends (UI 12, owner 2026-12-09).
+            if typeSize.isAccessibilitySize {
+                let days = weekDays
+                VStack(spacing: 8) {
+                    HStack(spacing: 6) {
+                        ForEach(days.prefix(4), id: \.self) { day in weekDayCell(for: day) }
+                    }
+                    HStack(spacing: 6) {
+                        ForEach(days.dropFirst(4), id: \.self) { day in weekDayCell(for: day) }
+                        if days.count > 4 { Color.clear.frame(maxWidth: .infinity, maxHeight: 1) }
+                    }
                 }
+                .padding(.horizontal, 16)
+            } else {
+                HStack(spacing: 6) {
+                    ForEach(weekDays, id: \.self) { day in
+                        weekDayCell(for: day)
+                    }
+                }
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, 16)
         }
         // Swipe left/right to change week
         .gesture(
@@ -431,14 +477,20 @@ struct CalendarHeatmap: View {
     }
 
     @ViewBuilder
-    private func monthStripCell(for date: Date) -> some View {
-        paperDayCell(for: date, numeralSize: 17).frame(width: 36)
+    private func monthStripCell(for date: Date, showsMarks: Bool) -> some View {
+        // 36 wide, as before; at accessibility sizes as wide as the grown numeral needs (the strip
+        // scrolls). A bare minWidth in the scroll view left today's fill at the digits' own width.
+        paperDayCell(for: date, numeralSize: 17, showsMarks: showsMarks)
+            .frame(width: typeSize.isAccessibilitySize ? nil : 36)
+            .frame(minWidth: 36)
     }
 
     /// Paper & Ink (owner 2026-11-07): a serif numeral on the page, today filled in plum, and a
     /// short mood bar under any day with writing. Difficult moods keep their ink ring (the
     /// colour-blind cue, `MirrorTheme.moodRing`); the day's count is in its VoiceOver label.
-    private func paperDayCell(for date: Date, numeralSize: CGFloat) -> some View {
+    /// `showsMarks` false drops the mood bar line: a month with no entries kept it as an empty band
+    /// above the list (owner, 2026-12-09).
+    private func paperDayCell(for date: Date, numeralSize: CGFloat, showsMarks: Bool = true) -> some View {
         let startOfDay = cal.startOfDay(for: date)
         let isSelected = cal.isDate(date, inSameDayAs: selectedDate ?? .distantPast)
         let isToday = cal.isDateInToday(date)
@@ -455,9 +507,32 @@ struct CalendarHeatmap: View {
                 .foregroundStyle(isFuture ? futureInk : .tertiary)
                 .opacity(isWeekend ? weekendOpacity : 1)
             Text(date.formatted(.dateTime.day()))
-                .font(.system(size: numeralSize, weight: isToday ? .semibold : .regular, design: .serif))
+                // Grows with the text size like the weekday letter above it (UI 12): fixed
+                // numerals under growing letters read as a mismatch at accessibility sizes.
+                .scaledFont(numeralSize, weight: isToday ? .semibold : .regular, design: .serif)
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
                 .foregroundStyle(isToday ? AnyShapeStyle(Color.white) : (isFuture ? AnyShapeStyle(futureInk) : AnyShapeStyle(MirrorTheme.textPrimary)))
+                // How many entries, when more than one (owner, 2026-11-07: a small count), at the
+                // numeral's top right (owner, 2026-12-09: it had its own line under every day, which
+                // left a blank band above the list). Fixed size like the numerals; VoiceOver already
+                // reads the count in the day's label.
+                .overlay(alignment: .topTrailing) {
+                    if count > 1 {
+                        Text(verbatim: "\(count)")
+                            .font(.system(size: 9, weight: .semibold))
+                            .monospacedDigit()
+                            .foregroundStyle(isToday ? AnyShapeStyle(Color.white.opacity(0.85)) : AnyShapeStyle(MirrorTheme.textSecondary))
+                            .fixedSize()
+                            .offset(x: 8, y: -2)
+                            .accessibilityHidden(true)
+                    }
+                }
+                // Under the minimum height at the default size (no change there); room around the
+                // numeral once it grows.
+                .padding(.horizontal, 4)
+                .padding(.vertical, 4)
                 .frame(maxWidth: .infinity, minHeight: numeralSize + 16)
                 .background {
                     if isToday {
@@ -471,17 +546,12 @@ struct CalendarHeatmap: View {
                             .padding(isToday ? -3 : 0)
                     }
                 }
-            Capsule()
-                .fill(count > 0 ? barColor : Color.clear)
-                .overlay { if count > 0, let ring { Capsule().strokeBorder(ring, lineWidth: 1) } }
-                .frame(width: 20, height: 5)
-            // How many entries, when more than one (owner, 2026-11-07: a small count). Fixed size
-            // like the numerals; VoiceOver already reads the count in the day's label.
-            Text(verbatim: count > 1 ? "\(count)" : " ")
-                .font(.system(size: 10, weight: .medium))
-                .monospacedDigit()
-                .foregroundStyle(MirrorTheme.textSecondary)
-                .accessibilityHidden(true)
+            if showsMarks {
+                Capsule()
+                    .fill(count > 0 ? barColor : Color.clear)
+                    .overlay { if count > 0, let ring { Capsule().strokeBorder(ring, lineWidth: 1) } }
+                    .frame(width: 20, height: 5)
+            }
         }
         .contentShape(Rectangle())
         .onTapGesture {
@@ -513,7 +583,7 @@ struct CalendarHeatmap: View {
 
         for day in monthDays {
             let weekday = cal.component(.weekday, from: day)
-            if weekday == 1, !currentWeek.isEmpty {
+            if weekday == cal.firstWeekday, !currentWeek.isEmpty {
                 weeks.append(MonthWeek(id: currentWeek[0], days: currentWeek))
                 currentWeek = []
             }
@@ -546,24 +616,25 @@ struct CalendarHeatmap: View {
             )
 
             let weeks = monthWeeks
+            let showsMarks = monthHasEntries
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(alignment: .top, spacing: 0) {
                         ForEach(weeks) { week in
                             HStack(spacing: 6) {
                                 ForEach(week.days, id: \.self) { day in
-                                    monthStripCell(for: day)
+                                    monthStripCell(for: day, showsMarks: showsMarks)
                                         .id(day)
                                 }
                             }
 
                             if week.id != weeks.last?.id {
-                                weekSeparator(for: week)
+                                weekSeparator(for: week, showsMarks: showsMarks)
                             }
                         }
                     }
                     .padding(.horizontal, 16)
-                    .padding(.vertical, 2)
+                    .padding(.top, 2)
                 }
                 .horizontalEdgeFade()
                 .onAppear { scrollMonthStrip(proxy) }
@@ -594,7 +665,7 @@ struct CalendarHeatmap: View {
         }
     }
 
-    private func weekSeparator(for week: MonthWeek) -> some View {
+    private func weekSeparator(for week: MonthWeek, showsMarks: Bool) -> some View {
         let count = weekEntryCount(for: week)
 
         return VStack(spacing: 4) {
@@ -608,7 +679,8 @@ struct CalendarHeatmap: View {
 
             Rectangle()
                 .fill(Color.platformSeparator.opacity(0.35))
-                .frame(width: 1, height: 44)
+                // Shorter without the mood bars, so the rule never makes the strip taller than its days.
+                .frame(width: 1, height: showsMarks ? 38 : 28)
         }
         .padding(.horizontal, 7)
     }
@@ -648,13 +720,15 @@ struct CalendarHeatmap: View {
         let symbols = cal.veryShortWeekdaySymbols // index 0 = Sunday, locale-aware
         return VStack(spacing: cellGap) {
             Color.clear.frame(height: 14)
+            // Row i is the i-th day of the region's week (columns start on `cal.firstWeekday`).
+            // Monday, Wednesday and Friday are labelled on their own rows (audit L4, M4).
             ForEach(0..<7, id: \.self) { i in
+                let row = Self.yearRowWeekday(row: i, firstWeekday: cal.firstWeekday)
                 Group {
-                    switch i {
-                    case 2: Text(symbols[1]) // Monday
-                    case 4: Text(symbols[3]) // Wednesday
-                    case 6: Text(symbols[5]) // Friday
-                    default: Color.clear
+                    if row.labelled {
+                        Text(symbols[row.symbolIndex])
+                    } else {
+                        Color.clear
                     }
                 }
                 .scaledFont(8, weight: .medium)

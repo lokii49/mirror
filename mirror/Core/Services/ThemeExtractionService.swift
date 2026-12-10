@@ -1,7 +1,7 @@
 import Foundation
 import NaturalLanguage
 
-enum ThemeNodeType: String, Codable, Sendable {
+nonisolated enum ThemeNodeType: String, Codable, Sendable {
     case person
     case place
     case keyword
@@ -9,7 +9,7 @@ enum ThemeNodeType: String, Codable, Sendable {
     case theme
 }
 
-struct ExtractedTerm: Hashable, Sendable {
+nonisolated struct ExtractedTerm: Hashable, Sendable {
     /// Normalized identity: lowercased, diacritic-folded, trimmed.
     let key: String
     /// Display form as first seen in the entry (e.g. "Priya").

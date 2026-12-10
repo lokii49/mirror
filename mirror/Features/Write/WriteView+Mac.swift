@@ -26,6 +26,7 @@ extension WriteView {
             if entry != nil {
                 // Editing an existing entry in the reader pane: the way back to the reader.
                 macIconButton("chevron-left", label: "Back") { saveAndDismiss() }
+                    .disabled(pendingDelete)   // saves; nothing to save while Delete counts down
                     .help("Back to the entry. Saves your changes (Esc leaves without saving).")
             } else if macStandaloneWindow {
                 // A window of its own: room for the traffic lights instead of a sidebar button.
@@ -149,9 +150,10 @@ extension WriteView {
                             .overlay { Capsule().stroke(MacTokens.controlBorder, lineWidth: 1) }
                     }
                     .buttonStyle(.plain)
+                    .disabled(draftIsKeptOut)
                     .padding(.leading, 6)
                     .fixedSize()
-                    .help("Talk it out")
+                    .help(draftIsKeptOut ? Text("Off for notes kept out of reflections") : Text("Talk it out"))
                 }
             }
 
@@ -226,9 +228,9 @@ extension WriteView {
             detectMoodWithMirror()
         } label: {
             Label(isDetectingMood ? "Detecting..." : "Mirror suggests", systemImage: "sparkles")
-            if !canSuggestMood { Text("Core required") }
+            if !canSuggestMood { Text("Core required") } else if draftIsKeptOut { Text("Off for notes kept out of reflections") }
         }
-        .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingMood || !canSuggestMood)
+        .disabled(viewModel.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || isDetectingMood || !canSuggestMood || draftIsKeptOut)
         Divider()
         ForEach(MirrorTheme.moodOptions, id: \.self) { mood in
             Button {
@@ -252,7 +254,8 @@ extension WriteView {
     /// "Wednesday" over "30 September · 9:42 AM": the iPhone's date title (option A, owner
     /// 2026-11-06). The toolbar's date button changes it, so no chevron here.
     var macDateLine: some View {
-        WriteDateTitle(date: noteDate, showsChevron: false, primary: MacTokens.ink, secondary: MacTokens.secondaryInk)
+        WriteDateTitle(date: noteDate, showsChevron: false, primary: MacTokens.ink, secondary: MacTokens.secondaryInk,
+                       isNow: entry == nil && !entryDateChosen)
             .padding(.horizontal, 20)
             .padding(.top, 56)
             .padding(.bottom, 22)

@@ -1,6 +1,10 @@
-• Coleções: dê a cada uma um ícone e uma cor.
-• Pergunte dentro de uma coleção: escolha-a no menu no topo de Perguntar.
-• O widget pequeno Em aberto tem um + para uma nova lista de tarefas.
-• A busca encontra palavras em japonês e chinês digitadas sem espaços.
-• O check-in de humor também abre quando você inicia o MirrorNotes depois do seu horário de check-in, e não abre mais quando você entrou por um widget ou controle.
-• Correções: os controles da Central de Controle e o + do widget Em aberto agora abrem o MirrorNotes; digitar em japonês, chinês e coreano ao lado de uma foto; palavras digitadas logo depois de uma foto com link não pegam mais o link dela; o gravador não abre mais com os botões fora da tela quando o teclado está aberto.
+• O widget Escrita rápida e o horário do lembrete diário de escrita agora são grátis em todos os planos.
+• Com o bloqueio do app ativado, os widgets mostram seus números e humores, mas não suas palavras.
+• Excluir tudo avisa quando o iCloud também for limpo.
+• Se seu plano acabar, suas respostas anteriores de Perguntar continuam legíveis.
+• No Core, você vê quantas perguntas restam neste mês.
+• Escrever: ao editar uma entrada, Cancelar guarda suas alterações como rascunho, e uma entrada nova mostra “Agora” até você escolher uma data.
+• Seus dados mostra seu último envio ao iCloud e o backup do dispositivo.
+• Os alertas de humor chegam uma vez por sequência de dias difíceis, não toda noite.
+• Textos maiores: o calendário, os cartões de Percepções, a barra de seleção e a tela de planos agora cabem.
+• Correções: no iPad, Editar na entrada ao lado da lista volta a abrir o editor; duas formas de Escrever perder texto, avisos de “pronto” que se repetiam, o botão de Notificações e cópias restauradas de entradas.

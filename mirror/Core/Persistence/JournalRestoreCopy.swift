@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import SwiftData
 
@@ -51,6 +52,33 @@ extension Entry {
         copy.isPinned = other.isPinned
         copy.collectionID = other.collectionID
         return copy
+    }
+
+    /// A hash of every stored field but `id`, ciphertext as stored (nothing is decrypted). It
+    /// changes on any edit, since each save re-seals with a new nonce, and on app rewrites
+    /// (photo-marker repair, mood detection); `JournalSafety` then compares readable content
+    /// before deciding anything. Kept on this device only (audit H4).
+    var restoreFingerprint: String {
+        var hasher = SHA256()
+        func add(_ data: Data?) {
+            var length = UInt64(data?.count ?? 0).littleEndian
+            hasher.update(data: Data(bytes: &length, count: 8))
+            hasher.update(data: Data([data == nil ? 0 : 1]))
+            if let data { hasher.update(data: data) }
+        }
+        func add(_ string: String?) { add(string.map { Data($0.utf8) }) }
+        add(encryptedText); add(encryptedTextStyleData); add(encryptedInlineStyleData)
+        add(String(createdAt.timeIntervalSinceReferenceDate)); add(String(wordCount)); add(encryptedMood)
+        add(source.rawValue); add(encryptedPhotoData); add(encryptedAdditionalPhotoDataStorage)
+        add(encryptedVoiceNoteData); add(String(voiceNoteDuration)); add(encryptedVoiceNoteTranscript)
+        add(encryptedVoiceNoteLanguageCode); add(encryptedVoiceNoteLanguageName)
+        add(encryptedVoiceNoteEnglishTranslation); add(encryptedAdditionalVoiceNoteDataStorage)
+        add(additionalVoiceNoteDurationsStorage); add(encryptedAdditionalVoiceNoteTranscriptsStorage)
+        add(encryptedAdditionalVoiceNoteLanguageCodesStorage); add(encryptedAdditionalVoiceNoteLanguageNamesStorage)
+        add(encryptedAdditionalVoiceNoteEnglishTranslationsStorage); add(weekIdentifier)
+        add(String(voiceNoteTranscriptionFailed)); add(encryptedTagsStorage); add(fontChoice)
+        add(String(isPinned)); add(collectionID?.uuidString)
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 }
 

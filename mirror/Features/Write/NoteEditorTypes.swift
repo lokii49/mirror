@@ -159,6 +159,16 @@ nonisolated func allPhotoTokens(in text: String) -> [(range: Range<String.Index>
     return results
 }
 
+/// The first line with words, photo tokens left out wherever they are: an entry that starts with
+/// a photo (3.1.9 inserts at the caret) showed `[[mirror-photo-0]]` as its title (audit L2).
+nonisolated func firstWordsLine(of text: String) -> String {
+    var cleaned = text
+    for (range, _) in allPhotoTokens(in: text).reversed() { cleaned.removeSubrange(range) }
+    return cleaned.components(separatedBy: .newlines)
+        .lazy.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        .first { !$0.isEmpty } ?? ""
+}
+
 nonisolated func strippedWordCount(_ s: String) -> Int {
     var cleaned = s
     for (range, _) in allPhotoTokens(in: s).reversed() { cleaned.removeSubrange(range) }

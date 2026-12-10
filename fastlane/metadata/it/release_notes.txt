@@ -1,6 +1,10 @@
-• Raccolte: dai a ognuna un’icona e un colore.
-• Chiedi in una raccolta: sceglila dal menu in alto in Chiedi.
-• Il widget piccolo Ancora aperti ha un + per un nuovo elenco di controllo.
-• La ricerca trova le parole giapponesi e cinesi digitate senza spazi.
-• Il check-in dell’umore si apre anche quando avvii MirrorNotes dopo l’ora del check-in, e non si apre più quando sei entrato da un widget o da un controllo.
-• Correzioni: i controlli del Centro di Controllo e il + del widget Ancora aperti ora aprono MirrorNotes; la digitazione in giapponese, cinese e coreano accanto a una foto; le parole digitate subito dopo una foto con link non prendono più il suo link; il registratore non si apre più con i pulsanti fuori dallo schermo quando la tastiera è visibile.
+• Il widget Scrittura rapida e l'orario del promemoria di scrittura quotidiano ora sono gratis con ogni piano.
+• Con il blocco app attivo, i widget mostrano i tuoi numeri e i tuoi stati d'animo, ma non le tue parole.
+• Elimina tutto ti avvisa quando anche iCloud è stato svuotato.
+• Se il tuo piano termina, puoi ancora leggere le risposte passate di Chiedi.
+• Con Core vedi quante domande ti restano questo mese.
+• Scrivi: quando modifichi una voce, Annulla conserva le modifiche come bozza, e una nuova voce mostra «Adesso» finché non scegli una data.
+• I tuoi dati mostra l'ultimo caricamento su iCloud e il backup del dispositivo.
+• Gli avvisi sull'umore arrivano una volta per serie di giornate difficili, non ogni sera.
+• Testo più grande: il calendario, le schede di Approfondimenti, la barra di selezione e la schermata dei piani ora ci stanno.
+• Correzioni: su iPad, Modifica nella voce accanto all'elenco apre di nuovo l'editor; due modi in cui Scrivi poteva perdere testo, notifiche «pronto» che si ripetevano, l'interruttore Notifiche e le copie ripristinate delle voci.

@@ -113,5 +113,22 @@ extension SharedLLMState {
             let unscoped = try #require(await SemanticSearchService.shared.search(question: "When did I go to the gym?", in: documents, limit: 10))
             #expect(unscoped.count == 10)
         }
+
+        /// The Mac reader's "Related entries" searches its 300 newest entries only. Its search must
+        /// not refresh the index from that list: that dropped every other entry's vector, and Ask's
+        /// next search over the whole journal fell back to keywords for low coverage (audit H7).
+        @Test(.enabled(if: SemanticSearchService.isModelOnDisk))
+        func partialSearchLeavesTheIndexWhole() async throws {
+            let (all, _, _) = journal()
+            let documents = all.sorted { $0.createdAt > $1.createdAt }.map { SemanticSearchService.Document(id: $0.id, text: $0.insightContext) }
+            await SemanticSearchService.shared.refresh(documents)
+            // A few indexed entries plus one written since: below coverage, so no ranking.
+            let partial = Array(documents.prefix(3)) + [SemanticSearchService.Document(id: UUID(), text: "A synthetic note written just now about the harbour.")]
+            let related = await SemanticSearchService.shared.search(question: "harbour", in: partial, limit: 3, maintainsIndex: false)
+            #expect(related == nil)
+            try await Task.sleep(for: .seconds(3))   // a refresh, if one had started, would be done
+            let whole = await SemanticSearchService.shared.search(question: "When did I go to the gym?", in: documents, limit: 10)
+            #expect(whole?.count == 10, "The whole journal must still be covered")
+        }
     }
 }

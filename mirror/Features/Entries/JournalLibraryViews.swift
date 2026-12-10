@@ -308,8 +308,7 @@ struct DuplicatesView: View {
     }
 
     private func preview(_ text: String) -> String {
-        NoteEditorCodec.splitTrailingPhotoTokens(text).body
-            .split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        firstWordsLine(of: text)
     }
 
     private func footer(for group: [EntryDuplicates.Candidate]) -> String {
@@ -395,9 +394,8 @@ struct RecentlyDeletedView: View {
             var next: [UUID: String] = [:]
             for row in rows {
                 guard let text = row.decryptedText else { continue }
-                let body = NoteEditorCodec.splitTrailingPhotoTokens(text).body
-                let line = body.split(whereSeparator: \.isNewline).first.map(String.init)
-                next[row.id] = line ?? (row.hasPhoto || row.hasVoiceNote ? String(localized: "Photo or voice note") : "")
+                let line = firstWordsLine(of: text)
+                next[row.id] = !line.isEmpty ? line : (row.hasPhoto || row.hasVoiceNote ? String(localized: "Photo or voice note") : "")
             }
             previews = next
         }

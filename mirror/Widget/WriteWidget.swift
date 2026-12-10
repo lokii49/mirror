@@ -23,12 +23,8 @@ struct WriteWidgetProvider: TimelineProvider {
         completion(Timeline(entries: [makeEntry()], policy: .after(nextMidnight)))
     }
     private func makeEntry() -> WriteTimelineEntry {
-        let d = UserDefaults(suiteName: appGroupID)
-        return WriteTimelineEntry(
-            date: .now,
-            streak: d?.integer(forKey: "widget.streak") ?? 0,
-            wroteToday: d?.bool(forKey: "widget.wrote.today") ?? false
-        )
+        let status = WidgetShared.storedWritingStatus()
+        return WriteTimelineEntry(date: .now, streak: status.streak, wroteToday: status.wroteToday)
     }
 }
 
@@ -37,10 +33,8 @@ struct WriteWidgetProvider: TimelineProvider {
 struct WriteCircularView: View {
     let entry: WriteTimelineEntry
 
-    private var isUnlocked: Bool {
-        let tier = WidgetShared.tier()
-        return tier == "core" || tier == "deep"
-    }
+    /// Every plan (owner, 2026-12-09): it only opens Write, like the New Entry control.
+    private var isUnlocked: Bool { true }
 
     var body: some View {
         ZStack {
@@ -70,10 +64,8 @@ struct WriteCircularView: View {
 struct WriteRectangularView: View {
     let entry: WriteTimelineEntry
 
-    private var isUnlocked: Bool {
-        let tier = WidgetShared.tier()
-        return tier == "core" || tier == "deep"
-    }
+    /// Every plan (owner, 2026-12-09): it only opens Write, like the New Entry control.
+    private var isUnlocked: Bool { true }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -119,10 +111,8 @@ struct WriteRectangularView: View {
 struct WriteSmallView: View {
     let entry: WriteTimelineEntry
 
-    private var isUnlocked: Bool {
-        let tier = WidgetShared.tier()
-        return tier == "core" || tier == "deep"
-    }
+    /// Every plan (owner, 2026-12-09): it only opens Write, like the New Entry control.
+    private var isUnlocked: Bool { true }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {

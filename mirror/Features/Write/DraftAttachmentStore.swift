@@ -42,6 +42,8 @@ enum DraftAttachmentStore {
         static var live: Location? { named("mirror-draft-attachments") }
         /// A Mac "New Entry in New Window" editor's attachments, apart from the main editor's.
         static var window: Location? { named("mirror-draft-attachments-window") }
+        /// A prompt-opened editor's attachments (`WriteDraftStore.Slot.promptEntry`).
+        static var prompt: Location? { named("mirror-draft-attachments-prompt") }
         /// A draft kept in Drafts (`SavedDraftStore`).
         static func saved(_ id: UUID) -> Location? { named("mirror-saved-draft-" + id.uuidString) }
 

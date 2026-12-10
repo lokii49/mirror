@@ -6,6 +6,9 @@ import SwiftData
 struct PaywallView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    /// At accessibility sizes the pinned bar (button, cancel line, four links) took about half
+    /// the screen; there only the button stays pinned and the rest ends the scroll (UI 1).
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var subscriptionService = SubscriptionService.shared
     @State private var selectedTier: PaywallTier
     @State private var selectedProductID = ""
@@ -122,10 +125,15 @@ struct PaywallView: View {
                     tierPicker
                     featuresSection
                     planSection
+                    if dynamicTypeSize.isAccessibilitySize {
+                        termsAndLinks.padding(.top, 8)
+                    }
                 }
                 .padding(16)
             }
             .background(MirrorTheme.bgBase)
+            // Above the pinned bar: errors keep their place over the button.
+            .modifier(PurchaseConfirmationToast())
             .safeAreaInset(edge: .bottom, spacing: 0) { ctaBar }
             .navigationBarTitleDisplayMode(.inline)
             #if os(macOS)
@@ -452,23 +460,30 @@ struct PaywallView: View {
         .themedCard(cornerRadius: 22)
     }
 
+    /// Gap 1 (owner picked A, 2026-12-09): say so in the plan list; the big button becomes Try Again.
     private var plansUnavailable: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("Couldn't load plans. Check your connection.")
-                .scaledFont(14, weight: .regular, design: .default)
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Couldn't load plans")
+                .scaledFont(15, weight: .semibold, design: .default)
+                .foregroundStyle(MirrorTheme.textPrimary)
+            Text("Check your connection. Your journal isn't affected.")
+                .scaledFont(13, weight: .regular, design: .default)
                 .foregroundStyle(MirrorTheme.textSecondary)
-            Button {
-                Task {
-                    await subscriptionService.loadProducts()
-                    selectDefaultIfNeeded()
-                }
-            } label: {
-                Text("Try Again")
-                    .scaledFont(14, weight: .semibold, design: .default)
-                    .textCase(nil)
-                    .foregroundStyle(accent)
-            }
-            .buttonStyle(.plain)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .background(MirrorTheme.inkRaised, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(MirrorTheme.inkBorder, lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// No plan rows because the store didn't answer: the button retries instead of buying.
+    private var plansFailed: Bool { currentPackages.isEmpty && subscriptionService.productsLoadFailed }
+
+    private func reloadPlans() {
+        Task {
+            await subscriptionService.loadProducts()
+            selectDefaultIfNeeded()
         }
     }
 
@@ -477,6 +492,7 @@ struct PaywallView: View {
     // MARK: CTA
 
     private var ctaTitle: LocalizedStringKey {
+        if plansFailed { return "Try Again" }
         if selectedIsCurrentPlan { return "Current plan" }
         if subscriptionService.tier == .core && selectedTier == .deep {
             return "Upgrade to Deep"
@@ -485,7 +501,8 @@ struct PaywallView: View {
     }
 
     private var ctaDisabled: Bool {
-        subscriptionService.isPurchasing || selectedPackage == nil || selectedIsCurrentPlan
+        if plansFailed { return false }
+        return subscriptionService.isPurchasing || selectedPackage == nil || selectedIsCurrentPlan
     }
 
     private var ctaBar: some View {
@@ -499,6 +516,7 @@ struct PaywallView: View {
             }
 
             Button {
+                if plansFailed { reloadPlans(); return }
                 guard let package = selectedPackage else { return }
                 Task { await subscriptionService.purchase(package) }
             } label: {
@@ -509,13 +527,15 @@ struct PaywallView: View {
                         Text(ctaTitle)
                             .scaledFont(17, weight: .semibold, design: .default)
                             .textCase(nil)
-                            .foregroundStyle(.white)
+                            // White on the disabled grey was barely readable (gap 1).
+                            .foregroundStyle(ctaDisabled ? MirrorTheme.textTertiary : .white)
                     }
                 }
                 .frame(maxWidth: .infinity)
                 .frame(height: 54)
                 .background(
-                    ctaDisabled ? AnyShapeStyle(Color.secondary.opacity(0.3)) : AnyShapeStyle(MirrorTheme.ember),
+                    ctaDisabled ? AnyShapeStyle(MirrorTheme.inkRaised)
+                        : plansFailed ? AnyShapeStyle(MirrorTheme.primary) : AnyShapeStyle(MirrorTheme.ember),
                     in: RoundedRectangle(cornerRadius: 27, style: .continuous)
                 )
                 .contentShape(Rectangle())
@@ -523,6 +543,23 @@ struct PaywallView: View {
             .buttonStyle(.plain)
             .disabled(ctaDisabled)
 
+            if !dynamicTypeSize.isAccessibilitySize {
+                termsAndLinks
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 8)
+        .background(.bar)
+        .overlay(alignment: .top) { Divider().overlay(MirrorTheme.inkBorder) }
+    }
+}
+
+extension PaywallView {
+    /// The cancel line and the purchase/legal links: under the button, or at the end of the
+    /// scroll at accessibility sizes.
+    fileprivate var termsAndLinks: some View {
+        VStack(spacing: 10) {
             Text(showsTrial ? "Cancel anytime in App Store settings. No charge during trial." : "Cancel anytime in App Store settings.")
                 .scaledFont(12, weight: .regular, design: .default)
                 .textCase(nil)
@@ -551,15 +588,8 @@ struct PaywallView: View {
             .textCase(nil)
             .foregroundStyle(MirrorTheme.textSecondary)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
-        .background(.bar)
-        .overlay(alignment: .top) { Divider().overlay(MirrorTheme.inkBorder) }
     }
-}
 
-extension PaywallView {
     /// Apple's offer-code sheet. Hidden for the iPhone app on a Mac, where RevenueCat found the older
     /// StoreKit 1 version of this sheet crashes.
     fileprivate var offersRedeemCode: Bool { RedeemCodeSheet.isAvailable }

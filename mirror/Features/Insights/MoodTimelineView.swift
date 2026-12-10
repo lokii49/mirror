@@ -237,7 +237,7 @@ struct MoodTimelineView: View {
         #if os(iOS)
         .toolbar(.hidden, for: .tabBar)
         #endif
-        .sheet(isPresented: $showPaywall) { PaywallView() }
+        .sheet(isPresented: $showPaywall) { PaywallView(initialTier: .deep) }  // a Deep lock (audit M1)
     }
 
     private var mainContent: some View {

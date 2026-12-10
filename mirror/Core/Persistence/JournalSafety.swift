@@ -79,10 +79,24 @@ final class JournalSafety {
     /// in-flight upload. `now` comes from the view's TimelineView.
     func showsNotBackedUp(now: Date) -> Bool {
         guard hasSeenCloudKitEvent, accountAvailable == true, hasPendingChanges, let lastLocalSave else { return false }
+        // While Delete Everything is clearing iCloud and nothing has been written since, Your
+        // Data says where that stands; "not backed up" over an emptied journal would read as if
+        // entries were at risk. Writing after the erase gets the warning as usual: the erase has
+        // no time limit, so hiding it for as long as it's pending could hide it for good.
+        _ = JournalCloudWipe.Status.shared.revision
+        if JournalCloudWipe.isPending, journalIsEmpty { return false }
         // A network error kept from an earlier launch gets the normal wait: the next upload may
         // well succeed.
         let failing = exportError.map { !$0.isTransient } ?? false
         return failing || now.timeIntervalSince(lastLocalSave) > 120
+    }
+
+    /// No entries and no mood check-ins on this device (counts only, nothing decrypted).
+    private var journalIsEmpty: Bool {
+        guard let context = container?.mainContext else { return false }
+        let entries = (try? context.fetchCount(FetchDescriptor<Entry>())) ?? 1
+        let checkIns = (try? context.fetchCount(FetchDescriptor<MoodCheckIn>())) ?? 1
+        return entries == 0 && checkIns == 0
     }
 
     // MARK: - Lifecycle
@@ -90,6 +104,10 @@ final class JournalSafety {
     func start(container: ModelContainer) {
         guard self.container == nil else { return }
         self.container = container
+        JournalCloudWipe.container = container
+        #if DEBUG
+        JournalCloudWipe.applyDebugState()
+        #endif
         let center = NotificationCenter.default
         observers.append(center.addObserver(forName: NSPersistentCloudKitContainer.eventChangedNotification, object: nil, queue: .main) { [weak self] note in
             guard let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey] as? NSPersistentCloudKitContainer.Event else { return }
@@ -203,6 +221,8 @@ final class JournalSafety {
                     lastExportSucceededStart = startDate
                     UserDefaults.standard.set(startDate, forKey: Self.lastExportKey)
                 }
+                // Delete Everything waiting on its deletions' export.
+                JournalCloudWipe.settleIfPending()
             } else {
                 setExportError(ExportError.next(after: exportError, failure: failure ?? .unknown, now: Date()))
             }
@@ -211,6 +231,8 @@ final class JournalSafety {
                 importSucceededThisLaunch = true
                 reconcileRestoredCopies()
                 refreshRestoreOffer()
+                // A record another device sent may be the one a pending erase was waiting on.
+                JournalCloudWipe.settleIfPending()
             }
         default:
             break
@@ -260,7 +282,7 @@ final class JournalSafety {
             return
         }
         guard let backupIDs = await Task.detached(priority: .utility, operation: { try? Self.backupIDs() }).value,
-              let journalEntryIDs = try? Self.ids(of: Entry.self, \.id, in: container.mainContext),
+              let journalEntryIDs = try? Self.entryIDsInJournalOrTrash(container.mainContext),
               let journalCheckInIDs = try? Self.ids(of: MoodCheckIn.self, \.id, in: container.mainContext)
         else { return }
         // Entries a "Delete Everything" (on any device) erased are never offered back.
@@ -280,6 +302,14 @@ final class JournalSafety {
         } else {
             restoreOffer = RestoreOffer(entries: entries, checkIns: checkIns)
         }
+    }
+
+    /// Entries in the journal plus those in Recently Deleted (moved there on any device): a
+    /// trashed entry is no longer an `Entry`, and the offer used to bring it back (audit gap 8).
+    static func entryIDsInJournalOrTrash(_ context: ModelContext) throws -> Set<UUID> {
+        var trashed = FetchDescriptor<TrashedEntry>()
+        trashed.propertiesToFetch = [\.entryID]
+        return try ids(of: Entry.self, \.id, in: context).union(try context.fetch(trashed).map(\.entryID))
     }
 
     /// IDs only — a full fetch would fault in every entry's photo and voice blobs.
@@ -327,15 +357,21 @@ final class JournalSafety {
         let checkIns = missing.checkIns.map { MoodCheckIn.restoredCopy(of: $0) }
         entries.forEach(context.insert)
         checkIns.forEach(context.insert)
-        // Collections and saved views by id; a later CloudKit delivery of the same
-        // record is collapsed by `JournalOrganizationStore.removeDuplicates`.
+        // Collections and saved views by id. If CloudKit later delivers the same record, only
+        // this device removes only its own copy (`reconcileRestoredCopies`, audit H3).
+        var restoredCollections: [JournalCollection] = []
+        var restoredViews: [SavedEntryView] = []
         if let collections = try? Self.ids(of: JournalCollection.self, \.id, in: context),
            let views = try? Self.ids(of: SavedEntryView.self, \.id, in: context) {
             for collection in (try? backup.context.fetch(FetchDescriptor<JournalCollection>())) ?? [] where !collections.contains(collection.id) {
-                context.insert(JournalCollection.restoredCopy(of: collection))
+                let copy = JournalCollection.restoredCopy(of: collection)
+                context.insert(copy)
+                restoredCollections.append(copy)
             }
             for view in (try? backup.context.fetch(FetchDescriptor<SavedEntryView>())) ?? [] where !views.contains(view.id) {
-                context.insert(SavedEntryView.restoredCopy(of: view))
+                let copy = SavedEntryView.restoredCopy(of: view)
+                context.insert(copy)
+                restoredViews.append(copy)
             }
         }
         do {
@@ -344,9 +380,15 @@ final class JournalSafety {
             context.rollback()
             return
         }
+        // Persistent ids are read after the save: before it they are temporary.
+        let fingerprints = Dictionary(entries.map { ($0.id, $0.restoreFingerprint) },
+                                      uniquingKeysWith: { first, _ in first })
         LocalJournalBackup.updateState { state in
             state.restoredEntryIDs += entries.map(\.persistentModelID)
             state.restoredCheckInIDs += checkIns.map(\.persistentModelID)
+            state.restoredFingerprints = (state.restoredFingerprints ?? [:]).merging(fingerprints) { _, new in new }
+            state.trackOrganizationCopies(collections: restoredCollections.map(\.persistentModelID),
+                                          views: restoredViews.map(\.persistentModelID), at: Date())
             state.restoredAt = Date()
             state.frozen = false
         }
@@ -361,6 +403,9 @@ final class JournalSafety {
         LocalJournalBackup.updateState { state in
             state.restoredEntryIDs = restored.restoredEntryIDs
             state.restoredCheckInIDs = restored.restoredCheckInIDs
+            state.restoredCollectionIDs = restored.restoredCollectionIDs
+            state.restoredViewIDs = restored.restoredViewIDs
+            state.restoredFingerprints = restored.restoredFingerprints
             state.restoredAt = restored.restoredAt
         }
         restoreOffer = nil
@@ -388,21 +433,46 @@ final class JournalSafety {
         restoreOffer = nil
     }
 
-    /// Removes this device's restored copy of any entry/check-in whose original CloudKit has
-    /// since delivered. Never touches rows this device didn't restore.
+    /// Removes this device's restored (or imported) copy of any entry, check-in, collection or
+    /// saved view whose original CloudKit has since delivered. Never touches rows this device
+    /// didn't insert: deciding on every device could delete both copies (audit H3). A restored
+    /// entry edited since it was restored is never deleted: when it still differs from its
+    /// original it becomes an entry of its own with a new id (audit H4).
     func reconcileRestoredCopies() {
         guard let container else { return }
-        JournalOrganizationStore.removeDuplicates(in: container.mainContext)
-        let state = LocalJournalBackup.loadState()
-        guard !state.restoredEntryIDs.isEmpty || !state.restoredCheckInIDs.isEmpty else { return }
+        Self.reconcileRestoredCopies(in: container.mainContext)
+    }
+
+    static func reconcileRestoredCopies(in context: ModelContext, defaults: UserDefaults = .standard) {
+        let state = LocalJournalBackup.loadState(defaults)
         if let at = state.restoredAt, Date().timeIntervalSince(at) > Self.restoredBookkeepingLifetime {
-            LocalJournalBackup.updateState { $0.restoredEntryIDs = []; $0.restoredCheckInIDs = []; $0.restoredAt = nil }
+            LocalJournalBackup.updateState(defaults) { $0.forgetRestoredRows() }
             return
         }
-        let context = container.mainContext
-        let keptEntries = reconcile(state.restoredEntryIDs, of: Entry.self, uuid: \.id, context: context)
-        let keptCheckIns = reconcile(state.restoredCheckInIDs, of: MoodCheckIn.self, uuid: \.id, context: context)
-        guard keptEntries != state.restoredEntryIDs || keptCheckIns != state.restoredCheckInIDs else { return }
+        // 3.1.10 restored collections without remembering them, and collapsed duplicates on
+        // every device. Keep that collapse only on a device that restored within the lifetime.
+        if state.restoredCollectionIDs == nil, state.restoredAt != nil {
+            JournalOrganizationStore.removeDuplicates(in: context)
+        }
+        guard state.tracksRestoredRows else { return }
+        let fingerprints = state.restoredFingerprints ?? [:]
+        let entries = reconcile(state.restoredEntryIDs, of: Entry.self, uuid: \.id, context: context) { copy, originals in
+            if fingerprints[copy.id] == copy.restoreFingerprint { return .remove }
+            // Changed since the restore, or restored by 3.1.10 with no fingerprint: remove it only
+            // when it reads the same as an original, else keep the writing as its own entry.
+            let mine = copy.archiveSnapshot()?.digest
+            if let mine, originals.contains(where: { $0.archiveSnapshot()?.digest == mine }) { return .remove }
+            return .separate
+        }
+        // Check-ins can't be edited: a copy beside its original is always the same reading.
+        let checkIns = reconcile(state.restoredCheckInIDs, of: MoodCheckIn.self, uuid: \.id, context: context) { _, _ in .remove }
+        let collections = state.restoredCollectionIDs.map {
+            reconcile($0, of: JournalCollection.self, uuid: \.id, context: context) { _, _ in .remove }
+        }
+        let views = state.restoredViewIDs.map {
+            reconcile($0, of: SavedEntryView.self, uuid: \.id, context: context) { _, _ in .remove }
+        }
+        guard entries.changed || checkIns.changed || collections?.changed == true || views?.changed == true else { return }
         // These deletes remove duplicate copies whose originals are present, not writing the user
         // removed: keep their ids out of the user-deletion ledger, or a purge before the next
         // snapshot would leave the originals out of the restore.
@@ -410,42 +480,64 @@ final class JournalSafety {
         defer { Self.recordingDeletions = true }
         do {
             try context.save()
-            LocalJournalBackup.updateState {
-                $0.restoredEntryIDs = keptEntries
-                $0.restoredCheckInIDs = keptCheckIns
+            LocalJournalBackup.updateState(defaults) {
+                $0.restoredEntryIDs = entries.kept
+                $0.restoredCheckInIDs = checkIns.kept
+                $0.restoredCollectionIDs = collections?.kept
+                $0.restoredViewIDs = views?.kept
+                if let keptUUIDs = entries.keptUUIDs {
+                    $0.restoredFingerprints = $0.restoredFingerprints?.filter { keptUUIDs.contains($0.key) }
+                }
             }
         } catch {
             context.rollback()
         }
     }
 
-    /// Returns the restored IDs still worth tracking; deletes restored copies that now have
-    /// an original beside them.
-    private func reconcile<Model: PersistentModel>(
+    enum CopyDecision { case remove, separate }
+
+    /// What is still tracked. `keptUUIDs` is nil when the rows couldn't be read (kept as they were).
+    struct ReconcileResult {
+        var kept: [PersistentIdentifier]
+        var keptUUIDs: Set<UUID>?
+        var changed: Bool
+    }
+
+    /// Resolves the remembered ids to rows with a fetch (a decoded PersistentIdentifier is == to
+    /// the live one but hashes differently, so Set and Dictionary lookups on it miss). A tracked
+    /// copy with an untracked row of the same id beside it is removed, or (`separate`, entries
+    /// only) given a new id; either way it is no longer tracked. Rows the user deleted drop out.
+    private static func reconcile<Model: PersistentModel>(
         _ restored: [PersistentIdentifier],
         of _: Model.Type,
-        uuid: KeyPath<Model, UUID>,
-        context: ModelContext
-    ) -> [PersistentIdentifier] {
+        uuid: ReferenceWritableKeyPath<Model, UUID>,
+        context: ModelContext,
+        decide: (Model, [Model]) -> CopyDecision
+    ) -> ReconcileResult {
+        let unchanged = ReconcileResult(kept: restored, keptUUIDs: nil, changed: false)
+        guard !restored.isEmpty,
+              let copies = try? context.fetch(FetchDescriptor<Model>(predicate: #Predicate { restored.contains($0.persistentModelID) }))
+        else { return unchanged }
+        let uuids = Set(copies.map { $0[keyPath: uuid] })
+        let copyRows = Set(copies.map(\.persistentModelID))
         var descriptor = FetchDescriptor<Model>()
         descriptor.propertiesToFetch = [uuid]
-        guard !restored.isEmpty, let all = try? context.fetch(descriptor) else { return restored }
-        let restoredSet = Set(restored)
-        var originalsByUUID: [UUID: Int] = [:]
-        for model in all where !restoredSet.contains(model.persistentModelID) {
-            originalsByUUID[model[keyPath: uuid], default: 0] += 1
+        guard let all = try? context.fetch(descriptor) else { return unchanged }
+        var originalsByUUID: [UUID: [Model]] = [:]
+        for model in all where !copyRows.contains(model.persistentModelID) && uuids.contains(model[keyPath: uuid]) {
+            originalsByUUID[model[keyPath: uuid], default: []].append(model)
         }
-        let present = Dictionary(all.map { ($0.persistentModelID, $0) }, uniquingKeysWith: { first, _ in first })
-        var kept: [PersistentIdentifier] = []
-        for id in restored {
-            guard let copy = present[id] else { continue }  // user deleted it — stop tracking
-            if originalsByUUID[copy[keyPath: uuid], default: 0] > 0 {
-                context.delete(copy)
-            } else {
-                kept.append(id)
+        var kept: [Model] = []
+        for copy in copies {
+            let originals = originalsByUUID[copy[keyPath: uuid], default: []]
+            guard !originals.isEmpty else { kept.append(copy); continue }
+            switch decide(copy, originals) {
+            case .remove: context.delete(copy)
+            case .separate: copy[keyPath: uuid] = UUID()
             }
         }
-        return kept
+        return ReconcileResult(kept: kept.map(\.persistentModelID), keptUUIDs: Set(kept.map { $0[keyPath: uuid] }),
+                               changed: kept.count != restored.count)
     }
 
     // MARK: - Reading the backup
@@ -473,7 +565,7 @@ final class JournalSafety {
 
     private func missingFromJournal(context: ModelContext, backup: ModelContext) throws -> (entries: [Entry], checkIns: [MoodCheckIn]) {
         let userDeleted = LocalJournalBackup.userDeletedIDs()
-        let entryIDs = try Self.ids(of: Entry.self, \.id, in: context)
+        let entryIDs = try Self.entryIDsInJournalOrTrash(context)
             .union(JournalErasure.allErasedEntryIDs(in: context)).union(userDeleted)
         let checkInIDs = try Self.ids(of: MoodCheckIn.self, \.id, in: context)
             .union(JournalErasure.allErasedCheckInIDs(in: context)).union(userDeleted)
@@ -562,6 +654,13 @@ struct ExportError: Codable, Equatable {
         if let previous, previous.failure == failure { return previous }
         return ExportError(failure: failure, since: now)
     }
+
+    /// NSPersistentCloudKitContainer's own code (not in the SDK headers) for the export cut off
+    /// when the app went to the background mid-upload (14 Pro, 2026-12-10); the next export after
+    /// reopening succeeded. Only Delete Everything's line treats it as passing; the banner and
+    /// the stuck rule are unchanged, on one observation.
+    static let exportInterruptedCode = 134419
+    var isExportInterrupted: Bool { failure.domain == NSCocoaErrorDomain && failure.code == Self.exportInterruptedCode }
 
     /// The same non-network error this long means waiting on Wi-Fi won't clear it.
     static let stuckAfter: TimeInterval = 6 * 3600

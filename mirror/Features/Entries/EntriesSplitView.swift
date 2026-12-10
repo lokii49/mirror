@@ -36,6 +36,10 @@ struct EntriesSplitView: View {
     /// The screen's middle and this split's leading edge, in window coordinates.
     @State private var screenMidX: CGFloat = 0
     @State private var splitMinX: CGFloat = 0
+    /// The entry open in the editor over the reader column (pushed by this stack: see
+    /// `EntryDetailView.onEdit`).
+    @State private var editing: Entry?
+    @Environment(\.modelContext) private var modelContext
 
     private var sideBySide: Bool { heldSideBySide ?? (sizeClass == .regular) }
     private var foldSplit: FoldColumnSplit? {
@@ -79,6 +83,12 @@ struct EntriesSplitView: View {
             .onWidthChange($width)
             .onFoldChange { fold = $0 }
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX.rounded() } action: { splitMinX = $0 }
+            // The reader column's editor, declared here at the stack's root (EntryDetailView.onEdit).
+            .navigationDestination(item: $editing) { entry in
+                WriteView(entry: entry, autoFocus: true, showsBackButton: true,
+                          onDeleteEntry: { leaveThenTrash(entry) })
+            }
+            .onChange(of: editing == nil) { _, closed in holdLayout(!closed) }
         }
         // The window's own middle: SwiftUI lays the tab content out beside the vertical bar, so
         // even a safe-area-ignoring background stops short of the screen's edge.
@@ -89,10 +99,26 @@ struct EntriesSplitView: View {
         }
         // A new entry in the column (a deep link) or none (deleted, closed) removes the reader and
         // any editor on it.
-        .onChange(of: selection?.id) { _, _ in heldSideBySide = nil }
+        .onChange(of: selection?.id) { _, id in
+            heldSideBySide = nil
+            // The editor goes with its reader: an entry deleted on another device or a link to
+            // another entry closes it, as when the column declared it.
+            if editing?.id != id { editing = nil }
+        }
         // Compact, the list pushes the entry itself. Clearing here means an unfold can't draw
         // the reader for an entry deleted meanwhile before the list hands its pushed one over.
         .onChange(of: sideBySide) { _, side in if !side { selection = nil } }
+    }
+
+    /// Delete from the editor: close the editor and the reader first (neither may render a
+    /// deleted entry), then trash; the editor already offered its Undo countdown.
+    private func leaveThenTrash(_ entry: Entry) {
+        editing = nil
+        selection = nil
+        let context = modelContext
+        DispatchQueue.main.async {
+            try? EntryTrash.moveToTrash([entry], in: context, announce: false)
+        }
     }
 
     /// Called by a reader when its editor opens or closes (see `heldSideBySide`).
@@ -112,7 +138,8 @@ struct EntriesSplitView: View {
     @ViewBuilder
     private var reader: some View {
         if let selection {
-            EntryDetailView(entry: selection, onDone: { self.selection = nil }, onEditorPresented: holdLayout)
+            EntryDetailView(entry: selection, onDone: { self.selection = nil }, onEditorPresented: holdLayout,
+                            onEdit: { editing = selection })
             .id(selection.id)
             // Deleted from the list (swipe) or on another device: close the reader instead of
             // showing a deleted record.

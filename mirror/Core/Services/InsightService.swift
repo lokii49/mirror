@@ -1434,9 +1434,21 @@ enum InsightService {
         return max(cachedAt, attempt ?? .distantPast)
     }
 
-    static func weeklyDigestIsStale(generatedAt: Date, newestWeekEntry: Date?) -> Bool {
+    /// The weekly digest's own rule: stale as above, or (owner-approved exception to rule 4,
+    /// 2026-12-09) one more on Sunday from 6 PM when the week's only digest so far was made before
+    /// newer writing. A digest made just after midnight on Sunday otherwise blocked Sunday evening
+    /// by the 24h cooldown, and Monday is a new week, so Sunday's writing reached no digest.
+    /// At most two real digests a week (`digestsThisWeek` leaves the fallback card out).
+    static func weeklyDigestNeedsRefresh(generatedAt: Date, newestWeekEntry: Date?, digestsThisWeek: Int,
+                                         now: Date = DateHelpers.now(), calendar: Calendar = .current) -> Bool {
+        if weeklyDigestIsStale(generatedAt: generatedAt, newestWeekEntry: newestWeekEntry, now: now) { return true }
+        guard let newestWeekEntry, newestWeekEntry > generatedAt, digestsThisWeek < 2 else { return false }
+        return calendar.component(.weekday, from: now) == 1 && calendar.component(.hour, from: now) >= 18
+    }
+
+    static func weeklyDigestIsStale(generatedAt: Date, newestWeekEntry: Date?, now: Date = DateHelpers.now()) -> Bool {
         guard let newestWeekEntry else { return false }
-        let cooldownElapsed = DateHelpers.now().timeIntervalSince(generatedAt) >= 24 * 60 * 60
+        let cooldownElapsed = now.timeIntervalSince(generatedAt) >= 24 * 60 * 60
         return cooldownElapsed && newestWeekEntry > generatedAt
     }
 

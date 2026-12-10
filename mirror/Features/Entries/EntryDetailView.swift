@@ -24,6 +24,10 @@ struct EntryDetailView: View {
     /// Told when the editor opens and closes, so Entries can hold its layout across a fold while
     /// an edit is open (EntriesSplitView.heldSideBySide).
     var onEditorPresented: ((Bool) -> Void)? = nil
+    /// Set by a reader that isn't the stack's root (iPad's reader column): the parent pushes the
+    /// editor. A `navigationDestination` declared in that column was ignored on iOS 27 (Edit
+    /// set `showEditor` and nothing opened; iPad Air simulator, 2026-12-10).
+    var onEdit: (() -> Void)? = nil
 
     @State private var showEditor = false
     /// `Entry.contentDecryptionFailed`, checked once on appear (it opens every photo and
@@ -263,13 +267,10 @@ struct EntryDetailView: View {
         .task(id: entry.id) {
             contentUnreadable = entry.contentDecryptionFailed
             let text = entry.text
-            let prefix = text
-                .components(separatedBy: .whitespacesAndNewlines)
-                .prefix(6)
-                .joined(separator: " ")
-            relatedInsight = insights.first { insight in
-                insight.content.localizedCaseInsensitiveContains(prefix)
-            }
+            // The reflection about this entry's day, as the Mac pane finds it. A six-word prefix
+            // match showed any digest or Ask answer containing "tired" for an entry reading
+            // "Tired" (audit L3).
+            relatedInsight = findReflection()
             displayedWordCount = strippedWordCount(text)
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -321,7 +322,8 @@ struct EntryDetailView: View {
             }
         }
         .navigationDestination(isPresented: $showEditor) {
-            WriteView(entry: entry, autoFocus: true, showsBackButton: true)
+            WriteView(entry: entry, autoFocus: true, showsBackButton: true,
+                      onDeleteEntry: { leaveThenTrash(announce: false) })
         }
         .onChange(of: showEditor) { _, open in onEditorPresented?(open) }
         .modifier(OrganizationPrompts(newCollectionFor: $newCollectionFor, savingView: $savingViewUnused, saveView: { _ in }))
@@ -331,23 +333,61 @@ struct EntryDetailView: View {
     #if !os(macOS)
     /// Leave the reader first, then delete (as on Mac): the reader column or the pushed reader
     /// must not render a deleted entry.
-    private func deleteToTrash() {
-        onDone?()
+    private func deleteToTrash() { leaveThenTrash() }
+    #endif
+
+    /// Leave the reader first (with any editor pushed on it), then trash: neither may render a
+    /// deleted entry. `announce: false` from the editor, which already offered its Undo countdown.
+    private func leaveThenTrash(announce: Bool = true) {
+        // A reader opened from an entry link or in its own Mac window has no onDone: it leaves
+        // through its own dismiss (popping any editor pushed on it).
+        if let onDone { onDone() } else { dismiss() }
         let doomed = entry
         let context = modelContext
         DispatchQueue.main.async {
-            try? EntryTrash.moveToTrash([doomed], in: context)
+            try? EntryTrash.moveToTrash([doomed], in: context, announce: announce)
         }
     }
-    #endif
 
     private var editButton: some View {
         // An icon, not the word: a text button stays in a horizontal bar on iPhone Duo while More
         // moves to the vertical one, splitting the reader's two buttons (owner, 2026-10-11).
-        Button("Edit", systemImage: "pencil") { showEditor = true }
+        Button("Edit", systemImage: "pencil") {
+            if let onEdit { onEdit() } else { showEditor = true }
+        }
             .scaledFont(16, weight: .semibold)
             .foregroundStyle(Color.accentColor)
             .disabled(entry.textDecryptionFailed || contentUnreadable)
+    }
+
+    /// The daily reflection about this entry's day (iOS "mirror noticed" card since audit L3, Mac pane), newest first, through the same `reflectedDay`
+    /// the Today card and the Past list use. Replaces a six-word prefix match that found an
+    /// insight only when it happened to quote the entry's opening words. Fallback cards are
+    /// skipped. A reflection about day D is generated on D or within the fortnight after it (the
+    /// Past list's window), so only those rows are decrypted and checked.
+    private func findReflection() -> Insight? {
+        #if os(macOS)
+        let readable = insightEntries
+        #else
+        // iOS holds no whole-journal query (audit 2026-11-04): fetch only the fortnight the
+        // reflection can be about, which is all `reflectedDay` needs to tell the day.
+        let from = DateHelpers.journalDayStart(for: entry.createdAt)
+        let to = from.addingTimeInterval(15 * 86_400)
+        let nearby = (try? modelContext.fetch(FetchDescriptor<Entry>(
+            predicate: #Predicate { $0.createdAt >= from && $0.createdAt < to },
+            sortBy: [SortDescriptor(\.createdAt, order: .reverse)]))) ?? []
+        let readable = InsightScope(context: modelContext).filter(nearby)
+        #endif
+        let day = DateHelpers.journalDay(of: entry.createdAt)
+        let window = day...day.addingTimeInterval(14 * 86_400)
+        return insights
+            .filter { $0.type == .dailyNudge && window.contains($0.generatedAt) }
+            .sorted { $0.generatedAt > $1.generatedAt }
+            .first { insight in
+                !InsightService.isUngroundedFallback(insight.content)
+                    && !InsightService.isUnsupportedLanguageNotice(insight.content)
+                    && InsightService.reflectedDay(of: insight, entriesNewestFirst: readable) == day
+            }
     }
 
     #if os(macOS)
@@ -443,7 +483,7 @@ struct EntryDetailView: View {
         .task(id: entry.id) {
             contentUnreadable = entry.contentDecryptionFailed
             displayedWordCount = strippedWordCount(entry.text)
-            macReflection = macFindReflection()
+            macReflection = findReflection()
             macRelatedEntries = []
             await macLoadRelated()
         }
@@ -451,7 +491,8 @@ struct EntryDetailView: View {
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugOpenEditor)) { _ in showEditor = true }
         #endif
         .navigationDestination(isPresented: $showEditor) {
-            WriteView(entry: entry, autoFocus: true, showsBackButton: true)
+            WriteView(entry: entry, autoFocus: true, showsBackButton: true,
+                      onDeleteEntry: { leaveThenTrash(announce: false) })
         }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugConfirmDelete)) { _ in macDeleteEntry() }
@@ -459,24 +500,6 @@ struct EntryDetailView: View {
     }
 
     // MARK: Mac reader: the day's reflection and related entries
-
-    /// The daily reflection about this entry's day, newest first, through the same `reflectedDay`
-    /// the Today card and the Past list use. Replaces a six-word prefix match that found an
-    /// insight only when it happened to quote the entry's opening words. Fallback cards are
-    /// skipped. A reflection about day D is generated on D or within the fortnight after it (the
-    /// Past list's window), so only those rows are decrypted and checked.
-    private func macFindReflection() -> Insight? {
-        let day = DateHelpers.journalDay(of: entry.createdAt)
-        let window = day...day.addingTimeInterval(14 * 86_400)
-        return insights
-            .filter { $0.type == .dailyNudge && window.contains($0.generatedAt) }
-            .sorted { $0.generatedAt > $1.generatedAt }
-            .first { insight in
-                !InsightService.isUngroundedFallback(insight.content)
-                    && !InsightService.isUnsupportedLanguageNotice(insight.content)
-                    && InsightService.reflectedDay(of: insight, entriesNewestFirst: insightEntries) == day
-            }
-    }
 
     /// How far back "Related entries" looks: the newest readable entries, not the whole journal.
     /// Every candidate is decrypted on the main actor (the list's snapshot exists so scrolling
@@ -496,7 +519,8 @@ struct EntryDetailView: View {
         #endif
         var others: [Entry] = []
         others.reserveCapacity(Self.macRelatedCandidateLimit)
-        for other in allEntries where other.id != entry.id && InsightService.hasReadableContext(other) {
+        // Kept-out notes (Scratch) never feed a model, so they aren't candidates (audit H7).
+        for other in insightEntries where other.id != entry.id && InsightService.hasReadableContext(other) {
             others.append(other)
             if others.count == Self.macRelatedCandidateLimit { break }
         }
@@ -508,9 +532,13 @@ struct EntryDetailView: View {
         var picked: [Entry] = []
         if !question.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             var semantic: [UUID]?
-            if await SemanticSearchService.shared.modelState == .installed {
+            // A kept-out entry's own text isn't embedded either: keywords and tags only.
+            let openEntryKeptOut = !InsightScope(collections: scopeCollections).includes(entry)
+            if !openEntryKeptOut, await SemanticSearchService.shared.modelState == .installed {
                 let documents = others.map { SemanticSearchService.Document(id: $0.id, text: $0.insightContext) }
-                semantic = await SemanticSearchService.shared.search(question: question, in: documents, limit: 3)
+                // Only the newest 300: rank against the index as it stands, never refresh it from
+                // this partial list (which dropped every other entry's vector, audit H7).
+                semantic = await SemanticSearchService.shared.search(question: question, in: documents, limit: 3, maintainsIndex: false)
             }
             if let semantic {
                 let byID = Dictionary(others.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
@@ -570,13 +598,7 @@ struct EntryDetailView: View {
     }
 
     /// Leave the reader first, then delete: SwiftUI must not render a deleted entry.
-    private func macDeleteEntry() {
-        onDone?()
-        let doomed = entry
-        DispatchQueue.main.async {
-            try? EntryTrash.moveToTrash([doomed], in: modelContext)
-        }
-    }
+    private func macDeleteEntry() { leaveThenTrash() }
 
     /// "WEDNESDAY · 30 SEPTEMBER 2026 · 9:42 AM"
     private var macDateLine: String {
@@ -675,10 +697,21 @@ struct EntryDetailView: View {
     #if os(iOS)
     private func sharePDF() {
         guard let url = makePDF() else { return }
-        presentShareSheet(items: [url])
+        // The PDF is the entry in plain text: gone once the share sheet closes (audit gap 9).
+        presentShareSheet(items: [url], from: nil, rect: nil) { try? FileManager.default.removeItem(at: url) }
+    }
+
+    /// Exports left behind by an earlier run (the app quit with the sheet open).
+    private static func removeOldPDFExports() {
+        let tmp = FileManager.default.temporaryDirectory
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: tmp.path)) ?? []
+        where name.hasPrefix("mirror-entry-") && name.hasSuffix(".pdf") {
+            try? FileManager.default.removeItem(at: tmp.appendingPathComponent(name))
+        }
     }
 
     private func makePDF() -> URL? {
+        Self.removeOldPDFExports()
         let dateStr = entry.createdAt.formatted(.dateTime.weekday(.wide).month(.wide).day().year())
         var html = "<html><body style='font-family: Georgia, serif; font-size: 15px; margin: 40px; line-height: 1.8;'>"
         html += "<p style='color: #888; font-size: 12px; font-family: -apple-system; letter-spacing: 0.05em;'>\(dateStr)"
@@ -759,11 +792,7 @@ private struct OnThisDaySection: View {
                             .scaledFont(11)
                             .foregroundStyle(MirrorTheme.textTertiary)
                     }
-                    let preview = past.text
-                        .components(separatedBy: .newlines)
-                        .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-                        .filter { !$0.isEmpty }
-                        .first ?? ""
+                    let preview = firstWordsLine(of: past.text)
                     if !preview.isEmpty {
                         Text(preview)
                             .font(.system(size: 14, weight: .regular, design: writingFontDesign(for: past)))
@@ -815,12 +844,7 @@ private struct MacRelatedEntryRow: View {
 
     private var mood: String? { entry.mood.flatMap { $0.isEmpty ? nil : $0 } }
     private var moodColor: Color { mood.map { MirrorTheme.moodColor(for: $0) } ?? MacTokens.accent }
-    private var firstLine: String {
-        entry.text
-            .components(separatedBy: .newlines)
-            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
-            .first { !$0.isEmpty } ?? ""
-    }
+    private var firstLine: String { firstWordsLine(of: entry.text) }
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {

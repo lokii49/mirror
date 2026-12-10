@@ -54,7 +54,7 @@ struct BackupUserDeletionTests {
         context.insert(entry)
         try context.save()
         let digest = try #require(entry.archiveSnapshot()?.digest)
-        let batch = ArchiveTransfer.ImportBatch(digests: [entry.id: digest])
+        let batch = ArchiveTransfer.ImportBatch(digests: [entry.id: digest], entryRows: [entry.persistentModelID])
         let id = entry.id
         let result = try ArchiveTransfer.undoImport(batch, context: context)
         #expect(result.removed == 1)
@@ -68,7 +68,7 @@ struct BackupUserDeletionTests {
         try context.save()
         let id = entry.id
         let digest = try #require(entry.archiveSnapshot()?.digest)
-        _ = try ArchiveTransfer.undoImport(ArchiveTransfer.ImportBatch(digests: [id: digest]), context: context)
+        _ = try ArchiveTransfer.undoImport(ArchiveTransfer.ImportBatch(digests: [id: digest], entryRows: [entry.persistentModelID]), context: context)
         #expect(JournalErasure.allErasedEntryIDs(in: context).contains(id))
         // Re-importing the same entry (same id) makes it a journal row again.
         JournalErasure.unerase(entryIDs: [id], in: context)

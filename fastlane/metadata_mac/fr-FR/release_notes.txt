@@ -1,8 +1,6 @@
-• Collections et vues enregistrées dans la barre latérale.
-• Aujourd’hui affiche votre série d’écriture, l’humeur de la semaine et Noter l’humeur.
-• Avec le rappel de point quotidien activé, le point s’ouvre tout seul à votre heure de point pendant que MirrorNotes est ouvert.
-• Collections : donnez à chacune une icône et une couleur. Demandez dans une collection.
-• Collez une image dans une entrée pour la joindre.
-• Aperçus : pointez un point d’humeur pour voir son entrée, utilisez les flèches dans la chronologie de l’humeur et voyez où se trouve Tab.
-• La recherche trouve les mots japonais et chinois tapés sans espaces.
-• Correction : deux fenêtres Nouvelle entrée ne partagent plus le même brouillon.
+• Le widget Écriture rapide et l'heure du rappel d'écriture quotidien sont désormais gratuits avec tous les forfaits.
+• Si votre forfait prend fin, vos réponses passées dans Demander restent lisibles.
+• Avec Core, vous voyez combien de questions il vous reste ce mois-ci.
+• Vos données indique votre dernier envoi vers iCloud et la sauvegarde de l'appareil.
+• Les alertes d'humeur arrivent une fois par série de jours difficiles, pas chaque soir.
+• Corrections : deux façons dont Écrire pouvait perdre du texte, les notifications « prêt » qui se répétaient, l'interrupteur Notifications et les copies restaurées d'entrées.

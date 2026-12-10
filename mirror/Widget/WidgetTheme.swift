@@ -1,3 +1,4 @@
+import WidgetKit
 import SwiftUI
 
 // Shared by every widget in this folder. The widget extension is a separate
@@ -57,6 +58,47 @@ enum WidgetTheme {
 // App-group access shared across widgets. Kept as free functions with the exact
 // bodies the widgets used before, so this is a move, not a rewrite.
 enum WidgetShared {
+    /// App Lock is on (the app mirrors its setting here): widgets show counts and moods but no
+    /// journal words (owner, 2026-12-09).
+    static let appLockKey = "widget.appLock"
+    static func appLockOn() -> Bool {
+        UserDefaults(suiteName: appGroupID)?.bool(forKey: appLockKey) ?? false
+    }
+
+    /// Streak and "written today" from the per-day entry counts (`widget.entries.heatmap`, keys
+    /// `yyyy-MM-dd`), worked out at the moment asked. The widget reads the counts and decides
+    /// itself: the app's stored flags were only rewritten when the app ran, so the lock screen
+    /// said "Written today" all of the next day (audit L5).
+    static func writingStatus(countByDay: [String: Int], now: Date = .now, calendar: Calendar = .current)
+        -> (streak: Int, wroteToday: Bool) {
+        let fmt = DateFormatter()
+        fmt.calendar = calendar
+        fmt.timeZone = calendar.timeZone
+        fmt.dateFormat = "yyyy-MM-dd"
+        let today = calendar.startOfDay(for: now)
+        let wroteToday = (countByDay[fmt.string(from: today)] ?? 0) > 0
+        var day = today
+        if !wroteToday {
+            guard let yesterday = calendar.date(byAdding: .day, value: -1, to: today),
+                  (countByDay[fmt.string(from: yesterday)] ?? 0) > 0 else { return (0, false) }
+            day = yesterday
+        }
+        var streak = 0
+        while (countByDay[fmt.string(from: day)] ?? 0) > 0 {
+            streak += 1
+            guard let previous = calendar.date(byAdding: .day, value: -1, to: day) else { break }
+            day = previous
+        }
+        return (streak, wroteToday)
+    }
+
+    /// `writingStatus` from the counts the app last wrote to the app group.
+    static func storedWritingStatus(now: Date = .now) -> (streak: Int, wroteToday: Bool) {
+        guard let data = UserDefaults(suiteName: appGroupID)?.data(forKey: "widget.entries.heatmap"),
+              let counts = try? JSONDecoder().decode([String: Int].self, from: data) else { return (0, false) }
+        return writingStatus(countByDay: counts, now: now)
+    }
+
     static let appGroupID = "group.com.lokesh.mirror"
 
     // App-group keys for the two 2.1.0 insight widgets. Declared here (not in
@@ -123,5 +165,42 @@ enum WidgetShared {
 
     static func previousMonth(before now: Date) -> String {
         DateHelpers.monthIdentifier(for: Calendar.current.date(byAdding: .month, value: -1, to: now) ?? now)
+    }
+}
+
+
+/// What a widget shows in place of journal words while App Lock is on (owner picked "count + lock",
+/// 2026-12-09).
+struct WidgetAppLockLine: View {
+    var plural = false
+    var body: some View {
+        HStack(spacing: 5) {
+            Image(systemName: "lock.fill").font(.system(size: 10))
+            (plural ? Text("Open to see them") : Text("Open to see it"))
+                .font(.system(size: 12, weight: .medium))
+        }
+        .foregroundStyle(.white.opacity(0.7))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// A reflection, digest or report widget while App Lock is on: its title and the lock line.
+struct WidgetAppLockedCard: View {
+    let title: LocalizedStringKey
+    let link: String
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title)
+                .font(.system(size: 10, weight: .bold))
+                .tracking(1.2)
+                .foregroundStyle(WidgetTheme.violetLight)
+            Spacer(minLength: 0)
+            WidgetAppLockLine()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .containerBackground(for: .widget) {
+            LinearGradient(colors: [WidgetTheme.bgTop, WidgetTheme.bgBottom], startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .widgetURL(URL(string: link))
     }
 }

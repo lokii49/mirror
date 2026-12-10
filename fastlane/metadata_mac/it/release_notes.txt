@@ -1,8 +1,6 @@
-• Raccolte e viste salvate nella barra laterale.
-• Oggi mostra la tua serie di scrittura, l’umore di questa settimana e Registra umore.
-• Con il promemoria check-in giornaliero attivo, il check-in si apre da solo all’ora del check-in mentre MirrorNotes è aperto.
-• Raccolte: dai a ognuna un’icona e un colore. Chiedi in una raccolta.
-• Incolla un’immagine in una voce per allegarla.
-• Approfondimenti: punta un punto dell’umore per vederne la voce, usa i tasti freccia nella cronologia dell’umore e vedi dove si trova Tab.
-• La ricerca trova le parole giapponesi e cinesi digitate senza spazi.
-• Correzione: due finestre Nuova voce non condividono più la stessa bozza.
+• Il widget Scrittura rapida e l'orario del promemoria di scrittura quotidiano ora sono gratis con ogni piano.
+• Se il tuo piano termina, puoi ancora leggere le risposte passate di Chiedi.
+• Con Core vedi quante domande ti restano questo mese.
+• I tuoi dati mostra l'ultimo caricamento su iCloud e il backup del dispositivo.
+• Gli avvisi sull'umore arrivano una volta per serie di giornate difficili, non ogni sera.
+• Correzioni: due modi in cui Scrivi poteva perdere testo, notifiche «pronto» che si ripetevano, l'interruttore Notifiche e le copie ripristinate delle voci.

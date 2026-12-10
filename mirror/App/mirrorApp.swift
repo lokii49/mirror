@@ -114,6 +114,10 @@ struct mirrorApp: App {
         if CloudKitSchemaSeed.isRemovalRequested, MirrorModelContainer.isStoreAvailable {
             CloudKitSchemaSeed.removeSeed(context: sharedModelContainer.mainContext)
         }
+        if WipeTestProbe.isRequested, MirrorModelContainer.isStoreAvailable {
+            let container = sharedModelContainer
+            Task { @MainActor in await WipeTestProbe.run(container: container) }
+        }
         #endif
         #if DEBUG
         // `--perfSeed=N`: fill the synthetic scratch store once (PerfSeed.swift). Before first frame.
@@ -304,8 +308,11 @@ struct mirrorApp: App {
             case .active:
                 AppLock.shared.setPrivacyCover(false)
                 AppLock.shared.didReturn()
-                // Watch items that came while the journal key was locked away.
-                WatchInbox.retryWaiting(in: sharedModelContainer.mainContext)
+                // Watch items that came while the journal key was locked away. Never into the
+                // empty stand-in store: they'd be marked saved and dropped from the Keychain (audit M6).
+                if MirrorModelContainer.isStoreAvailable {
+                    WatchInbox.retryWaiting(in: sharedModelContainer.mainContext)
+                }
             @unknown default:
                 break
             }
@@ -335,6 +342,8 @@ struct mirrorApp: App {
                 // Request notification permission for users who completed onboarding before
                 // the permission prompt was added (status .notDetermined = never asked).
                 if !perfRun {
+                    // Delete Everything that hadn't reached iCloud yet: cleared once an export after it succeeds.
+                    JournalCloudWipe.settleIfPending()
                     Task {
                         await requestNotificationPermissionIfNeeded()
                         migrateToUnifiedDailyReminder()
@@ -415,6 +424,8 @@ struct mirrorApp: App {
                 mirrorApp.regradeTask?.cancel()
                 mirrorApp.regradeTask = nil
                 WidgetSaveRefresher.shared.flushNow()
+                // Entries written this visit can make the week's Sunday notice due.
+                Task { @MainActor in await mirrorApp.armWeeklyLookBack(context: sharedModelContainer.mainContext) }
                 scheduleDailyNudgeFallback()
                 generateDailyNudgeInBackgroundIfNeeded()
                 scheduleNightlyInsights()
@@ -607,9 +618,12 @@ struct mirrorApp: App {
                 hour: hour,
                 minute: minute
             )
+            if SubscriptionService.shared.tier != .deep { NotificationService.cancelMonthlyReportNotice() }
         } else {
             // Free (or lapsed): no "reflection is ready" left repeating from when reflections were made.
             await NotificationService.useWritingReminderBody()
+            NotificationService.cancelWeeklyDigestNotice()
+            NotificationService.cancelMonthlyReportNotice()
         }
 
         // Weekly digest only on Sunday
@@ -663,16 +677,22 @@ struct mirrorApp: App {
                 hour: hour,
                 minute: minute
             )
+            // Core no longer makes reports: no "report ready" left from a Deep plan.
+            if SubscriptionService.shared.tier != .deep { NotificationService.cancelMonthlyReportNotice() }
         } else {
             // Free (or lapsed): a nudge scheduled while every feature was free (3.1.7 and earlier
             // ran everyone as Deep) can still say "Your daily reflection is ready." every day.
             await NotificationService.useWritingReminderBody()
+            // Nor a digest or report "ready" waiting from when the plan made them.
+            NotificationService.cancelWeeklyDigestNotice()
+            NotificationService.cancelMonthlyReportNotice()
         }
 
         // Weekly digest: generate on Sundays proactively (fallback if nightly BGProcessingTask missed)
         if DateHelpers.isSunday() {
             await mirrorApp.runWeeklyDigestIfNeeded(context: context)
         }
+        await mirrorApp.armWeeklyLookBack(context: context)
         // Monthly report (Deep only): last 7 days of the month, 10+ entries (the runner's gates).
         await mirrorApp.runMonthlyReportIfNeeded(context: context)
         // Fill in moods the save-time auto-detect missed, then check alerts
@@ -694,8 +714,8 @@ struct mirrorApp: App {
     /// entries are fetched (and decrypted). "Today" is the journal day (from 4 AM): writing just
     /// after midnight belongs to the night before, so it doesn't use up today's second reflection.
     @MainActor
-    static func anotherReflectionAllowed(after newestToday: Insight, context: ModelContext) -> Bool {
-        let startOfToday = DateHelpers.journalDayStart(for: Date())
+    static func anotherReflectionAllowed(after newestToday: Insight, context: ModelContext, now: Date = Date()) -> Bool {
+        let startOfToday = DateHelpers.journalDayStart(for: now)
         // Notes in a collection kept out of insights don't call for another reflection.
         let todayEntries = InsightScope(context: context)
             .filter((try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= startOfToday }))) ?? [])
@@ -718,12 +738,31 @@ struct mirrorApp: App {
     /// The background catch-up used `!hasDailyNudgeForToday`, which skipped the same-day second
     /// reflection when the user saved and left the app right away.
     @MainActor
-    static func dailyReflectionMayBeDue(context: ModelContext) -> Bool {
-        let today = DateHelpers.dayIdentifier(for: Date())
+    static func dailyReflectionMayBeDue(context: ModelContext, now: Date = Date()) -> Bool {
+        let today = DateHelpers.dayIdentifier(for: now)
         let rows = (try? context.fetch(FetchDescriptor<Insight>(predicate: #Predicate { $0.periodIdentifier == today }))) ?? []
         guard let newestToday = rows.filter({ $0.type == .dailyNudge }).max(by: { $0.generatedAt < $1.generatedAt }),
-              !InsightService.isUngroundedFallback(newestToday.content) else { return true }
-        return anotherReflectionAllowed(after: newestToday, context: context)
+              !InsightService.isUngroundedFallback(newestToday.content) else {
+            if let earlier = realReflectionEarlierThisJournalDay(today: today, context: context, now: now) {
+                return anotherReflectionAllowed(after: earlier, context: context, now: now)
+            }
+            return true
+        }
+        return anotherReflectionAllowed(after: newestToday, context: context, now: now)
+    }
+
+    /// The newest real daily reflection made since today's journal day began (4 AM) but on an
+    /// earlier calendar day: one made at 10 PM when it is now 12:10 AM. Rows are keyed by calendar
+    /// day, so after midnight the day looked empty and a second reflection about the same evening
+    /// was made about two hours after the first, against the 24h rule (audit M3, owner 2026-12-09).
+    /// It counts as today's reflection: another one needs `allowsAnotherReflectionToday`.
+    @MainActor
+    static func realReflectionEarlierThisJournalDay(today: String, context: ModelContext, now: Date) -> Insight? {
+        let start = DateHelpers.journalDayStart(for: now)
+        let rows = (try? context.fetch(FetchDescriptor<Insight>(predicate: #Predicate { $0.generatedAt >= start }))) ?? []
+        return rows
+            .filter { $0.type == .dailyNudge && $0.periodIdentifier != today && !InsightService.isUngroundedFallback($0.content) }
+            .max { $0.generatedAt < $1.generatedAt }
     }
 
     @MainActor
@@ -758,6 +797,15 @@ struct mirrorApp: App {
             guard anotherReflectionAllowed(after: newestToday, context: context) else {
                 #if DEBUG
                 print("[nudge] blocked: newestToday-is-real")
+                #endif
+                return
+            }
+            isExtraReflection = true
+        } else if let earlier = realReflectionEarlierThisJournalDay(today: today, context: context, now: Date()) {
+            // Past midnight, before 4 AM: tonight's reflection is on yesterday's calendar row (M3).
+            guard anotherReflectionAllowed(after: earlier, context: context) else {
+                #if DEBUG
+                print("[nudge] blocked: real reflection earlier this journal day")
                 #endif
                 return
             }
@@ -1012,6 +1060,40 @@ struct mirrorApp: App {
         return ((try? context.fetch(descriptor)) ?? []).count > 0
     }
 
+    /// Whether the person is looking at the app now (a "ready" notice would only repeat what's
+    /// on screen). False in the nightly task and the background refresh.
+    @MainActor
+    static var appIsInFront: Bool {
+        #if canImport(UIKit)
+        UIApplication.shared.applicationState == .active
+        #else
+        NSApp.isActive
+        #endif
+    }
+
+    /// Arms (or cancels) this week's Sunday notice from what the digest runner would see: the
+    /// plan, this digest week's readable entries outside kept-out collections, and whether the
+    /// week already has a digest. Decrypts only this week's entries.
+    @MainActor
+    static func armWeeklyLookBack(context: ModelContext) async {
+        let now = DateHelpers.now()
+        let thisWeek = DateHelpers.digestWeekIdentifier(for: now)
+        guard let monday = DateHelpers.digestWeekDays(for: now)?.monday else { return }
+        let digests = (try? context.fetch(FetchDescriptor<Insight>(predicate: #Predicate { $0.periodIdentifier == thisWeek }))) ?? []
+        let digestExists = digests.contains { $0.type == .weeklyDigest }
+        let subscribed = SubscriptionService.shared.isSubscribed
+        var count = 0
+        if subscribed, !digestExists {
+            let weekEntries = (try? context.fetch(FetchDescriptor<Entry>(predicate: #Predicate { $0.createdAt >= monday }))) ?? []
+            count = InsightScope(context: context).filter(weekEntries)
+                .filter { DateHelpers.digestWeekIdentifier(for: $0.createdAt) == thisWeek }
+                .lazy.filter(InsightService.hasReadableContext)
+                .prefix(InsightService.weeklyDigestMinimumWeekEntries).count
+        }
+        await NotificationService.armWeeklyLookBack(at: NotificationService.weeklyLookBackDate(
+            now: now, subscribed: subscribed, weekEntryCount: count, digestExists: digestExists))
+    }
+
     @MainActor
     static func runWeeklyDigestIfNeeded(context: ModelContext) async {
         let thisWeek = DateHelpers.digestWeekIdentifier(for: DateHelpers.now())
@@ -1043,9 +1125,10 @@ struct mirrorApp: App {
         // Already have this week's digest — regenerate only once it's gone stale
         // (24h cooldown elapsed AND newer entries since), else nothing to do.
         if let cached = cachedDigest {
-            guard InsightService.weeklyDigestIsStale(
+            guard InsightService.weeklyDigestNeedsRefresh(
                 generatedAt: InsightService.stalenessBaseline(cachedAt: cached.generatedAt, .weeklyDigest, period: thisWeek),
-                newestWeekEntry: weekEntries.first?.createdAt  // entries are sorted newest-first
+                newestWeekEntry: weekEntries.first?.createdAt,  // entries are sorted newest-first
+                digestsThisWeek: existing.filter { $0.type == .weeklyDigest && !InsightService.isUngroundedFallback($0.content) }.count
             ) else { return }
         }
 
@@ -1063,9 +1146,13 @@ struct mirrorApp: App {
             context.insert(insight)
             try context.save()
             WidgetBridge.syncWeeklyDigest(from: context)
-            // scheduleWeeklyDigest is the sole fire — no separate one-time notification
-            // to avoid double-banner on Sunday at 7am.
-            await NotificationService.scheduleWeeklyDigest()
+            // Once, for a real digest made in the background; in front, it's already on screen, so
+            // the Sunday look-back notice for it goes too.
+            if !appIsInFront {
+                await NotificationService.announceWeeklyDigest(digestText: text)
+            } else {
+                NotificationService.cancelWeeklyDigestNotice()
+            }
         } catch { /* Non-fatal */ }
     }
 
@@ -1133,7 +1220,11 @@ struct mirrorApp: App {
             context.insert(insight)
             try context.save()
             WidgetBridge.syncMonthlyReport(from: context)
-            await NotificationService.scheduleMonthlyReportReminder()
+            if !appIsInFront {
+                await NotificationService.announceMonthlyReport(reportText: text)
+            } else {
+                NotificationService.cancelMonthlyReportNotice()
+            }
         } catch { /* Non-fatal */ }
     }
 
@@ -1160,6 +1251,25 @@ struct mirrorApp: App {
     // MARK: - Mood Alert (Deep only — 3+ recent negative-mood days)
 
     private static let moodAlertCooldownKey = "mirror.lastMoodAlertSent"
+    /// The last alert on any of the person's devices (iCloud key-value storage, as the check-in's
+    /// shown moment): seconds since 1970.
+    private static let moodAlertCloudKey = "moodAlertSentAt"
+
+    /// The newest alert moment, this device's or iCloud's; one more than 10 minutes in the future
+    /// (a clock set ahead) is ignored.
+    @MainActor
+    static func lastMoodAlertSent(now: Date = Date()) -> Date? {
+        let local = UserDefaults.standard.object(forKey: moodAlertCooldownKey) as? Date
+        NSUbiquitousKeyValueStore.default.synchronize()  // take in another device's alert first
+        let cloudSeconds = MoodCheckInShownDay.usable(NSUbiquitousKeyValueStore.default.double(forKey: moodAlertCloudKey), now: now)
+        let cloud = cloudSeconds.map { Date(timeIntervalSince1970: $0) }
+        switch (local, cloud) {
+        case let (l?, c?): return max(l, c)
+        case let (l?, nil): return l
+        case let (nil, c?): return c
+        default: return nil
+        }
+    }
     /// When a second same-day reflection last came back as the fallback (see
     /// InsightService.allowsAnotherReflectionToday). Per device, like the other generation state.
     static let extraReflectionFailedAttemptKey = "mirror.nudge.extraReflectionFailedAttempt"
@@ -1189,24 +1299,53 @@ struct mirrorApp: App {
             predicate: #Predicate { $0.encryptedMood == nil && $0.createdAt >= cutoff },
             sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
         )
-        let candidates = ((try? context.fetch(descriptor)) ?? []).prefix(moodBackfillBatchLimit)
+        let candidates = moodBackfillCandidates(((try? context.fetch(descriptor)) ?? []),
+                                                scope: InsightScope(context: context), now: Date())
 
+        var failuresInARow = 0
         for entry in candidates {
             guard !Task.isCancelled else { return }
             // Joins a save-time detection still running for the same entry instead of a second
             // model call. nil = nothing to classify (unreadable, empty) — skip it.
             guard let detection = MoodAutoDetector.shared.detectIfNeeded(entry, context: context) else { continue }
-            // One failure means the LLM path is unhealthy right now (memory pressure,
-            // cancellation mid-load) — stop the pass and let the next trigger retry.
-            guard await detection.value else { return }
+            let detected = await detection.value
+            guard !Task.isCancelled else { return }   // a cancelled call says nothing about the entry
+            if detected {
+                failuresInARow = 0
+                continue
+            }
+            // One entry the model declines (or answers with no mood) shouldn't hold back the rest;
+            // it waits a while before it's tried again. Two in a row look like the model path is
+            // unhealthy right now (memory pressure, a load cancelled), so stop.
+            moodBackfillFailedAt[entry.id] = Date()
+            failuresInARow += 1
+            if failuresInARow >= 2 { return }
         }
+    }
+
+    /// When an entry's mood detection last failed (this process). A failure can be passing (the
+    /// model busy) or lasting (a refusal), so it is retried after `moodBackfillRetryAfter`.
+    private static var moodBackfillFailedAt: [UUID: Date] = [:]
+    static let moodBackfillRetryAfter: TimeInterval = 6 * 3600
+
+    /// The batch, newest first: only entries a mood can come from (not kept out, readable text) and
+    /// not failed recently. Kept-out notes, photo-only or unreadable entries used to fill the batch
+    /// of 5 before being skipped, so no older entry ever got a mood (audit M7).
+    @MainActor
+    static func moodBackfillCandidates(_ newestFirst: [Entry], scope: InsightScope, now: Date,
+                                       failedAt: [UUID: Date]? = nil) -> [Entry] {
+        let failed = failedAt ?? moodBackfillFailedAt
+        return Array(newestFirst.lazy.filter { entry in
+            if let at = failed[entry.id], now.timeIntervalSince(at) < moodBackfillRetryAfter { return false }
+            return scope.includes(entry) && InsightService.hasReadableContext(entry)
+        }.prefix(moodBackfillBatchLimit))
     }
 
     @MainActor
     static func checkMoodAlertIfNeeded(context: ModelContext) async {
         guard SubscriptionService.shared.isDeep else { return }
 
-        // Cooldown: at most one alert per 24h
+        // Cooldown: at most one alert per 24h on this device (before 3.1.11 the only limit).
         if let last = UserDefaults.standard.object(forKey: moodAlertCooldownKey) as? Date,
            Date().timeIntervalSince(last) < 86400 { return }
 
@@ -1220,14 +1359,18 @@ struct mirrorApp: App {
         // the day wins) — not consecutive entries, which three low entries in
         // one afternoon could falsely trip.
         let checkIns = (try? context.fetch(FetchDescriptor<MoodCheckIn>())) ?? []
-        let lowMoodDays = MoodLog.recentNegativeMoodDays(
-            entries: entries,
-            checkIns: checkIns
-        )
+        let streak = MoodLog.recentNegativeStreak(entries: entries, checkIns: checkIns)
+        // Once per run of hard days, across the person's devices (owner, 2026-12-09): the same
+        // unchanged run alerted again each night and once on every device.
+        guard !MoodLog.moodAlertAlreadySent(lastSentAt: lastMoodAlertSent(), runStart: streak.firstDay) else { return }
 
-        if lowMoodDays >= 3 {
-            UserDefaults.standard.set(Date(), forKey: moodAlertCooldownKey)
-            await NotificationService.sendMoodAlert(consecutiveCount: lowMoodDays)
+        // With Settings › Notifications off nothing is sent, so the cooldown isn't started either.
+        if streak.count >= 3, NotificationService.isEnabledInSettings {
+            let now = Date()
+            UserDefaults.standard.set(now, forKey: moodAlertCooldownKey)
+            NSUbiquitousKeyValueStore.default.set(now.timeIntervalSince1970, forKey: moodAlertCloudKey)
+            NSUbiquitousKeyValueStore.default.synchronize()
+            await NotificationService.sendMoodAlert(consecutiveCount: streak.count)
         }
     }
 
@@ -1353,28 +1496,11 @@ struct mirrorApp: App {
         defaults?.set(try? JSONEncoder().encode(moodByDay),  forKey: "widget.mood.heatmap")
 
         // Streak + wrote-today for WriteWidget / EntriesMapWidget
-        let cal = Calendar.current
-        let today = cal.startOfDay(for: Date())
-        let fmt = widgetDayFormatter
-        let todayKey = fmt.string(from: today)
-        let wroteToday = (countByDay[todayKey] ?? 0) > 0
-        var streakDay = today
-        if !wroteToday {
-            if let yesterday = cal.date(byAdding: .day, value: -1, to: today),
-               (countByDay[fmt.string(from: yesterday)] ?? 0) > 0 {
-                streakDay = yesterday
-            } else {
-                streakDay = Date.distantPast
-            }
-        }
-        var streak = 0
-        while (countByDay[fmt.string(from: streakDay)] ?? 0) > 0 {
-            streak += 1
-            guard let prev = cal.date(byAdding: .day, value: -1, to: streakDay) else { break }
-            streakDay = prev
-        }
-        defaults?.set(streak, forKey: "widget.streak")
-        defaults?.set(wroteToday, forKey: "widget.wrote.today")
+        // The widgets work these out themselves from the counts (audit L5); kept for anything
+        // still reading the stored flags.
+        let status = WidgetShared.writingStatus(countByDay: countByDay)
+        defaults?.set(status.streak, forKey: "widget.streak")
+        defaults?.set(status.wroteToday, forKey: "widget.wrote.today")
         widgetHeatmapsBuiltFor = builtFor
     }
 
@@ -1476,6 +1602,8 @@ struct mirrorApp: App {
     /// the reminder was left on (it's on by default) before permission was
     /// granted, when nothing would otherwise have been scheduled.
     private func reArmUserReminders() async {
+        // 3.1.10 and earlier scheduled the digest/report "ready" repeating forever (audit H2).
+        await NotificationService.removeRepeatingReadyNotices()
         let d = UserDefaults.standard
         // `moodCheckInEnabled` defaults to true, so a missing value is on: users from before
         // 2026-10-16 keep it. Onboarding writes false for new users before asking permission.

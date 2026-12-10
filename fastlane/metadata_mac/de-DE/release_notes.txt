@@ -1,8 +1,6 @@
-• Sammlungen und gespeicherte Ansichten in der Seitenleiste.
-• „Heute“ zeigt deine Schreibserie, die Stimmung dieser Woche und „Stimmung eintragen“.
-• Ist die Erinnerung für den täglichen Check-in an, öffnet sich der Check-in zu deiner Check-in-Zeit von selbst, während MirrorNotes offen ist.
-• Sammlungen: Gib jeder ein Symbol und eine Farbe. In einer Sammlung fragen.
-• Füge ein Bild in einen Eintrag ein, um es anzuhängen.
-• Einblicke: Zeige auf einen Stimmungspunkt, um seinen Eintrag zu sehen, nutze die Pfeiltasten im Stimmungsverlauf und sieh, wo Tab gerade steht.
-• Die Suche findet japanische und chinesische Wörter, die ohne Leerzeichen getippt sind.
-• Behoben: Zwei Fenster „Neuer Eintrag“ teilen sich keinen Entwurf mehr.
+• Das Widget „Schnell schreiben“ und die Uhrzeit der täglichen Schreiberinnerung sind jetzt in jedem Plan kostenlos.
+• Endet dein Plan, kannst du deine früheren Antworten in „Fragen“ weiter lesen.
+• Mit Core siehst du, wie viele Fragen dir diesen Monat noch bleiben.
+• „Deine Daten“ zeigt deinen letzten iCloud-Upload und dein Geräte-Backup.
+• Stimmungswarnungen kommen einmal pro Phase schwerer Tage, nicht jede Nacht.
+• Fehlerbehebungen: zwei Wege, auf denen beim Schreiben Text verloren gehen konnte, sich wiederholende „Bereit“-Mitteilungen, der Schalter für Benachrichtigungen und wiederhergestellte Kopien von Einträgen.

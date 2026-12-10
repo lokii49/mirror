@@ -128,11 +128,18 @@ struct InsightView: View {
             .toolbar { iosToolbar }
             #endif
             .sheet(isPresented: $showPaywall) { PaywallView() }
-            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
+            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
+            // Widget links (Monthly Report, Mood Map) on iPhone/iPad (audit M5).
+            .navigationDestination(isPresented: $linkOpenMonthlyReport) { MonthlyReportView(viewModel: viewModel) }
+            .navigationDestination(isPresented: $linkOpenMoodTimeline) { MoodTimelineView() }
+            .onAppear(perform: takeInsightLink)
+            .onChange(of: InsightLink.shared.pending) { _, _ in takeInsightLink() }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
                     // Shows the sheet can be swiped down; Settings' Done button closes it too.
                     .presentationDragIndicator(.visible)
+                    // The root's copy is under this sheet, where Delete Everything is.
+                    .modifier(CloudWipeDoneToast())
             }
             #if DEBUG
             // `--openBrainView`: device/simulator screenshots land on Brain View without a tap
@@ -146,6 +153,18 @@ struct InsightView: View {
                 if ProcessInfo.processInfo.arguments.contains("--openPaywall") { showPaywall = true }
             }
             #endif
+        }
+    }
+
+    @State private var linkOpenMonthlyReport = false
+    @State private var linkOpenMoodTimeline = false
+
+    private func takeInsightLink() {
+        guard let page = InsightLink.shared.pending else { return }
+        InsightLink.shared.pending = nil
+        switch page {
+        case .monthlyReport: linkOpenMonthlyReport = true
+        case .moodTimeline: linkOpenMoodTimeline = true
         }
     }
 
@@ -220,10 +239,14 @@ struct InsightView: View {
         }
         .onChange(of: viewModel.nudgeState) { _, newState in
             // Show paywall after first nudge if not subscribed
+            // Once per device: it came back on every cold launch while that reflection was
+            // current (audit M2). The plan is read again after the delay, since it can settle late.
             if case .loaded = newState,
+               !firstReflectionPaywallShown,
                !hasSeenMoreThanOneNudge,
                !SubscriptionService.shared.isSubscribed {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+                    guard !firstReflectionPaywallShown, !SubscriptionService.shared.isSubscribed else { return }
                     showPaywallAfterFirstNudge = true
                 }
             }
@@ -240,6 +263,8 @@ struct InsightView: View {
     // several fallback rows and read as "already seen multiple," silently skipping the paywall
     // on what would actually be their first REAL nudge. Same "fallback doesn't count as a real
     // one" filter InsightViewModel.hasSeenFirstNudge already uses.
+    @AppStorage("firstReflectionPaywallShown") private var firstReflectionPaywallShown = false
+
     private var hasSeenMoreThanOneNudge: Bool {
         insights
             .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
@@ -651,15 +676,31 @@ struct InsightView: View {
 
     // MARK: - Ask Mirror
 
+    /// UI 9 (owner, 2026-12-09): the tile says what stands between the person and Ask: entries
+    /// still needed, or Core's questions left this month.
+    private var askTileSubtitle: LocalizedStringKey {
+        if entries.isEmpty { return "Start writing to ask questions" }
+        let service = SubscriptionService.shared
+        if service.isSubscribed, entries.count < AskState.minimumEntries {
+            let needed = AskState.minimumEntries - entries.count
+            return needed == 1 ? "1 more entry to unlock Ask" : "\(needed) more entries to unlock Ask"
+        }
+        if service.isSubscribed, !service.isDeep {
+            let limit = SubscriptionService.askMonthlyLimit(for: service.tier)
+            let monthID = DateHelpers.monthIdentifier(for: Date())
+            let used = insights.filter { $0.type == .askResponse && $0.periodIdentifier == monthID }.count
+            return "\(max(0, limit - used)) of \(limit) left this month"
+        }
+        return entries.count == 1 ? "Search 1 entry" : "Search \(entries.count) entries"
+    }
+
     private var askSection: some View {
         NavigationLink {
             AskView(viewModel: viewModel)
         } label: {
             ExplorationTile(
                 title: "Ask Mirror",
-                subtitle: entries.isEmpty
-                    ? "Start writing to ask questions"
-                    : (entries.count == 1 ? "Search 1 entry" : "Search \(entries.count) entries"),
+                subtitle: askTileSubtitle,
                 icon: "bubble.left.and.text.bubble.right.fill",
                 color: MirrorTheme.primary,
                 badge: SubscriptionService.shared.isSubscribed ? nil : "Core"
@@ -837,7 +878,9 @@ struct InsightView: View {
                 insight: insight,
                 isExpanded: digestExpanded,
                 showSourceButton: showGenerationDetails,
-                note: "Last week's digest — write 3 entries this week for a fresh one.",
+                // Dated by its real week rather than "last week" (UI 8, owner 2026-12-09). Only
+                // last week's digest reaches this state (audit M9).
+                note: "Week of \(Self.lastDigestWeekLabel()) — write 3 entries this week for a fresh one.",
                 onToggleExpanded: {
                     withAnimation(.spring(response: 0.34, dampingFraction: 0.86)) {
                         digestExpanded.toggle()
@@ -1076,20 +1119,37 @@ private struct BrainEntryCard: View {
         (0.56, 0.72, 3, .teal),
     ]
 
+    private var brainTitle: some View {
+        Text("Brain View")
+            .scaledFont(17, weight: .bold, design: .rounded)
+            .foregroundStyle(.white)
+    }
+
+    @ViewBuilder private var brainBadge: some View {
+        if !isDeep {
+            Text("Deep")
+                .scaledFont(9, weight: .bold, design: .default)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(Self.hubColor, in: Capsule())
+        }
+    }
+
     var body: some View {
         HStack(spacing: 14) {
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text("Brain View")
-                        .scaledFont(17, weight: .bold, design: .rounded)
-                        .foregroundStyle(.white)
-                    if !isDeep {
-                        Text("Deep")
-                            .scaledFont(9, weight: .bold, design: .default)
-                            .foregroundStyle(.white)
-                            .padding(.horizontal, 6)
-                            .padding(.vertical, 3)
-                            .background(Self.hubColor, in: Capsule())
+                // Same as the tiles: the badge goes under the title rather than splitting it.
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        brainTitle.lineLimit(1)
+                        brainBadge
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        brainTitle
+                        brainBadge
                     }
                 }
                 Text("A living map of your people & themes")
@@ -1133,6 +1193,15 @@ private struct BrainEntryCard: View {
             RoundedRectangle(cornerRadius: 22, style: .continuous)
                 .stroke(Self.hubColor.opacity(0.35), lineWidth: 1)
         )
+    }
+}
+
+extension InsightView {
+    /// "1 December": the Monday of last week's digest week (ISO Monday–Sunday, like the digest).
+    static func lastDigestWeekLabel(now: Date = DateHelpers.now()) -> String {
+        guard let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: now),
+              let monday = DateHelpers.digestWeekDays(for: lastWeek)?.monday else { return "" }
+        return monday.formatted(.dateTime.day().month(.wide))
     }
 }
 
@@ -1191,22 +1260,45 @@ private struct ExplorationTile: View {
             )
     }
 
+    private func tileTitle(_ size: CGFloat) -> some View {
+        Text(title)
+            .scaledFont(size, weight: .semibold)
+            .foregroundStyle(MirrorTheme.textPrimary)
+            .minimumScaleFactor(0.82)
+    }
+
+    @ViewBuilder private var tileBadge: some View {
+        if let badge {
+            Text(badge)
+                .scaledFont(9, weight: .bold, design: .default)
+                .textCase(nil)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 6)
+                .padding(.vertical, 3)
+                .background(color, in: Capsule())
+        }
+    }
+
     private func textBlock(titleSize: CGFloat, subtitleSize: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 6) {
-                Text(title)
-                    .scaledFont(titleSize, weight: .semibold)
-                    .foregroundStyle(MirrorTheme.textPrimary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.82)
-                if let badge {
-                    Text(badge)
-                        .scaledFont(9, weight: .bold, design: .default)
-                        .textCase(nil)
-                        .foregroundStyle(.white)
-                        .padding(.horizontal, 6)
-                        .padding(.vertical, 3)
-                        .background(color, in: Capsule())
+            // At accessibility sizes the badge broke into "Dee / p" beside a squeezed title; when
+            // both don't fit on one line the badge goes under the title (captured 2026-12-09).
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) {
+                    tileTitle(titleSize).lineLimit(1)
+                    tileBadge
+                }
+                // A slightly smaller title first, as minimumScaleFactor did before (ViewThatFits
+                // measures the unscaled width), so default-size tiles don't stack for a few points.
+                HStack(spacing: 6) {
+                    tileTitle(titleSize * 0.85).lineLimit(1)
+                    tileBadge
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    tileTitle(titleSize).lineLimit(2)
+                    tileBadge
                 }
             }
             Text(subtitle)
@@ -1970,7 +2062,7 @@ extension InsightView {
         #endif
         .task(id: insightCacheKey) { recomputeMacPast() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
-        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
+        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
     }
 
     private var macTodayToolbar: some View {
@@ -2451,3 +2543,14 @@ private struct MacInsightInspector: View {
     }
 }
 #endif
+
+/// A page of Insights a widget link asks for (`mirror://monthly-report`, `mirror://mood-timeline`).
+/// ContentView sets it and switches to Insights; InsightView opens the page and clears it. The Mac
+/// routes these through its sidebar instead (audit M5).
+@MainActor @Observable
+final class InsightLink {
+    static let shared = InsightLink()
+    enum Page: Equatable { case monthlyReport, moodTimeline }
+    var pending: Page?
+    private init() {}
+}

@@ -138,22 +138,18 @@ final class InsightViewModel {
     }
 
     private func resolvedNudgeState(entries: [Entry], insights: [Insight]) -> NudgeState {
-        let today = DateHelpers.dayIdentifier(for: Date())
+        let now = DateHelpers.now()
+        let today = DateHelpers.dayIdentifier(for: now)
         let coordinatorKey = "nudge_\(today)"
 
-        // Readable entries only, as `runDailyNudgeIfNeeded` counts them: with a photo-only entry or
-        // a failed transcription among three, the card promised a reflection the runner never made
-        // (backlog A11). Stops after three, so it decrypts at most a few entries.
-        let readable = entries.lazy.filter(InsightService.hasReadableContext).prefix(3).count
-        guard readable >= 3 else {
-            return .needsMoreEntries(3 - readable)
-        }
-
-        let startOfYesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: Date())) ?? .distantPast
-        // A reflection still current for the card: today's, or (next morning) one about
-        // yesterday's or today's writing with nothing written since.
+        let startOfYesterday = Calendar.current.date(byAdding: .day, value: -1, to: Calendar.current.startOfDay(for: now)) ?? .distantPast
+        let journalDayStart = DateHelpers.journalDayStart(for: now)
+        // A reflection still current for the card: today's, one made earlier in this 4 AM journal
+        // day (10 PM, seen at 12:10 AM: the runner counts it as today's, audit M3), or (next
+        // morning) one about yesterday's or today's writing with nothing written since.
         func isCurrent(_ nudge: Insight) -> Bool {
             if nudge.periodIdentifier == today { return true }
+            if nudge.generatedAt >= journalDayStart, nudge.generatedAt <= now { return true }
             guard nudge.generatedAt >= startOfYesterday,
                   !entries.contains(where: { $0.createdAt > nudge.generatedAt }),
                   let aboutDay = InsightService.reflectedDay(of: nudge, entriesNewestFirst: entries.sorted { $0.createdAt > $1.createdAt })
@@ -170,6 +166,16 @@ final class InsightViewModel {
         if !realNudges.isEmpty && !SubscriptionService.shared.isSubscribed {
             if let latest = realNudges.max(by: { $0.generatedAt < $1.generatedAt }), isCurrent(latest) { return .loaded(latest) }
             return .subscriptionRequired
+        }
+
+        // After the Free block: a Free user who has had their reflection is never promised another
+        // ("N more entries to go") after deleting entries or moving them to Scratch (audit L1).
+        // Readable entries only, as `runDailyNudgeIfNeeded` counts them: with a photo-only entry or
+        // a failed transcription among three, the card promised a reflection the runner never made
+        // (backlog A11). Stops after three, so it decrypts at most a few entries.
+        let readable = entries.lazy.filter(InsightService.hasReadableContext).prefix(3).count
+        guard readable >= 3 else {
+            return .needsMoreEntries(3 - readable)
         }
 
         // Newest wins, not first: a retried fallback inserts a new row for today rather than
@@ -255,9 +261,12 @@ final class InsightViewModel {
         // cooldown elapsed AND newer entries since) — serving before the count
         // gate means deleting an entry after it generated doesn't blank it.
         if !forceRegenerate, let cached = cachedThisWeek {
-            let stale = InsightService.weeklyDigestIsStale(
+            let stale = InsightService.weeklyDigestNeedsRefresh(
                 generatedAt: InsightService.stalenessBaseline(cachedAt: cached.generatedAt, .weeklyDigest, period: thisWeek),
-                newestWeekEntry: weekEntries.map(\.createdAt).max()
+                newestWeekEntry: weekEntries.map(\.createdAt).max(),
+                digestsThisWeek: insights.filter {
+                    $0.type == .weeklyDigest && $0.periodIdentifier == thisWeek && !InsightService.isUngroundedFallback($0.content)
+                }.count
             )
             guard stale else {
                 // A cached fallback insight's whole point is "try again" — but retrying needs
@@ -289,8 +298,13 @@ final class InsightViewModel {
             // Fall back to the most recent earlier week's digest until this week
             // has enough entries — better than a bare "1/3" progress bar.
             let notEnoughState: DigestState
+            // Only last week's real digest: the note under it says "Last week's digest", so a
+            // fallback card or one from months ago doesn't belong there (audit M9).
+            let lastWeek = Calendar.current.date(byAdding: .day, value: -7, to: DateHelpers.now())
+                .map(DateHelpers.digestWeekIdentifier(for:))
             if let prior = insights
-                .filter({ $0.type == .weeklyDigest && $0.periodIdentifier != thisWeek })
+                .filter({ $0.type == .weeklyDigest && $0.periodIdentifier == lastWeek
+                          && !InsightService.isUngroundedFallback($0.content) })
                 .max(by: { $0.generatedAt < $1.generatedAt }) {
                 notEnoughState = .previousWeek(prior, remaining: remaining)
             } else {
@@ -353,7 +367,8 @@ final class InsightViewModel {
             try context.save()
             WidgetBridge.syncWeeklyDigest(from: context)
             digestState = InsightService.isUngroundedFallback(text) ? .groundingFallback(insight) : .loaded(insight)
-            await NotificationService.scheduleWeeklyDigest()
+            // No "ready" notice: made here, it's on screen; nor this week's Sunday look-back (H2).
+            NotificationService.cancelWeeklyDigestNotice()
         } catch {
             // Cancelled with the view (or the app backgrounding): not an error to show. The
             // next load resolves the card again.
@@ -364,6 +379,11 @@ final class InsightViewModel {
 
     // MARK: - Monthly Report
     // On-demand if no cache. Background end-of-month task pre-generates so it's ready on wake.
+
+    /// "2026-11" on any day of December 2026.
+    static func previousMonthIdentifier(now: Date, calendar: Calendar = .current) -> String? {
+        calendar.date(byAdding: .month, value: -1, to: now).map(DateHelpers.monthIdentifier(for:))
+    }
 
     func loadMonthlyReport(entries: [Entry], insights: [Insight], context: ModelContext, forceRegenerate: Bool = false) async {
         let thisMonth = DateHelpers.monthIdentifier(for: DateHelpers.now())
@@ -399,15 +419,19 @@ final class InsightViewModel {
         // while weekly treats entry count as primary since its wait is at most a few days and
         // showing something actionable matters more there.
         guard DateHelpers.isInLastWeekOfMonth(now) else {
+            // The first week of a month shows last month's report, made in that month's last
+            // week, instead of "waiting for month end" the moment the month turns (UI 8, owner
+            // 2026-12-09). The "ready" notice no longer repeats on the 2nd (H2).
+            if let lastMonth = Self.previousMonthIdentifier(now: now, calendar: cal),
+               cal.component(.day, from: now) <= 7,
+               let prior = insights
+                .filter({ $0.type == .monthlyReport && $0.periodIdentifier == lastMonth
+                          && !InsightService.isUngroundedFallback($0.content) })
+                .max(by: { $0.generatedAt < $1.generatedAt }) {
+                monthlyReportState = .loaded(prior)
+                return
+            }
             monthlyReportState = .waitingForMonthEnd(entryCount: thisMonthEntries.count)
-            return
-        }
-
-        // Readable only, as the runner counts them (backlog A11). After the date gate, so the three
-        // weeks of "waiting for month end" (which shows the plain count) decrypt nothing.
-        let readableThisMonth = thisMonthEntries.filter(InsightService.hasReadableContext)
-        guard readableThisMonth.count >= InsightService.monthlyReportMinimumEntries else {
-            monthlyReportState = .endOfMonthTooFewEntries(count: readableThisMonth.count)
             return
         }
 
@@ -429,6 +453,21 @@ final class InsightViewModel {
             guard let cached = cachedThisMonth else { return blocked() }
             return InsightService.isUngroundedFallback(cached.content) ? .groundingFallback(cached) : .loaded(cached)
         }
+
+        // Readable only, as the runner counts them (backlog A11). After the date gate, so the three
+        // weeks of "waiting for month end" (which shows the plain count) decrypt nothing.
+        let readableThisMonth = thisMonthEntries.filter(InsightService.hasReadableContext)
+        guard readableThisMonth.count >= InsightService.monthlyReportMinimumEntries else {
+            // A report already made this month stays when the month later drops under the
+            // minimum (entries moved to Scratch or deleted), as the weekly digest does (audit M8).
+            if let cached = cachedThisMonth, !InsightService.isUngroundedFallback(cached.content) {
+                monthlyReportState = .loaded(cached)
+            } else {
+                monthlyReportState = .endOfMonthTooFewEntries(count: readableThisMonth.count)
+            }
+            return
+        }
+
 
         // Same staleness rule as the background runner: 24h passed AND newer writing this month (or
         // since this device's last kept-real attempt). Was 24h alone, so opening Monthly each day of
@@ -483,7 +522,8 @@ final class InsightViewModel {
             try context.save()
             WidgetBridge.syncMonthlyReport(from: context)
             monthlyReportState = InsightService.isUngroundedFallback(text) ? .groundingFallback(insight) : .loaded(insight)
-            await NotificationService.scheduleMonthlyReportReminder()
+            // No "ready" notice: made here, it's on screen (audit H2).
+            NotificationService.cancelMonthlyReportNotice()
         } catch {
             if Task.isCancelled { return }  // see loadWeeklyDigest
             monthlyReportState = .error(friendlyLLMError(error))

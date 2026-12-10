@@ -37,11 +37,17 @@ enum StillOpenWidgetSync {
     /// is, and backgrounding (`flushPending`) and app-active rebuild it straight away.
     static func scheduleSync(context: ModelContext) {
         pending?.cancel()
+        // Holds the container: a context outliving it traps on `context.container`. The app's
+        // container lives for the whole run, but a test's in-memory one went away within the 3 s
+        // and the trap took down the unit-test host with the tests beside it (2026-12-10).
+        let container = context.container
         pending = Task { @MainActor in
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
             pending = nil
-            PerfSignpost.interval("widget.stillOpen") { sync(context: context) }
+            withExtendedLifetime(container) {
+                PerfSignpost.interval("widget.stillOpen") { sync(context: context) }
+            }
         }
     }
 

@@ -315,11 +315,91 @@ final class mirrorUITests: XCTestCase {
 
         snapshot(app, name: "toolbar_delete_undo_countdown")
 
+        // Save would write the cleared entry back empty before the countdown trashes it (audit W1).
+        XCTAssertFalse(app.buttons["Save entry"].isEnabled, "Save must be disabled during the delete countdown")
+
         // Undo to restore the entry, avoiding side effects in subsequent tests.
         bannerUndo.tap()
         Thread.sleep(forTimeInterval: 0.5)
         let restoredText = tv.value as? String ?? ""
         XCTAssertTrue(restoredText.contains("Entry to delete"), "Undo must restore the entry text")
+    }
+
+    /// A Prompt-widget editor (`mirror://write?promptIndex=`) keeps no stored draft: saving it
+    /// used to replace and then clear the Write tab's unsaved draft (audit W2, 2026-12-09).
+    @MainActor
+    func testPromptEditor_saveKeepsMainDraft() throws {
+        let first = launchApp()
+        tapWriteTab(in: first)
+        let tv = focusEditor(in: first)
+        tv.typeText("Main draft words stay")
+        Thread.sleep(forTimeInterval: 2)   // past the ~0.9 s draft debounce
+        first.terminate()
+
+        // `open(_:)` relaunches with the app's launch arguments: none that wipe drafts here, so
+        // the Write tab restores its draft behind the prompt sheet.
+        let withPrompt = XCUIApplication()
+        withPrompt.launchArguments = ["--uitesting", "--forceDisplayMode=classic"]
+        withPrompt.open(URL(string: "mirror://write?promptIndex=0")!)
+        Thread.sleep(forTimeInterval: 3)
+        let app = withPrompt
+        app.typeText("Prompt answer")       // the sheet's editor opens focused
+        Thread.sleep(forTimeInterval: 2)   // its autosave would have fired by now
+        let sheetSave = app.buttons.matching(NSPredicate(format: "label == 'Save entry'"))
+            .allElementsBoundByIndex.last { $0.isHittable }
+        XCTAssertNotNil(sheetSave, "The prompt sheet's Save must be on screen")
+        sheetSave?.tap()
+        Thread.sleep(forTimeInterval: 2)
+
+        // Relaunch without wiping drafts: the Write tab restores what storage holds.
+        app.terminate()
+        let again = XCUIApplication()
+        again.launchArguments = ["--uitesting", "--forceDisplayMode=classic"]
+        again.launch()
+        Thread.sleep(forTimeInterval: 2)
+        tapWriteTab(in: again)
+        let restored = again.textViews.firstMatch
+        XCTAssertTrue(restored.waitForExistence(timeout: 5))
+        let text = restored.value as? String ?? ""
+        XCTAssertTrue(text.contains("Main draft words stay"), "The Write tab's draft must survive. Got: \"\(text)\"")
+        XCTAssertFalse(text.contains("Prompt answer"), "The prompt's entry must not land in the main draft")
+    }
+
+    /// Writing under a prompt that's never saved (the app quits) isn't lost and doesn't touch the
+    /// Write tab's draft: its own slot goes to Drafts on the next launch (audit W2).
+    @MainActor
+    func testPromptEditor_unsavedWritingGoesToDrafts() throws {
+        let first = launchApp()
+        tapWriteTab(in: first)
+        focusEditor(in: first).typeText("Main draft words stay")
+        Thread.sleep(forTimeInterval: 2)
+        first.terminate()
+
+        let withPrompt = XCUIApplication()
+        withPrompt.launchArguments = ["--uitesting", "--forceDisplayMode=classic"]
+        withPrompt.open(URL(string: "mirror://write?promptIndex=0")!)
+        Thread.sleep(forTimeInterval: 3)
+        withPrompt.typeText("Prompt words kept")
+        Thread.sleep(forTimeInterval: 2)   // past the draft debounce
+        withPrompt.terminate()             // as a crash would: no Save
+
+        let again = XCUIApplication()
+        again.launchArguments = ["--uitesting", "--forceDisplayMode=classic"]
+        again.launch()
+        Thread.sleep(forTimeInterval: 2)
+        tapWriteTab(in: again)
+        let editor = again.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        let text = editor.value as? String ?? ""
+        XCTAssertTrue(text.contains("Main draft words stay"), "The Write tab's draft must survive. Got: \"\(text)\"")
+        XCTAssertFalse(text.contains("Prompt words kept"), "The prompt's writing must not replace it")
+        let drafts = again.buttons["write.drafts"]
+        XCTAssertTrue(drafts.waitForExistence(timeout: 5), "Write's Drafts menu must exist")
+        drafts.tap()
+        Thread.sleep(forTimeInterval: 1)
+        // The draft's preview is its first line: the prompt, with the words typed after it.
+        let kept = again.buttons.matching(NSPredicate(format: "label CONTAINS[c] %@", "quietly weighing")).firstMatch
+        XCTAssertTrue(kept.waitForExistence(timeout: 3), "The prompt's writing must be listed in Drafts")
     }
 
     // MARK: - ToolRow (keyboard accessory bar)

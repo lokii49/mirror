@@ -59,6 +59,10 @@ enum WriteDraftStore {
         case saved(UUID)
         /// The quick note going into Scratch (`ScratchNoteSheet`), kept apart from Write's.
         case scratchNote
+        /// A new entry opened with prompt text (the Prompt widget's sheet, a Mac prompt tile,
+        /// "Write about this"), kept apart from Write's: sharing `.newEntry` replaced Write's
+        /// unsaved draft and its Save deleted that draft's photos (audit W2, 2026-12-09).
+        case promptEntry
 
         static let entryKeyPrefix = "mirror.writeDraft.v2.entry."
         static let savedKeyPrefix = "mirror.writeDraft.v2.saved."
@@ -70,6 +74,7 @@ enum WriteDraftStore {
             case .entry(let id): return Self.entryKeyPrefix + id.uuidString
             case .saved(let id): return Self.savedKeyPrefix + id.uuidString
             case .scratchNote: return "mirror.writeDraft.v2.scratchNote"
+            case .promptEntry: return "mirror.writeDraft.v2.prompt"
             }
         }
 
@@ -77,7 +82,7 @@ enum WriteDraftStore {
         /// save cannot overwrite it before its key arrives (e.g. via iCloud Keychain).
         var preservedKey: String { key + ".unreadable" }
 
-        var isNewEntry: Bool { self == .newEntry || self == .newEntryWindow || self == .scratchNote }
+        var isNewEntry: Bool { self == .newEntry || self == .newEntryWindow || self == .scratchNote || self == .promptEntry }
     }
 
     enum LoadResult: Equatable {

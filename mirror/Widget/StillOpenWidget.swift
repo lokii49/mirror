@@ -14,6 +14,8 @@ struct StillOpenEntry: TimelineEntry {
     /// Ids ticked on the widget that the app hasn't applied yet.
     let ticked: Set<String>
     let unlocked: Bool
+    /// App Lock is on: the count shows, the lines don't.
+    var hidesText = false
 }
 
 struct StillOpenProvider: TimelineProvider {
@@ -38,7 +40,7 @@ struct StillOpenProvider: TimelineProvider {
         let snapshot = StillOpenWidgetData.snapshot()
         return StillOpenEntry(date: .now, items: snapshot?.items ?? [], total: snapshot?.total ?? 0,
                               ticked: Set(StillOpenWidgetData.ticks().map(\.id)),
-                              unlocked: WidgetShared.isSubscribed())
+                              unlocked: WidgetShared.isSubscribed(), hidesText: WidgetShared.appLockOn())
     }
 }
 
@@ -257,6 +259,8 @@ private struct StillOpenSmallView: View {
                 StillOpenLocked()
             } else if entry.items.isEmpty {
                 StillOpenEmpty()
+            } else if entry.hidesText {
+                WidgetAppLockLine(plural: true)
             } else {
                 ViewThatFits(in: .vertical) {
                     ForEach([3, 2, 1], id: \.self) { rows in
@@ -308,6 +312,8 @@ private struct StillOpenListView: View {
                 StillOpenLocked()
             } else if entry.items.isEmpty {
                 StillOpenEmpty()
+            } else if entry.hidesText {
+                WidgetAppLockLine(plural: true)
             } else if large {
                 // Grouped by the entry's day, like the Still Open page.
                 ForEach(StillOpenDayGroup.groups(Array(entry.items.prefix(rows)))) { group in
@@ -370,7 +376,11 @@ private struct StillOpenRectangularView: View {
             if entry.unlocked {
                 Label("\(entry.total) still open", systemImage: "checklist")
                     .font(.system(size: 13, weight: .semibold))
-                ForEach(entry.items.filter { !entry.ticked.contains($0.id) }.prefix(2)) { item in
+                if entry.hidesText {
+                    Label("Open to see them", systemImage: "lock.fill")
+                        .font(.system(size: 12))
+                }
+                ForEach(entry.hidesText ? [] : entry.items.filter { !entry.ticked.contains($0.id) }.prefix(2)) { item in
                     Text(item.text)
                         .font(.system(size: 12))
                         .lineLimit(1)

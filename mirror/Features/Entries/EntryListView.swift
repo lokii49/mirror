@@ -37,6 +37,8 @@ struct EntriesTabView: View {
     @Query private var collectionModels: [JournalCollection]
     /// Kept-out collections' moods don't colour the calendar (counts still do), as on the widget.
     @State private var moodScopeMemo = InsightEntriesMemo()
+    /// The month the iPhone/iPad calendar strip shows (Month mode), else nil.
+    @State private var calendarMonth: Date?
     @Query private var savedViewModels: [SavedEntryView]
     @State private var showOrganizer = false
     @State private var libraryPage: LibraryPage?
@@ -242,7 +244,8 @@ struct EntriesTabView: View {
         // (see entryList(_:)) — excluded here so they don't also render twice.
         // Deliberate: a month's "N entries" header counts only what's rendered
         // in that section, not the pinned ones that moved up top.
-        let pinnedRows = result.filter(\.isPinned).map { EntryRowRef(id: $0.id, entry: $0) }
+        // Ranked search keeps the rank order: pinned entries sat above better matches (audit gap 12).
+        let pinnedRows = ranked ? [] : result.filter(\.isPinned).map { EntryRowRef(id: $0.id, entry: $0) }
         let calendar = Calendar.current
         let groups = Dictionary(grouping: result.filter { !$0.isPinned }) { entry -> Date in
             let comps = calendar.dateComponents([.year, .month], from: entry.createdAt)
@@ -250,7 +253,7 @@ struct EntriesTabView: View {
         }
 
         let monthSortAscending = sortOrder == .oldestFirst
-        let groupedByMonth = ranked ? [EntryMonthGroup(date: .distantPast, rows: result.filter { !$0.isPinned }.map { EntryRowRef(id: $0.id, entry: $0) })].filter { !$0.rows.isEmpty } : groups.keys.sorted(by: monthSortAscending ? (<) : (>)).map { month in
+        let groupedByMonth = ranked ? [EntryMonthGroup(date: .distantPast, rows: result.map { EntryRowRef(id: $0.id, entry: $0) })].filter { !$0.rows.isEmpty } : groups.keys.sorted(by: monthSortAscending ? (<) : (>)).map { month in
             let monthEntries = groups[month, default: []]
             let sortedMonthEntries: [Entry]
             switch sortOrder {
@@ -623,6 +626,12 @@ struct EntriesTabView: View {
                 } else {
                     snapshotCache = newSnapshot
                 }
+                // A selection never holds rows the list no longer shows: select 3, search, select 2,
+                // Delete removed 5 (audit gap 10).
+                if !selectedIDs.isEmpty {
+                    let visible = visibleEntryIDs(newSnapshot)
+                    if !selectedIDs.isSubset(of: visible) { selectedIDs.formIntersection(visible) }
+                }
                 animatePinChange = false
             }
             #if os(macOS)
@@ -706,11 +715,25 @@ struct EntriesTabView: View {
         }
     }
 
+    private var activeFiltersRow: some View { activeFiltersRow(shown: nil) }
+
+    /// `shown`: how many entries the filters leave, as "3 of 23" (iPhone/iPad list; the Mac
+    /// header already counts them). The first month heading can be hidden, so this is the
+    /// only count on screen (UI 5, owner 2026-12-09).
     @ViewBuilder
-    private var activeFiltersRow: some View {
+    private func activeFiltersRow(shown: Int?) -> some View {
         HStack(spacing: 8) {
             ScrollView(.horizontal, showsIndicators: false) {
                 activeFilterChips
+            }
+            if let shown {
+                Text("\(shown) of \(entries.count)", comment: "Entries matching the filters, of all entries")
+                    .scaledFont(12, weight: .medium)
+                    .monospacedDigit()
+                    .foregroundStyle(MirrorTheme.textTertiary)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .accessibilityLabel(Text("\(shown) of \(entries.count) entries"))
             }
             Button {
                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -1151,18 +1174,30 @@ struct EntriesTabView: View {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             filters.selectDay(date)
                         }
+                    },
+                    onShownMonthChange: { month in
+                        if calendarMonth != month { calendarMonth = month }
                     }
                 )
-                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 8, trailing: 0))
+                // No bottom inset: the section spacing and the rows' own padding part them (owner, 2026-12-09).
+                .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
                 .listRowSeparator(.hidden)
                 .listRowBackground(Color.clear)
                 .id(Self.listTopID)
             }
 
+            // The first row under the calendar strip gets 8 pt: since the strip lost its bottom
+            // inset, banners and the filter row sat about 4 pt under it (UI 4, owner 2026-12-09).
+            let firstUnderCalendar: EntriesTopRow? = EntriesTopRow.first(
+                restore: journalSafety.restoreOffer != nil,
+                notBackedUp: journalSafety.showsNotBackedUp(now: backupStatusNow),
+                unreadable: UnreadableEntriesBanner.shouldShow(unreadableCount: snapshot.unreadableCount, dismissedCount: unreadableBannerDismissedCount),
+                filters: filters.isActive || !searchText.isEmpty)
+
             if journalSafety.restoreOffer != nil {
                 Section {
                     RestoreFromDeviceBanner()
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .restore ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1171,7 +1206,7 @@ struct EntriesTabView: View {
             if journalSafety.showsNotBackedUp(now: backupStatusNow) {
                 Section {
                     NotBackedUpBanner(exportError: journalSafety.exportError, now: backupStatusNow)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .notBackedUp ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1180,7 +1215,7 @@ struct EntriesTabView: View {
             if UnreadableEntriesBanner.shouldShow(unreadableCount: snapshot.unreadableCount, dismissedCount: unreadableBannerDismissedCount) {
                 Section {
                     unreadableBanner(snapshot)
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .unreadable ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1189,8 +1224,8 @@ struct EntriesTabView: View {
             // Active filters row
             if filters.isActive || !searchText.isEmpty {
                 Section {
-                    activeFiltersRow
-                        .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
+                    activeFiltersRow(shown: snapshot.filteredEntries.count)
+                        .listRowInsets(EdgeInsets(top: firstUnderCalendar == .filters ? 8 : 0, leading: 16, bottom: 8, trailing: 16))
                         .listRowSeparator(.hidden)
                         .listRowBackground(Color.clear)
                 }
@@ -1239,8 +1274,11 @@ struct EntriesTabView: View {
                 } header: {
                     // The current month is already named by the calendar above and split into
                     // Today / Yesterday / This week / Earlier, so it gets no heading of its own
-                    // (owner, 2026-11-07: "November 2026" twice). Older months keep theirs.
-                    if labels.isEmpty {
+                    // (owner, 2026-11-07: "November 2026" twice). Older months keep theirs, except
+                    // the list's first month while the calendar strip shows that same month
+                    // (owner, 2026-12-09: a month with no entries yet left last month's heading
+                    // under a calendar already naming it). Pinned rows above keep the heading.
+                    if labels.isEmpty && !calendarNamesMonth(group, in: snapshot) {
                     HStack(alignment: .firstTextBaseline) {
                         // Paper & Ink: the month reads as a serif heading, not a caps label.
                         Text(sectionTitle(for: group, ranked: snapshot.isRanked))
@@ -1253,15 +1291,20 @@ struct EntriesTabView: View {
                     }
                     .foregroundStyle(MirrorTheme.textSecondary)
                     .textCase(nil)
-                    // The plain list already insets headers 16 pt; 4 more lines the month up with the rows (20).
+                    // The header's 16 pt inset (set below) plus 4 lines the month up with the rows (20).
                     .padding(.horizontal, 4)
-                    .padding(.top, 16)
-                    .padding(.bottom, 6)
+                    // Right under the calendar the row inset and section spacing already part them;
+                    // 16 more left an empty band (owner, 2026-12-09).
+                    .padding(.top, isFirstUnderCalendar(group, in: snapshot) ? 4 : 16)
                     // Pinned while its month scrolls under it: paper behind it, edge to edge, so rows
                     // don't show through the heading.
                     .background {
                         entriesGround.padding(.horizontal, -24)
                     }
+                    // No vertical header inset and no padding under the month: the first row's own
+                    // 14 pt is the gap, so the month sits with its entries (owner, 2026-12-09: it was
+                    // 35 pt above them, more than the 28 pt between two entries).
+                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 0, trailing: 16))
                     }
                 }
             }
@@ -1315,6 +1358,17 @@ struct EntriesTabView: View {
         // A month with only older entries needs no "Earlier" label.
         if labels.count == 1, let only = labels.first, last == 3 { labels[only.key] = nil }
         return labels
+    }
+
+    /// The list's first month group with no Pinned section between it and the calendar.
+    private func isFirstUnderCalendar(_ group: EntryMonthGroup, in snapshot: EntryListSnapshot) -> Bool {
+        snapshot.pinnedRows.isEmpty && snapshot.groupedByMonth.first?.date == group.date
+    }
+
+    /// The list's first month group, while the calendar strip above shows that month.
+    private func calendarNamesMonth(_ group: EntryMonthGroup, in snapshot: EntryListSnapshot) -> Bool {
+        guard let calendarMonth, !snapshot.isRanked, isFirstUnderCalendar(group, in: snapshot) else { return false }
+        return Calendar.current.isDate(group.date, equalTo: calendarMonth, toGranularity: .month)
     }
 
     private func dayLabelRow(_ label: LocalizedStringKey) -> some View {
@@ -2634,5 +2688,17 @@ private struct EntryZoomDestination: ViewModifier {
         #else
         content
         #endif
+    }
+}
+
+/// The rows that can sit right under the Entries calendar strip, in list order.
+enum EntriesTopRow {
+    case restore, notBackedUp, unreadable, filters
+
+    static func first(restore: Bool, notBackedUp: Bool, unreadable: Bool, filters: Bool) -> EntriesTopRow? {
+        if restore { return .restore }
+        if notBackedUp { return .notBackedUp }
+        if unreadable { return .unreadable }
+        return filters ? .filters : nil
     }
 }

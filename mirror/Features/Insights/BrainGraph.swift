@@ -2,7 +2,7 @@ import Foundation
 import CoreGraphics
 import simd
 
-struct BrainNode: Identifiable, Sendable {
+nonisolated struct BrainNode: Identifiable, Sendable {
     /// Normalized term key.
     let id: String
     let label: String
@@ -20,7 +20,7 @@ struct BrainNode: Identifiable, Sendable {
     let radius: CGFloat
 }
 
-struct BrainEdge: Identifiable, Sendable {
+nonisolated struct BrainEdge: Identifiable, Sendable {
     let id: String
     let a: String
     let b: String
@@ -28,7 +28,7 @@ struct BrainEdge: Identifiable, Sendable {
     let weight: Int
 }
 
-struct BrainGraph: Sendable {
+nonisolated struct BrainGraph: Sendable {
     var nodes: [BrainNode]
     var edges: [BrainEdge]
     /// World-space position of the "You" hub — the 2D layout world can be
@@ -38,7 +38,7 @@ struct BrainGraph: Sendable {
     var hubPosition: CGPoint = .zero
 }
 
-enum BrainGraphBuilder {
+nonisolated enum BrainGraphBuilder {
     static let minMentions = 2
     /// A word that belongs to no topic needs this many entries to get its own node; below it, one
     /// recurring noun ("phone", "water") isn't a theme.
