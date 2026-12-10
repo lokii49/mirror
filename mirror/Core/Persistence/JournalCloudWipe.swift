@@ -123,17 +123,49 @@ enum JournalCloudWipe {
             recheck = true
             return
         }
+        retryTask?.cancel()
+        retryTask = nil
         checkTask = Task { @MainActor in
             repeat {
                 recheck = false
                 await checkOnce()
             } while recheck && isPending
             checkTask = nil
+            scheduleRetry()
         }
     }
 
+    #if DEBUG
+    @MainActor private static var debugFailedChecks = 0
+    private static let debugFailChecks: Int = ProcessInfo.processInfo.arguments
+        .first(where: { $0.hasPrefix("--wipeTestFailChecks=") })
+        .flatMap { Int($0.dropFirst("--wipeTestFailChecks=".count)) } ?? 0
+    #endif
     @MainActor private static var checkTask: Task<Void, Never>?
     @MainActor private static var recheck = false
+    @MainActor private static var retryTask: Task<Void, Never>?
+    @MainActor private static var retryDelay: Duration = retryDelays.first!
+
+    /// Waits between checks while an erase stays pending with the app open: the line asks the
+    /// person to keep MirrorNotes open, so the app must keep looking even when no export or
+    /// app-active comes (a check that couldn't read iCloud, or ran before the last deletions
+    /// landed). Each check reads the zone from the start, hence the backoff.
+    static let retryDelays: [Duration] = [.seconds(30), .seconds(60), .seconds(120), .seconds(300)]
+
+    @MainActor
+    private static func scheduleRetry() {
+        guard isPending else {
+            retryDelay = retryDelays.first!
+            return
+        }
+        let delay = retryDelay
+        retryDelay = retryDelays.first(where: { $0 > delay }) ?? retryDelays.last!
+        retryTask = Task { @MainActor in
+            try? await Task.sleep(for: delay)
+            guard !Task.isCancelled else { return }
+            settleIfPending()
+        }
+    }
 
     /// An error or an unreadable page means still waiting, never cleared.
     @MainActor
@@ -143,6 +175,13 @@ enum JournalCloudWipe {
             record(.skipped, erasedAt: erasedAt)
             return
         }
+        #if DEBUG
+        // `--wipeTestFailChecks=N`: the first N checks act as if iCloud couldn't be read.
+        if debugFailedChecks < debugFailChecks {
+            debugFailedChecks += 1
+            return
+        }
+        #endif
         guard let localIDs = localJournalIDs(), await cloudHoldsOnly(localIDs) == true else { return }
         record(.wiped, erasedAt: erasedAt)
         // While the alert is still waiting it says so itself.

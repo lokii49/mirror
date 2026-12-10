@@ -39,11 +39,17 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
         select.tap()
         sleep(1)
         shot(app, "selection bar none selected")
-        // Select one row: the first cell below the calendar.
-        let cells = app.cells.allElementsBoundByIndex.filter { $0.isHittable && $0.frame.minY > 300 && $0.frame.height > 60 }
-        if let first = cells.first { first.tap() }
+        // Select one row. At accessibility sizes the calendar fills the screen and the first row
+        // sits under the bar, so scroll rows into view first (the first version tapped nothing).
+        let bar = app.buttons["Done"].frame
+        // The seeded demo's newest entry (StoreDemoSeed, synthetic text).
+        let row = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'First week leading'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        for _ in 0..<8 where !(row.isHittable && row.frame.maxY < bar.minY - 8) { app.swipeUp(velocity: .slow) }
+        row.tap()
         sleep(1)
         shot(app, "selection bar one selected")
+        XCTAssertTrue(app.buttons["Delete"].isEnabled, "Delete stays disabled: no row was selected")
         // On screen and tappable, not only present: a row too wide runs off the edge.
         let done = app.buttons["Done"]
         let window = app.windows.firstMatch.frame
