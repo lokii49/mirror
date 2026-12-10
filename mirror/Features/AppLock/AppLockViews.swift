@@ -125,7 +125,7 @@ struct AppLockSettingsGroup: View {
             when = String(localized: "Asks for your passcode when you open MirrorNotes and after 5 minutes away.")
             #endif
         }
-        return when + " " + String(localized: "Widgets and notifications can still show lines from your reflections.")
+        return when + " " + String(localized: "Widgets hide your words while it's on. Notifications can still show lines from your reflections.")
     }
 }
 

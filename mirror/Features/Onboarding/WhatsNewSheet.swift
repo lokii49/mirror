@@ -119,7 +119,7 @@ struct WhatsNewSheet: View {
                         Text("What's New").scaledFont(30, weight: .bold, design: .rounded)
                             .foregroundStyle(.white)
 
-                        if let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String {
+                        if let v = shownVersion {
                             Text("v\(v)")
                                 .scaledFont(12, weight: .semibold, design: .default)
                                 .foregroundStyle(.white.opacity(0.9))
@@ -140,6 +140,17 @@ struct WhatsNewSheet: View {
         .frame(maxWidth: .infinity)
         .clipShape(RoundedRectangle(cornerRadius: corner, style: .continuous))
         .shadow(color: MirrorTheme.primary.opacity(0.3), radius: 28, x: 0, y: 12)
+    }
+
+    /// The release whose cards are listed. A release with no cards of its own shows the newest
+    /// earlier release's to someone who skipped it, and labelled with this app's version they
+    /// read as new in it (3.1.11 showed 3.1.10's cards as "v3.1.11").
+    private var shownVersion: String? {
+        #if !os(macOS)
+        // The Mac has its own numbers (1.1.x); cards carry the iOS release.
+        if mode == .whatsNew, let release = whatsNewCards.first?.sinceVersion { return release }
+        #endif
+        return Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
     }
 
     // MARK: - Tier filter chips (allFeatures mode)

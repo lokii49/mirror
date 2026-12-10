@@ -754,6 +754,72 @@ enum FeatureCardRegistry {
             showInFeatureGuide: false,
             macOnly: true
         ),
+        // 3.1.11 / Mac 1.1.11, from the release-notes draft (.claude/3.1.11-release-notes-draft.md).
+        // Left out until checked on two devices or a real Sunday: mood alerts once across
+        // devices, the Sunday-evening digest.
+        .init(
+            id: "free-quick-write-3111",
+            title: "Quick Write is free",
+            body: "The Quick Write widget and the daily writing reminder time now work on every plan.",
+            symbolName: "square.and.pencil",
+            accentColor: .green,
+            tier: .free,
+            sinceVersion: "3.1.11",
+            showInFeatureGuide: false,
+            iOSOnly: true
+        ),
+        .init(
+            id: "app-lock-widgets-3111",
+            title: "App Lock covers widgets",
+            body: "With App Lock on, widgets hide your words until you open MirrorNotes.",
+            symbolName: "lock.rectangle.stack",
+            accentColor: .indigo,
+            tier: .free,
+            sinceVersion: "3.1.11",
+            showInFeatureGuide: false,
+            iOSOnly: true
+        ),
+        .init(
+            id: "delete-icloud-3111",
+            title: "Delete Everything tells you when iCloud is clear",
+            body: "After Delete Everything, Your Data shows how clearing iCloud is going, and MirrorNotes tells you once your journal is gone from iCloud too.",
+            symbolName: "checkmark.icloud",
+            accentColor: .blue,
+            tier: .free,
+            sinceVersion: "3.1.11",
+            showInFeatureGuide: false
+        ),
+        .init(
+            id: "ask-answers-3111",
+            title: "Your Ask answers stay",
+            body: "If your plan ends, your past Ask answers stay readable. On Core, Ask shows how many questions are left this month.",
+            symbolName: "bubble.left.and.text.bubble.right",
+            accentColor: .purple,
+            tier: .core,
+            sinceVersion: "3.1.11",
+            showInFeatureGuide: false
+        ),
+        .init(
+            id: "write-cancel-3111",
+            title: "Cancel keeps your changes",
+            body: "Editing an entry now has a Cancel that keeps your changes as a draft, and a new entry reads \"Now\" until you pick a date.",
+            symbolName: "arrow.uturn.backward",
+            accentColor: .orange,
+            tier: .free,
+            sinceVersion: "3.1.11",
+            showInFeatureGuide: false,
+            iOSOnly: true
+        ),
+        .init(
+            id: "your-data-3111",
+            title: "Know where your journal is",
+            body: "Your Data shows when your journal last reached iCloud and when this device last made its backup.",
+            symbolName: "externaldrive.badge.icloud",
+            accentColor: .teal,
+            tier: .free,
+            sinceVersion: "3.1.11",
+            showInFeatureGuide: false
+        ),
     ]
 
     /// 15 November 2026, the paid-plans cutover, in the reader's own date format.
@@ -787,6 +853,7 @@ final class FeatureCardService {
         "1.1.8": "3.1.8",
         "1.1.9": "3.1.9",
         "1.1.10": "3.1.10",
+        "1.1.11": "3.1.11",
     ]
 
     /// The cards a Mac version shows: those of the newest iOS release whose Mac version is newer
