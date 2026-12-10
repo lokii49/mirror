@@ -12,13 +12,19 @@ import SwiftData
 /// - `--wipeTestReport`: every 15 s for 6 minutes, appends one JSON line of counts to
 ///   Documents/wipetest.jsonl: local rows per model, the restore offer, the wipe state, and the
 ///   zone's records per type in iCloud. Counts only, never journal text.
+/// - `--wipeTestMoodSeed`: adds three hard-day check-ins (today and the two days before), once.
+/// - `--wipeTestMoodAlert` (with `--forceTier=deep`): runs the mood alert check once and logs what
+///   decided it; `--wipeTestMoodAlert=wait` first waits up to 5 minutes for three check-ins and
+///   another device's alert moment to arrive. Logs the check-in's shown moment as this device reads
+///   it too; `--wipeTestStampCheckIn` stamps it as a presentation would. Moments and counts only.
 enum WipeTestProbe {
     /// SwiftData's CloudKit zone, read (never deleted) to count what iCloud holds.
     static let zoneID = CKRecordZone.ID(zoneName: "com.apple.coredata.cloudkit.zone", ownerName: CKCurrentUserDefaultName)
 
     static var args: [String] { ProcessInfo.processInfo.arguments }
     static var isRequested: Bool {
-        args.contains { $0.hasPrefix("--wipeTestSeed=") } || args.contains("--wipeTestErase") || args.contains("--wipeTestReport")
+        args.contains { $0.hasPrefix("--wipeTestSeed=") || $0.hasPrefix("--wipeTestMood") }
+            || args.contains("--wipeTestErase") || args.contains("--wipeTestReport")
     }
 
     static var logURL: URL {
@@ -76,11 +82,65 @@ enum WipeTestProbe {
             log(["event": "erased", "outcome": outcome.rawValue, "erasedAt": erasedAt.timeIntervalSince1970,
                  "confirmSeconds": Int(Date().timeIntervalSince(erasedAt))])
         }
+        if args.contains("--wipeTestMoodSeed"), (try? context.fetchCount(FetchDescriptor<MoodCheckIn>())) == 0 {
+            for daysAgo in 0..<3 {
+                context.insert(MoodCheckIn(mood: "Anxious", createdAt: Date().addingTimeInterval(-Double(daysAgo) * 86_400)))
+            }
+            try? context.save()
+            log(["event": "mood-seeded"])
+        }
+        if args.contains("--wipeTestStampCheckIn") {
+            MoodCheckInShownDay.stamp()
+            NSUbiquitousKeyValueStore.default.synchronize()
+            logMood("checkin-stamped", context: context)
+        }
+        if let flag = args.first(where: { $0.hasPrefix("--wipeTestMoodAlert") }) {
+            if flag.hasSuffix("=wait") {
+                for _ in 0..<20 {
+                    NSUbiquitousKeyValueStore.default.synchronize()
+                    let state = moodState(context: context)
+                    logMood("mood-wait", context: context)
+                    if (state["checkIns"] as? Int ?? 0) >= 3, (state["kvs.moodAlertSentAt"] as? Double ?? 0) > 0 { break }
+                    try? await Task.sleep(for: .seconds(15))
+                }
+            }
+            let before = UserDefaults.standard.object(forKey: "mirror.lastMoodAlertSent") as? Date
+            logMood("mood-check-before", context: context)
+            await mirrorApp.checkMoodAlertIfNeeded(context: context)
+            let after = UserDefaults.standard.object(forKey: "mirror.lastMoodAlertSent") as? Date
+            logMood("mood-check-after", context: context, extra: ["sentNow": after != nil && after != before])
+        }
         guard args.contains("--wipeTestReport") else { return }
         for _ in 0..<24 {
             await snapshot(context: context, label: "tick")
             try? await Task.sleep(for: .seconds(15))
         }
+    }
+
+    @MainActor
+    static func logMood(_ event: String, context: ModelContext, extra: [String: Any] = [:]) {
+        var line = moodState(context: context).merging(extra) { $1 }
+        line["event"] = event
+        log(line)
+    }
+
+    /// The mood alert's and check-in's inputs on this device: moments (seconds since 1970) and counts.
+    @MainActor
+    static func moodState(context: ModelContext) -> [String: Any] {
+        let entries = InsightScope(context: context).filter((try? context.fetch(FetchDescriptor<Entry>())) ?? [])
+        let checkIns = (try? context.fetch(FetchDescriptor<MoodCheckIn>())) ?? []
+        let streak = MoodLog.recentNegativeStreak(entries: entries, checkIns: checkIns)
+        let last = mirrorApp.lastMoodAlertSent()
+        let cooldown = UserDefaults.standard.object(forKey: "mirror.lastMoodAlertSent") as? Date
+        return [
+            "checkIns": checkIns.count, "streak": streak.count,
+            "isDeep": SubscriptionService.shared.isDeep,
+            "kvs.moodAlertSentAt": NSUbiquitousKeyValueStore.default.double(forKey: "moodAlertSentAt"),
+            "local.moodAlertSentAt": cooldown?.timeIntervalSince1970 ?? 0,
+            "alreadySent": MoodLog.moodAlertAlreadySent(lastSentAt: last, runStart: streak.firstDay),
+            "kvs.moodCheckInShownAt": NSUbiquitousKeyValueStore.default.double(forKey: MoodCheckInShownDay.cloudKey),
+            "checkInShownToday": MoodCheckInShownDay.isShownToday(),
+        ]
     }
 
     @MainActor
