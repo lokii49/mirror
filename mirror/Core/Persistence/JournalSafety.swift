@@ -655,6 +655,8 @@ struct ExportError: Codable, Equatable {
         return ExportError(failure: failure, since: now)
     }
 
+    static let exportInterruptedCode = 134419
+
     /// The same non-network error this long means waiting on Wi-Fi won't clear it.
     static let stuckAfter: TimeInterval = 6 * 3600
 
@@ -666,6 +668,9 @@ struct ExportError: Codable, Equatable {
     /// its own (a zone or change token it recreates): these clear without the user.
     var isTransient: Bool {
         if failure.domain == NSURLErrorDomain { return true }
+        // NSPersistentCloudKitContainer's own code for an export cut off when the app went to the
+        // background mid-upload (14 Pro, 2026-12-10); the next export after reopening succeeded.
+        if failure.domain == NSCocoaErrorDomain, failure.code == Self.exportInterruptedCode { return true }
         guard failure.domain == CKError.errorDomain else { return false }
         let transient: [CKError.Code] = [.networkUnavailable, .networkFailure, .serviceUnavailable,
                                          .requestRateLimited, .zoneBusy, .serverResponseLost,
