@@ -319,7 +319,7 @@ struct EntryDetailView: View {
         }
         .navigationDestination(isPresented: $showEditor) {
             WriteView(entry: entry, autoFocus: true, showsBackButton: true,
-                      onDeleteEntry: onDone == nil ? nil : { leaveThenTrash(announce: false) })
+                      onDeleteEntry: { leaveThenTrash(announce: false) })
         }
         .onChange(of: showEditor) { _, open in onEditorPresented?(open) }
         .modifier(OrganizationPrompts(newCollectionFor: $newCollectionFor, savingView: $savingViewUnused, saveView: { _ in }))
@@ -335,7 +335,9 @@ struct EntryDetailView: View {
     /// Leave the reader first (with any editor pushed on it), then trash: neither may render a
     /// deleted entry. `announce: false` from the editor, which already offered its Undo countdown.
     private func leaveThenTrash(announce: Bool = true) {
-        onDone?()
+        // A reader opened from an entry link or in its own Mac window has no onDone: it leaves
+        // through its own dismiss (popping any editor pushed on it).
+        if let onDone { onDone() } else { dismiss() }
         let doomed = entry
         let context = modelContext
         DispatchQueue.main.async {
@@ -484,7 +486,7 @@ struct EntryDetailView: View {
         #endif
         .navigationDestination(isPresented: $showEditor) {
             WriteView(entry: entry, autoFocus: true, showsBackButton: true,
-                      onDeleteEntry: onDone == nil ? nil : { leaveThenTrash(announce: false) })
+                      onDeleteEntry: { leaveThenTrash(announce: false) })
         }
         #if DEBUG
         .onReceive(NotificationCenter.default.publisher(for: .mirrorMacDebugConfirmDelete)) { _ in macDeleteEntry() }
