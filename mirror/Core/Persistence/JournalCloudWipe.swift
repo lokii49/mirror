@@ -180,10 +180,9 @@ enum JournalCloudWipe {
     @MainActor
     private static func checkOnce() async {
         guard let erasedAt = pendingSince else { return }
-        // No account: iCloud can't be read, so still pending (blocked). Not read yet (nil, the
-        // first moments after launch): try again later without calling it blocked.
-        guard let account = JournalSafety.shared.accountAvailable else { return }
-        guard account else {
+        // No account: iCloud can't be read, so still pending (blocked). Not read (nil: just after
+        // launch, or the status call failed): read the zone anyway; it works or fails into blocked.
+        if JournalSafety.shared.accountAvailable == false {
             setLastCheckFailed(true)
             return
         }
@@ -320,7 +319,7 @@ enum JournalCloudWipe {
             // throttled) is kept across launches until the next success, so it would show a
             // reopened app as blocked while uploads are fine; offline shows through the check.
             return pendingLine(accountAvailable: JournalSafety.shared.accountAvailable,
-                               exportFailing: JournalSafety.shared.exportError.map { !$0.isTransient } ?? false,
+                               exportFailing: JournalSafety.shared.exportError.map { !$0.isTransient && !$0.isExportInterrupted } ?? false,
                                lastCheckFailed: Status.shared.lastCheckFailed)
         }
         if let clearedAt, now.timeIntervalSince(clearedAt) < 86_400 { return .cleared }
