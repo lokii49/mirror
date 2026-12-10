@@ -79,6 +79,10 @@ final class JournalSafety {
     /// in-flight upload. `now` comes from the view's TimelineView.
     func showsNotBackedUp(now: Date) -> Bool {
         guard hasSeenCloudKitEvent, accountAvailable == true, hasPendingChanges, let lastLocalSave else { return false }
+        // While Delete Everything is clearing iCloud, Your Data says where that stands; "not
+        // backed up" over an emptied journal would read as if entries were at risk.
+        _ = JournalCloudWipe.Status.shared.revision
+        if JournalCloudWipe.isPending { return false }
         // A network error kept from an earlier launch gets the normal wait: the next upload may
         // well succeed.
         let failing = exportError.map { !$0.isTransient } ?? false

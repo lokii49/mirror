@@ -200,14 +200,25 @@ struct ArchiveSettingsView: View {
                     if let line = JournalCloudWipe.line() {
                         SettingsDivider()
                         HStack(spacing: 8) {
-                            if line == .clearing {
+                            switch line {
+                            case .clearing:
                                 ProgressView().controlSize(.small)
-                            } else {
+                            case .blocked:
+                                Image(systemName: "icloud.slash")
+                                    .foregroundStyle(MirrorTheme.textSecondary)
+                                    .accessibilityHidden(true)
+                            case .cleared:
                                 Image(systemName: "checkmark")
                                     .foregroundStyle(MirrorTheme.primary)
                                     .accessibilityHidden(true)
                             }
-                            (line == .clearing ? Text("iCloud is still being cleared. Keep MirrorNotes open until it's done.") : Text("Deleted from iCloud too."))
+                            Group {
+                                switch line {
+                                case .clearing: Text("iCloud is still being cleared. Keep MirrorNotes open until it's done.")
+                                case .blocked: Text("iCloud isn't cleared yet. MirrorNotes will finish when it can reach iCloud.")
+                                case .cleared: Text("Deleted from iCloud too.")
+                                }
+                            }
                                 .scaledFont(13, weight: .regular, design: .default)
                                 .foregroundStyle(MirrorTheme.textSecondary)
                         }
@@ -392,7 +403,7 @@ struct ArchiveSettingsView: View {
         // see JournalCloudWipe.
         Task { @MainActor in
             let outcome = await JournalCloudWipe.confirm(erasedAt: erasedAt)
-            wipeMessage = JournalCloudWipe.message(for: outcome)
+            wipeMessage = JournalCloudWipe.message(for: outcome, blocked: JournalCloudWipe.line() == .blocked)
         }
     }
 

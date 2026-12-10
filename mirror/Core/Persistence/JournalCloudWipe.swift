@@ -55,6 +55,8 @@ enum JournalCloudWipe {
         var justCleared = false
         /// Delete Everything's alert is still waiting for the answer (it says it itself).
         var alertPending = false
+        /// The last check couldn't read iCloud (or there was no account): shown as blocked.
+        var lastCheckFailed = false
     }
 
     static var lastOutcome: Outcome? {
@@ -98,9 +100,14 @@ enum JournalCloudWipe {
     @MainActor
     @discardableResult
     static func confirm(erasedAt: Date, timeout: Duration = .seconds(10)) async -> Outcome {
-        guard hasCloudContainer, JournalSafety.shared.accountAvailable != false else {
+        // Nothing to clear only when this device has no iCloud and never synced: a device that
+        // synced and is signed out now still leaves the journal in iCloud, so it stays pending
+        // (shown as blocked) until it can reach iCloud again.
+        guard hasCloudContainer,
+              JournalSafety.shared.accountAvailable == true || JournalSafety.shared.hasSeenCloudKitEvent else {
             return record(.skipped, erasedAt: erasedAt)
         }
+        setLastCheckFailed(false)
         record(.waiting, erasedAt: erasedAt)
         Status.shared.alertPending = true
         defer { Status.shared.alertPending = false }
@@ -136,6 +143,8 @@ enum JournalCloudWipe {
     }
 
     #if DEBUG
+    /// `--wipeTestShowState=clearing|blocked` pins the pending line (simulators have no account).
+    @MainActor private static var debugLine: Line?
     @MainActor private static var debugFailedChecks = 0
     private static let debugFailChecks: Int = ProcessInfo.processInfo.arguments
         .first(where: { $0.hasPrefix("--wipeTestFailChecks=") })
@@ -171,18 +180,23 @@ enum JournalCloudWipe {
     @MainActor
     private static func checkOnce() async {
         guard let erasedAt = pendingSince else { return }
-        if JournalSafety.shared.accountAvailable == false {
-            record(.skipped, erasedAt: erasedAt)
+        // No account (signed out, or not available yet): iCloud can't be read, so still pending.
+        guard JournalSafety.shared.accountAvailable == true else {
+            setLastCheckFailed(true)
             return
         }
         #if DEBUG
         // `--wipeTestFailChecks=N`: the first N checks act as if iCloud couldn't be read.
         if debugFailedChecks < debugFailChecks {
             debugFailedChecks += 1
+            setLastCheckFailed(true)
             return
         }
         #endif
-        guard let localIDs = localJournalIDs(), await cloudHoldsOnly(localIDs) == true else { return }
+        guard let localIDs = localJournalIDs() else { return }
+        let cleared = await cloudHoldsOnly(localIDs)
+        setLastCheckFailed(cleared == nil)
+        guard cleared == true else { return }
         record(.wiped, erasedAt: erasedAt)
         // While the alert is still waiting it says so itself.
         guard !Status.shared.alertPending else { return }
@@ -240,6 +254,11 @@ enum JournalCloudWipe {
     }
 
     @MainActor
+    private static func setLastCheckFailed(_ failed: Bool) {
+        if Status.shared.lastCheckFailed != failed { Status.shared.lastCheckFailed = failed }
+    }
+
+    @MainActor
     @discardableResult
     private static func record(_ outcome: Outcome, erasedAt: Date) -> Outcome {
         let defaults = UserDefaults.standard
@@ -260,18 +279,35 @@ enum JournalCloudWipe {
 
     /// Your Data's line under Delete Everything: while iCloud is being cleared, and for a day
     /// after it was found clear.
-    enum Line: Equatable { case clearing, cleared }
+    /// `clearing`: uploads are working, so keeping the app open helps. `blocked`: no iCloud
+    /// account, the last upload failed, or iCloud couldn't be read; keeping it open won't help,
+    /// so the line says it finishes when iCloud can be reached. No time limit hides either:
+    /// only iCloud read as clear ends them (owner, 2026-12-10).
+    enum Line: Equatable { case clearing, blocked, cleared }
+
+    nonisolated static func pendingLine(accountAvailable: Bool?, exportFailing: Bool, lastCheckFailed: Bool) -> Line {
+        // nil = not read yet (the first moments after launch): not blocked, or the line would
+        // flash. A check made without an account still marks it (`lastCheckFailed`).
+        (accountAvailable == false || exportFailing || lastCheckFailed) ? .blocked : .clearing
+    }
 
     @MainActor
     static func line(now: Date = Date()) -> Line? {
         _ = Status.shared.revision
-        if isPending { return .clearing }
+        #if DEBUG
+        if let debugLine, isPending { return debugLine }
+        #endif
+        if isPending {
+            return pendingLine(accountAvailable: JournalSafety.shared.accountAvailable,
+                               exportFailing: JournalSafety.shared.exportError != nil,
+                               lastCheckFailed: Status.shared.lastCheckFailed)
+        }
         if let clearedAt, now.timeIntervalSince(clearedAt) < 86_400 { return .cleared }
         return nil
     }
 
     #if DEBUG
-    /// `--wipeTestShowState=clearing|cleared|done`: puts Your Data's line (and, for done, the
+    /// `--wipeTestShowState=clearing|blocked|cleared|done`: puts Your Data's line (and, for done, the
     /// message) on screen for captures, with no erase and no iCloud.
     @MainActor
     static func applyDebugState() {
@@ -280,7 +316,12 @@ enum JournalCloudWipe {
         defaults.removeObject(forKey: pendingKey)
         defaults.removeObject(forKey: clearedAtKey)
         switch arg.dropFirst("--wipeTestShowState=".count) {
-        case "clearing": defaults.set(Date(), forKey: pendingKey)
+        case "clearing":
+            defaults.set(Date(), forKey: pendingKey)
+            debugLine = .clearing
+        case "blocked":
+            defaults.set(Date(), forKey: pendingKey)
+            debugLine = .blocked
         case "cleared": defaults.set(Date(), forKey: clearedAtKey)
         case "done":
             defaults.set(Date(), forKey: clearedAtKey)
@@ -295,10 +336,13 @@ enum JournalCloudWipe {
     #endif
 
     /// The alert after Delete Everything.
-    static func message(for outcome: Outcome) -> String? {
+    static func message(for outcome: Outcome, blocked: Bool = false) -> String? {
         switch outcome {
         case .wiped: String(localized: "Deleted from this device and iCloud.")
-        case .waiting: String(localized: "Deleted from this device. iCloud is still being cleared. Keep MirrorNotes open until it's done.")
+        case .waiting:
+            blocked
+                ? String(localized: "Deleted from this device. iCloud isn't cleared yet; MirrorNotes will finish when it can reach iCloud.")
+                : String(localized: "Deleted from this device. iCloud is still being cleared. Keep MirrorNotes open until it's done.")
         case .skipped: nil
         }
     }

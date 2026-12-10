@@ -137,14 +137,17 @@ final class LargeTextPolishCaptureUITests: XCTestCase {
 
     /// Delete Everything's line in Your Data (clearing, cleared) and the done message.
     @MainActor func testCloudWipeLineAndDoneMessage() throws {
-        for state in ["clearing", "cleared"] {
+        let lines = ["clearing": "iCloud is still being cleared. Keep MirrorNotes open until it's done.",
+                     "blocked": "iCloud isn't cleared yet. MirrorNotes will finish when it can reach iCloud.",
+                     "cleared": "Deleted from iCloud too."]
+        for state in ["clearing", "blocked", "cleared"] {
             let app = launch(["--initialTab=insights", "--openSettings", "--wipeTestShowState=\(state)"], size: nil)
             // The row's label is "Your Data, Export, import, iCloud sync", below the fold.
             let yourData = app.staticTexts["Your Data"].firstMatch
             XCTAssertTrue(yourData.waitForExistence(timeout: 20))
             for _ in 0..<8 where !yourData.isHittable { app.swipeUp() }
             yourData.tap()
-            let line = app.staticTexts[state == "clearing" ? "iCloud is still being cleared. Keep MirrorNotes open until it's done." : "Deleted from iCloud too."].firstMatch
+            let line = app.staticTexts[lines[state]!].firstMatch
             for _ in 0..<8 where !line.isHittable { app.swipeUp() }
             XCTAssertTrue(line.waitForExistence(timeout: 5))
             shot(app, "your data \(state)")

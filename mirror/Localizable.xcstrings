@@ -2693,6 +2693,64 @@
         }
       }
     },
+    "Deleted from this device. iCloud isn't cleared yet; MirrorNotes will finish when it can reach iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Von diesem Gerät gelöscht. iCloud ist noch nicht geleert; MirrorNotes macht es fertig, sobald iCloud erreichbar ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminado de este dispositivo. iCloud aún no se ha vaciado; MirrorNotes terminará cuando pueda conectarse a iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Supprimé de cet appareil. iCloud n'est pas encore vidé ; MirrorNotes terminera dès qu'il pourra joindre iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Eliminato da questo dispositivo. iCloud non è ancora stato svuotato; MirrorNotes finirà quando potrà raggiungere iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このデバイスから削除しました。iCloudはまだ空になっていません。iCloudに接続できたら、MirrorNotesが完了させます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 기기에서 삭제했습니다. iCloud는 아직 비워지지 않았으며, iCloud에 연결되면 MirrorNotes가 마무리합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Excluído deste dispositivo. O iCloud ainda não foi limpo; o MirrorNotes vai terminar quando conseguir acessar o iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Удалено с этого устройства. iCloud ещё не очищен; MirrorNotes завершит очистку, когда сможет подключиться к iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已从此设备删除。iCloud 尚未清除；MirrorNotes 能连接到 iCloud 时会完成清除。"
+          }
+        }
+      }
+    },
     "Deletes all entries, check-ins and insights from this device and from iCloud. Keep MirrorNotes open until it's done. Your other devices remove them when they next connect. This can't be undone." : {
       "localizations" : {
         "de" : {
@@ -4208,6 +4266,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "iCloud 仍在清除中。完成前请保持 MirrorNotes 打开。"
+          }
+        }
+      }
+    },
+    "iCloud isn't cleared yet. MirrorNotes will finish when it can reach iCloud." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud ist noch nicht geleert. MirrorNotes macht es fertig, sobald iCloud erreichbar ist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud aún no se ha vaciado. MirrorNotes terminará cuando pueda conectarse a iCloud."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud n'est pas encore vidé. MirrorNotes terminera dès qu'il pourra joindre iCloud."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud non è ancora stato svuotato. MirrorNotes finirà quando potrà raggiungere iCloud."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloudはまだ空になっていません。iCloudに接続できたら、MirrorNotesが完了させます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud는 아직 비워지지 않았습니다. iCloud에 연결되면 MirrorNotes가 마무리합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "O iCloud ainda não foi limpo. O MirrorNotes vai terminar quando conseguir acessar o iCloud."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud ещё не очищен. MirrorNotes завершит очистку, когда сможет подключиться к iCloud."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "iCloud 尚未清除。MirrorNotes 能连接到 iCloud 时会完成清除。"
           }
         }
       }
