@@ -1,2 +1,3 @@
 • Deine erste Reflexion kommt jetzt, sobald du drei Einträge geschrieben hast. Bisher wartete sie auf deine Erinnerungszeit.
+• Das KI-Modell auf dem Gerät lädt viel schneller, solange MirrorNotes geöffnet ist.
 • Kleine Korrekturen.

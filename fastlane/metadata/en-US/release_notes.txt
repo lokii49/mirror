@@ -1,2 +1,3 @@
 • Your first reflection now arrives as soon as you have written three entries. It used to wait for your reminder time.
+• The on-device AI model downloads much faster while MirrorNotes is open.
 • Small fixes.

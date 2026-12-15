@@ -1,5 +1,8 @@
 import Foundation
 import SwiftUI
+#if os(iOS)
+import UIKit
+#endif
 
 enum ModelDownloadState: Equatable {
     case notStarted
@@ -111,6 +114,17 @@ final class ModelDownloadManager: NSObject {
     private(set) var modelWasUpgraded = false
 
     private var session: URLSession!
+    /// iPhone/iPad: an ordinary session, used while the app is on screen. iOS ran the background
+    /// session's transfer at about 0.15 MB/s over the internet on an iPhone 14 Pro (two servers,
+    /// 2026-12-15: about 90 minutes for Gemma), and the same file at 11–13 MB/s through an
+    /// ordinary session. The transfer moves to the background session, with its resume data,
+    /// when the app leaves the screen and back when it returns (`moveTransfer`).
+    private var frontSession: URLSession?
+    /// Which session `task` belongs to. Task identifiers are unique per session only.
+    private var taskIsInFront = false
+    /// A move between the two sessions is waiting for the old task's resume data.
+    private var moveInFlight = false
+    private var moveGeneration = 0
     private var task: URLSessionDownloadTask?
     /// Where a paused or failed transfer can pick up again. Also kept on disk
     /// (`resumeDataURL`), so a pause survives the app being quit.
@@ -139,6 +153,20 @@ final class ModelDownloadManager: NSObject {
         // Wake/relaunch the app when the transfer finishes even if it isn't running.
         config.sessionSendsLaunchEvents = true
         session = URLSession(configuration: config, delegate: self, delegateQueue: nil)
+        #if os(iOS)
+        let front = URLSessionConfiguration.default
+        front.waitsForConnectivity = true
+        front.timeoutIntervalForResource = 24 * 60 * 60
+        front.urlCache = nil
+        frontSession = URLSession(configuration: front, delegate: self, delegateQueue: nil)
+        let center = NotificationCenter.default
+        center.addObserver(forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.moveTransfer() }
+        }
+        center.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { [weak self] _ in
+            Task { @MainActor in self?.moveTransfer() }
+        }
+        #endif
 
         let currentFileName = Self.currentModelFileName
         let lastInstalled = UserDefaults.standard.string(forKey: Self.lastInstalledModelFileNameKey)
@@ -172,13 +200,74 @@ final class ModelDownloadManager: NSObject {
     }
 
     private func adopt(_ running: URLSessionDownloadTask) {
-        guard task == nil, !isReady else { return }
+        guard task == nil, !moveInFlight, !isReady else { return }
         task = running
+        taskIsInFront = false
         resumeData = nil
         clearStoredResumeData()
         let expected = running.countOfBytesExpectedToReceive > 0 ? running.countOfBytesExpectedToReceive : lastBytesExpected
         let written = max(running.countOfBytesReceived, lastBytesWritten)
         showProgress(written: written, expected: expected)
+        moveTransfer()
+    }
+
+    /// True when a new transfer should use the ordinary session: iPhone/iPad with the app on screen.
+    private var wantsFrontSession: Bool {
+        #if os(iOS)
+        return frontSession != nil && UIApplication.shared.applicationState != .background
+        #else
+        return false
+        #endif
+    }
+
+    /// Starts a transfer, from `resumeData` when there is some, in the session that fits where
+    /// the app is now.
+    private func beginTask(resumeData: Data?) {
+        let inFront = wantsFrontSession
+        let chosen: URLSession = inFront ? (frontSession ?? session) : session
+        let new = resumeData.map { chosen.downloadTask(withResumeData: $0) } ?? chosen.downloadTask(with: spec.sourceURL)
+        task = new
+        taskIsInFront = inFront
+        new.resume()
+    }
+
+    /// Moves a running transfer to the other session when the app leaves or returns to the
+    /// screen. The old task is cancelled for its resume data and the new one continues from
+    /// there; with no resume data it starts over.
+    private func moveTransfer() {
+        #if os(iOS)
+        guard let moving = task, !moveInFlight, !pauseInFlight, taskIsInFront != wantsFrontSession,
+              case .downloading = state else { return }
+        moveInFlight = true
+        moveGeneration += 1
+        let generation = moveGeneration
+        // Time to get the resume data and start the other task after the app left the screen.
+        let backgroundTime = MoveBackgroundTime()
+        backgroundTime.begin()
+        moving.cancel { [weak self] data in
+            Task { @MainActor in
+                defer { backgroundTime.end() }
+                guard let self, self.moveInFlight, generation == self.moveGeneration else { return }
+                self.moveInFlight = false
+                if self.pauseInFlight {
+                    // Pause was tapped during the move: finish as a pause.
+                    self.pauseInFlight = false
+                    self.storeResumeData(data)
+                    self.state = .paused(resumable: data != nil, bytesWritten: self.lastBytesWritten, bytesExpected: self.lastBytesExpected)
+                    if self.resumeAfterPause {
+                        self.resumeAfterPause = false
+                        self.resumeDownload()
+                    }
+                    return
+                }
+                guard case .downloading = self.state else { return }
+                if data == nil { self.showProgress(written: 0, expected: self.lastBytesExpected) }
+                self.beginTask(resumeData: data)
+                // The app may have left or come back again while this was waiting.
+                self.moveTransfer()
+            }
+        }
+        #endif
     }
 
     /// Not in the model directory: `removeStaleModelFiles` deletes everything else there.
@@ -277,9 +366,7 @@ final class ModelDownloadManager: NSObject {
         }
         storeResumeData(nil)
         showProgress(written: 0, expected: spec.estimatedByteCount)
-        let task = session.downloadTask(with: spec.sourceURL)
-        self.task = task
-        task.resume()
+        beginTask(resumeData: nil)
     }
 
     @MainActor
@@ -288,6 +375,8 @@ final class ModelDownloadManager: NSObject {
         task = nil
         state = .paused(resumable: true, bytesWritten: lastBytesWritten, bytesExpected: lastBytesExpected)
         pauseInFlight = true
+        // Already being cancelled for a move between sessions: that hands the resume data to the pause.
+        if moveInFlight { return }
         pausing.cancel { [weak self] data in
             guard let self else { return }
             Task { @MainActor in
@@ -322,10 +411,9 @@ final class ModelDownloadManager: NSObject {
             return
         }
         showProgress(written: lastBytesWritten, expected: lastBytesExpected)
-        let task = session.downloadTask(withResumeData: resumeData)
-        self.task = task
+        let data = resumeData
         storeResumeData(nil)
-        task.resume()
+        beginTask(resumeData: data)
     }
 
     /// Starts, or retries after a failure, without overriding the user: a paused download stays
@@ -354,6 +442,7 @@ final class ModelDownloadManager: NSObject {
     /// re-tested from the "AI model needed" card without reinstalling the app.
     @MainActor
     func deleteInstalledModelForTesting() {
+        moveInFlight = false
         task?.cancel()
         task = nil
         storeResumeData(nil)
@@ -368,6 +457,7 @@ final class ModelDownloadManager: NSObject {
     func cancelDownload() {
         pauseInFlight = false
         resumeAfterPause = false
+        moveInFlight = false
         task?.cancel()
         task = nil
         storeResumeData(nil)
@@ -410,7 +500,10 @@ final class ModelDownloadManager: NSObject {
                 UserDefaults.standard.set(Self.currentModelFileName, forKey: Self.lastInstalledModelFileNameKey)
                 modelWasUpgraded = false
             }
+            // A move between sessions may have started another task as this one finished.
+            task?.cancel()
             task = nil
+            moveInFlight = false
             storeResumeData(nil)
             state = .installed
         } catch {
@@ -435,10 +528,11 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
             written += total - totalBytesExpectedToWrite
             expected = total
         }
-        let id = downloadTask.taskIdentifier
+        let id = ObjectIdentifier(downloadTask)
         Task { @MainActor in
             // Late callbacks from a task that was just paused must not flip the card back to downloading.
-            guard self.task?.taskIdentifier == id else { return }
+            // The task itself, not its identifier: the two sessions number their tasks separately.
+            guard let current = self.task, ObjectIdentifier(current) == id, !self.moveInFlight else { return }
             self.showProgress(written: written, expected: expected)
         }
     }
@@ -491,9 +585,9 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
         if nsError.code == NSURLErrorCancelled { return }
         // A dropped connection hands back where it got to, so Try Again can continue from there.
         let data = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-        let id = task.taskIdentifier
+        let id = ObjectIdentifier(task)
         Task { @MainActor in
-            guard self.task == nil || self.task?.taskIdentifier == id else { return }
+            guard !self.moveInFlight, self.task.map({ ObjectIdentifier($0) == id }) ?? true else { return }
             self.task = nil
             self.storeResumeData(data)
             self.state = .failed(nsError.localizedDescription)
@@ -511,3 +605,23 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
         }
     }
 }
+
+#if os(iOS)
+/// Background time for one move between the two download sessions; ended once.
+@MainActor
+private final class MoveBackgroundTime {
+    private var id = UIBackgroundTaskIdentifier.invalid
+
+    func begin() {
+        id = UIApplication.shared.beginBackgroundTask(withName: "ModelDownloadMove") { [weak self] in
+            Task { @MainActor in self?.end() }
+        }
+    }
+
+    func end() {
+        guard id != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(id)
+        id = .invalid
+    }
+}
+#endif
