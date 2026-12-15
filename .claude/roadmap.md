@@ -1,48 +1,34 @@
 # MirrorNotes roadmap
 
-**The single roadmap.** Day-to-day work for the current branch lives in that branch's backlog (now `3.1.2-backlog.md`). Bigger plans sit beside it: `3.1.3-iphone-duo.md` and `november-paid-activation.md`. This file keeps what is open across releases, the gates and the settled decisions. Consolidated 2026-10-11 from `3.1.0-roadmap.md`, `3.0.9-product-plan.md`, `platform-roadmap.md`, `macos-design-plan.md` and `mac-parity-audit.md`, which were then deleted. Read them in git history (before the deleting commit) if a detail is missing here.
+**The single roadmap.** Day-to-day work for a branch lives in that branch's backlog (latest: `3.1.10-backlog.md`, plus the audit `audit-2026-12-09.md`). This file keeps what is open across releases, the gates and the settled decisions. Consolidated 2026-10-11 from `3.1.0-roadmap.md`, `3.0.9-product-plan.md`, `platform-roadmap.md`, `macos-design-plan.md` and `mac-parity-audit.md`, which were then deleted. Read them in git history (before the deleting commit) if a detail is missing here. Open work refreshed 2026-12-15 against 3.1.10/3.1.11.
 
 **Legend.** **[owner]** needs the owner's hands (signed build, device, App Store Connect, a decision). **[rig]** needs an llmrig round first (N ≥ 10, rubric written before running). **[unverified]** comes from earlier notes.
 
 ---
 
-## Where it stands (2026-10-11)
+## Where it stands (2026-12-15)
 
 | | Status |
 |---|---|
-| iOS 3.1.1 (18) / Mac 1.1.1 (18) | Submitted 2026-10-10, automatic release [unverified: check ASC]. Merged to `main` (PR #52). |
-| 3.1.2 | In progress on branch `3.1.2`. The audit's A list, translations (B), dormant paid-tier fixes (C), hygiene (F) and part of E are done; see `3.1.2-backlog.md`. |
-| Paid tiers | `allFeaturesFree = true`: everyone is Deep. Paid gating returns in a November build (`november-paid-activation.md`). |
-| Downloads | Unknown. The July audit found ~0 [unverified now]. Pull App Analytics before growth spend. |
-
-## Before 3.1.2 ships
-- **iPhone Duo support (owner, 2026-10-11):** the Duo ships Oct 23, and the live 3.1.1 (iOS 27.1 SDK) already renders natively on it. Moved from 3.1.2 to **3.1.3** (owner, 2026-10-11; branch `3.1.3`). Plan: `3.1.3-iphone-duo.md`. The remaining E items move to 3.2.0.
-- [owner] Native-speaker review of model-translated strings: everything marked `needs_review`. That covers release notes 3.0.7–3.1.1, the Write view, reflection styles, the search model, What's New, the privacy policy, plus all of 3.1.2's B work and the A16/A18 labels.
-- [owner] Siri phrases and the nudge notification in a non-English system language.
-- [owner] Device checks (`3.1.2-backlog.md` D3, D5, D6). These are listed under "Verify in production" below.
-- Version bump (iOS 3.1.2 / Mac 1.1.2) and 10-locale release notes. No CloudKit schema change in 3.1.2 so far.
-
-## November: paid activation
-Plan and open questions: `november-paid-activation.md` (grace period, in-app notice about 2 weeks ahead, then gating with the 7-day trial). The release gate is under "Acceptance gates".
+| iOS 3.1.11 (57) / Mac 1.1.11 (57) | Live (owner, 2026-12-15). Merged to `main` (PR #61, 4715dd8). Website Free list now names the Quick Write widget (d354920, deployed 2026-12-15). |
+| 3.1.12 | Branch `3.1.12`, only the bump (5c4d954, build 58). Nothing user-visible planned yet. Xcode Cloud "CI" watches `3.1.12` only (2026-12-15). |
+| Paid tiers | On since 3.1.8 (15 Nov 2026). Tier from RevenueCat only. |
+| Owner check due | First real Sunday-evening weekly digest (13 Dec 2026): look at it. |
+| Downloads | Unknown. Pull App Analytics before growth spend. |
 
 ---
 
 ## Open work
 
-The current branch's verified list is `3.1.10-backlog.md` (2026-12-04). Sentinel was retired in 3.1.8 and removed in 3.1.9–3.1.10; multi-select move, entry links, backlinks and custom templates have shipped.
+Shipped in 3.1.10/3.1.11 and removed from this list: collection icon/colour pickers, Ask in a collection, Mac sidebar collections and saved views, Mac Today streak/week mood/Log Mood, Mac timed check-in, Mac hover/keyboard/focus pass, one New Entry window, Japanese search split, the 2026-12-09 audit fixes and mockup batch (paywall when plans can't load, trial line, quiet purchases, Ask tile, large text, backup times, lapsed Ask). Mac daily word goal shipped in 3.1.8; Brain View has trackpad pinch and pan (`BrainSceneView.magnify(with:)`, `scrollWheel(with:)`); the Daily Reflection widget says "DAILY REFLECTION" (`mirror/Widget/DailyNudgeWidget.swift`; the old "DAILY NUDGE" catalog keys are unused).
 
-### Collections and organization
-- Icon and colour pickers (the model has `icon`/`colorIndex`; no UI).
-- Ask collection filter.
-- Mac sidebar section for collections and saved views.
-
-### Mac
-- Today board: mood chart, streak and Log Mood from iOS [owner: OK to add visible UI].
-- Write: daily word goal [owner: OK].
-- Time-triggered check-in popup (the reminder notification is built; a popup without a click isn't).
-- Hover and keyboard on Mood timeline, Monthly report and Digest. Ask: Esc, focus order, Tab order. Brain View: trackpad pinch and pan.
-- Two "New Entry" windows open at once share one draft slot (per-window identity and restoration needed).
-- Mac App Store screenshots, translations of new Mac strings [owner].
+### Code, unblocked
+- `EntryFiltersUITests.testClassicCombinedFilters` fails on the 14 Pro: the pinned switch sits cut off at the filter sheet's bottom edge and its tap doesn't land.
+- Mac tests: `macNightlyIsDue`, `MacQuickCaptureModel`, `MacGlobalHotKey`, the Mac reader and PDF export are untested (`mirrorTests` is iOS-only).
+- `DailyReflectionTimingTests` skip silently without a model; five screenshot-only tests assert nothing; `DocumentScannerTests` hangs when the phone locks.
+- `NoteEditorRenderCostTests` stops at 10k characters; reader and Mac thumbnails for unreadable photos unchecked.
+- Retrieval rig: measure it/pt/ru/ko/zh. To replace the hosted embedding model, publish a new path and SHA, never the same URL.
+- Stale `"DAILY NUDGE"` / "Your nudge arrives soon…" keys in the widget catalog: no Swift uses them; remove.
 
 ### Reflections and AI (every item here is [rig])
 - FM quoting the prompt's `Mood: X. Source: written entry.` line (19% fallback on round 12's held-out cases vs 3.6% in CLAUDE.md).
@@ -51,27 +37,24 @@ The current branch's verified list is `3.1.10-backlog.md` (2026-12-04). Sentinel
 - Model-written reflection styles: Plain and Question FAILED round 12; nothing new without a passing round.
 - Deferred [owner]: FM daily reflection with today-only context (the rig never tested the background brief).
 
-### Writing and editor
-- `NoteEditorRenderCostTests` stops at 10k characters; reader and Mac thumbnails for unreadable photos unchecked.
-- Bump `PhotoMarkerRepair.flag` to `.v2` in the first release after most devices are off 3.0.9 [owner].
-- Won't do now: incremental editor read-back (11.2 ms per keystroke at 50k is inside a frame; revisit only if real entries get much longer).
-
-### Search and Ask
-- Japanese keyword search: questions have no spaces; try `NLTokenizer`.
-- Measure it/pt/ru/ko/zh in the retrieval rig.
-- To replace the hosted embedding model, publish a new path and SHA, never the same URL.
-
-### Export
-- [owner] Open the exported package in Obsidian and Notion and document fidelity limits. No compatibility claims before that.
+### Owner
+- Device checks: drop a photo from another app on iPhone/iPad (3.1.10 8b); iCloud import and Siri while the app is open, two devices (9); Apple Watch app on a real watch (10).
+- Leftovers from the 2026-12-09 audit: L7 (sandbox purchase offline), W9 (on device), M11 and App Lock on Mac widgets (on a Mac).
+- Siri phrases and the nudge notification in a non-English system language.
+- Native review of `needs_review` strings (app ~426, widgets 95, watch 33, notification 13 as of 2026-12-04).
+- Apple Watch App Store screenshots; Mac App Store screenshots and new Mac string translations.
+- Bump `PhotoMarkerRepair.flag` to `.v2` in the first release after most devices are off 3.0.9.
+- Export: open the exported package in Obsidian and Notion and document fidelity limits. No compatibility claims before that.
+- Website Core list still says "Home screen widgets" (Quick Write is now Free): reword or keep.
+- Portfolio integration (MirrorNotes + TinyAct + Timer): 5 decisions open (doc outside the repo: `mirror-workspace/.claude/portfolio-integration.md`).
+- 3.1.12 needs a user-visible feature before it ships.
 
 ### Stretch
 - Source citations for Ask, digest and report (audit existing source metadata first; quotes must match the source).
 - Related moments (entry links, backlinks and custom templates have shipped).
 
-### Tests
-- `macNightlyIsDue`, `MacQuickCaptureModel`, `MacGlobalHotKey`, the Mac reader and PDF export: untested (`mirrorTests` is iOS-only).
-- `DailyReflectionTimingTests` skip silently without a model; five screenshot-only tests assert nothing (`3.1.2-backlog.md` E).
-- `DocumentScannerTests` hangs when the phone locks.
+### Won't do now
+- Incremental editor read-back (11.2 ms per keystroke at 50k is inside a frame; revisit only if real entries get much longer).
 
 ### Platform
 - visionOS: start with the "Designed for iPad" availability toggle (no code), then a native target sharing the Mac abstractions. Brain View is the spatial candidate. llama.cpp has the `xros-arm64` slice; add `.visionOS(.v1)` to `SwiftLlama/Package.swift` when needed.
