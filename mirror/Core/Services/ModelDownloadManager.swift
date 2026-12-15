@@ -124,6 +124,9 @@ final class ModelDownloadManager: NSObject {
     private var frontSession: URLSession?
     /// Which session `task` belongs to. Task identifiers are unique per session only.
     private var taskIsInFront = false
+    /// The current task has received bytes. The screen is held awake only then: a task started
+    /// with no connection waits for one (up to a day) and must not keep the phone from locking.
+    private var taskHasBytes = false
     /// A move between the two sessions is waiting for the old task's resume data.
     private var moveInFlight = false
     private var moveGeneration = 0
@@ -230,6 +233,7 @@ final class ModelDownloadManager: NSObject {
         let new = resumeData.map { chosen.downloadTask(withResumeData: $0) } ?? chosen.downloadTask(with: spec.sourceURL)
         task = new
         taskIsInFront = inFront
+        taskHasBytes = false
         new.resume()
         updateScreenAwake()
     }
@@ -243,7 +247,7 @@ final class ModelDownloadManager: NSObject {
     private func updateScreenAwake() {
         #if os(iOS)
         var hold = false
-        if taskIsInFront, task != nil, !moveInFlight, case .downloading = state { hold = true }
+        if taskIsInFront, taskHasBytes, task != nil, !moveInFlight, case .downloading = state { hold = true }
         let id = spec.sessionIdentifier
         guard hold != Self.screenAwakeHolders.contains(id) else { return }
         if hold { Self.screenAwakeHolders.insert(id) } else { Self.screenAwakeHolders.remove(id) }
@@ -554,6 +558,7 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
             // Late callbacks from a task that was just paused must not flip the card back to downloading.
             // The task itself, not its identifier: the two sessions number their tasks separately.
             guard let current = self.task, ObjectIdentifier(current) == id, !self.moveInFlight else { return }
+            self.taskHasBytes = true
             self.showProgress(written: written, expected: expected)
             // Bytes are arriving in the background session while the app is on screen (after a
             // network drop): back to the ordinary session.
@@ -621,6 +626,7 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
                 if data == nil { self.showProgress(written: 0, expected: self.lastBytesExpected) }
                 self.task = resumed
                 self.taskIsInFront = false
+                self.taskHasBytes = false
                 resumed.resume()
                 self.updateScreenAwake()
                 return

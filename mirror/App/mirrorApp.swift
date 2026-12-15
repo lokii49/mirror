@@ -1020,15 +1020,17 @@ struct mirrorApp: App {
                 // first nudge still beats never showing the paywall hook at all. Can fire more
                 // than once now: `hasSeenFirst` excludes fallback content (see its own comment
                 // above), so a fallback first attempt followed by a successful Try Again lands
-                // here twice. Harmless — scheduleFirstNudgeHook replaces its one pending request
-                // by a fixed identifier rather than adding a second, so this only ever re-arms
-                // the same one-time notification, never duplicates it.
+                // here twice. A fallback's notice stays pending for the hour, so the second call
+                // replaces it by its fixed identifier: one notice, never two.
                 // Made while the person is in the app (they are usually on Entries, just after
                 // saving): tell them now. The hour is kept for one made in the background.
                 // On Insights the card shows it, and on the Mac the Today page does: the hour there.
                 #if os(iOS)
-                let tellNow = appIsInFront && !insightsTabInFront
-                let onScreen = appIsInFront && insightsTabInFront
+                // Only a real reflection is announced at once: a banner can't be replaced after it
+                // shows, so the fallback keeps the hour, and the real one made later replaces it.
+                let real = !InsightService.isUngroundedFallback(text)
+                let tellNow = real && appIsInFront && !insightsTabInFront
+                let onScreen = real && appIsInFront && insightsTabInFront
                 #else
                 let tellNow = false, onScreen = false
                 #endif
