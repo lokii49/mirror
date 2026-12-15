@@ -106,7 +106,9 @@ final class ModelDownloadManager: NSObject {
     /// from a first-ever install.
     private static let lastInstalledModelFileNameKey = "mirror.modelDownload.lastInstalledModelFileName"
 
-    private(set) var state: ModelDownloadState = .notStarted
+    private(set) var state: ModelDownloadState = .notStarted {
+        didSet { updateScreenAwake() }
+    }
     /// True when this launch detected a different modelFileName than the one last
     /// installed — i.e. the app shipped a new/updated LLM and the old file was
     /// cleared out. Stays true (across relaunches) until a fresh download completes,
@@ -229,6 +231,24 @@ final class ModelDownloadManager: NSObject {
         task = new
         taskIsInFront = inFront
         new.resume()
+        updateScreenAwake()
+    }
+
+    /// Managers that are holding the screen awake for a transfer in the ordinary session.
+    private static var screenAwakeHolders: Set<String> = []
+
+    /// iPhone/iPad: the screen stays awake while a transfer runs in the ordinary session.
+    /// Auto-Lock (30 s by default) would send the app to the background, and the rest of the
+    /// download to the slow background session. Only this flag's own holders clear it.
+    private func updateScreenAwake() {
+        #if os(iOS)
+        var hold = false
+        if taskIsInFront, task != nil, !moveInFlight, case .downloading = state { hold = true }
+        let id = spec.sessionIdentifier
+        guard hold != Self.screenAwakeHolders.contains(id) else { return }
+        if hold { Self.screenAwakeHolders.insert(id) } else { Self.screenAwakeHolders.remove(id) }
+        UIApplication.shared.isIdleTimerDisabled = !Self.screenAwakeHolders.isEmpty
+        #endif
     }
 
     /// Moves a running transfer to the other session when the app leaves or returns to the
@@ -239,6 +259,7 @@ final class ModelDownloadManager: NSObject {
         guard let moving = task, !moveInFlight, !pauseInFlight, taskIsInFront != wantsFrontSession,
               case .downloading = state else { return }
         moveInFlight = true
+        updateScreenAwake()
         moveGeneration += 1
         let generation = moveGeneration
         // Time to get the resume data and start the other task after the app left the screen.
@@ -534,6 +555,9 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
             // The task itself, not its identifier: the two sessions number their tasks separately.
             guard let current = self.task, ObjectIdentifier(current) == id, !self.moveInFlight else { return }
             self.showProgress(written: written, expected: expected)
+            // Bytes are arriving in the background session while the app is on screen (after a
+            // network drop): back to the ordinary session.
+            if !self.taskIsInFront { self.moveTransfer() }
         }
     }
 
@@ -588,6 +612,19 @@ extension ModelDownloadManager: URLSessionDownloadDelegate {
         let id = ObjectIdentifier(task)
         Task { @MainActor in
             guard !self.moveInFlight, self.task.map({ ObjectIdentifier($0) == id }) ?? true else { return }
+            // The ordinary session gives up when the connection drops. The background session
+            // waits for the network by itself, so the transfer carries on there instead of
+            // stopping at Try Again; it moves back the next time the app comes to the front.
+            if let current = self.task, ObjectIdentifier(current) == id, self.taskIsInFront,
+               case .downloading = self.state, nsError.domain == NSURLErrorDomain {
+                let resumed = data.map { self.session.downloadTask(withResumeData: $0) } ?? self.session.downloadTask(with: self.spec.sourceURL)
+                if data == nil { self.showProgress(written: 0, expected: self.lastBytesExpected) }
+                self.task = resumed
+                self.taskIsInFront = false
+                resumed.resume()
+                self.updateScreenAwake()
+                return
+            }
             self.task = nil
             self.storeResumeData(data)
             self.state = .failed(nsError.localizedDescription)
