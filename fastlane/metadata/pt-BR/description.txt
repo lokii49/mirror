@@ -1,8 +1,8 @@
-Um diário privado com IA que roda no seu iPhone. O que você escreve nunca é enviado a um servidor, e cada reflexão parte de uma frase que você realmente escreveu.
+Um diário privado com IA que roda no seu iPhone. O que você escreve nunca é enviado para nós nem para um serviço de IA, e cada reflexão parte de uma frase que você realmente escreveu.
 
 POR QUE O MIRRORNOTES É DIFERENTE
 
-• A IA fica no seu aparelho. Reflexões, resumos e respostas são criados no seu iPhone, não na nuvem. O texto do seu diário nunca sai dos seus aparelhos.
+• A IA fica no seu aparelho. Reflexões, resumos e respostas são criados no seu iPhone, não na nuvem. O texto do seu diário nunca é enviado para nós.
 • Ele cita você, palavra por palavra. A reflexão diária mostra uma frase da sua própria entrada e depois uma linha sobre como o dia parece. Não inventa o que você nunca disse.
 • Escrever é grátis, para sempre. Entradas ilimitadas, todo o seu histórico, a busca e a sincronização com o iCloud não custam nada. Você paga só pelos recursos de IA.
 

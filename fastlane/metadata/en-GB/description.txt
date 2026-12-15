@@ -1,8 +1,8 @@
-A private journal with AI that runs on your iPhone. Your writing is never sent to a server, and every reflection starts from a sentence you actually wrote.
+A private journal with AI that runs on your iPhone. Your writing is never sent to us or to an AI service, and every reflection starts from a sentence you actually wrote.
 
 WHY MIRRORNOTES IS DIFFERENT
 
-• The AI is on your device. Reflections, digests and answers are made on your iPhone, not in the cloud. Your journal text never leaves your devices.
+• The AI is on your device. Reflections, digests and answers are made on your iPhone, not in the cloud. Your journal text is never sent to us.
 • It quotes you, word for word. A daily reflection shows a sentence from your own entry, then one line about how the day reads. It does not invent things you never said.
 • Writing is free, forever. Unlimited entries, your whole history, search and iCloud sync cost nothing. You pay only for the AI layer.
 

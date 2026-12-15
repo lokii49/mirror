@@ -1,15 +1,15 @@
-Ein privates Tagebuch mit KI, die auf deinem iPhone läuft. Dein Text wird nie an einen Server gesendet, und jede Reflexion beginnt mit einem Satz, den du wirklich geschrieben hast.
+Ein privates Tagebuch mit KI, die auf deinem iPhone läuft. Dein Text wird nie an uns oder an einen KI-Dienst gesendet, und jede Reflexion beginnt mit einem Satz, den du wirklich geschrieben hast.
 
 WAS MIRRORNOTES ANDERS MACHT
 
-• Die KI läuft auf deinem Gerät. Reflexionen, Rückblicke und Antworten entstehen auf deinem iPhone, nicht in der Cloud. Dein Tagebuchtext verlässt deine Geräte nie.
+• Die KI läuft auf deinem Gerät. Reflexionen, Rückblicke und Antworten entstehen auf deinem iPhone, nicht in der Cloud. Dein Tagebuchtext wird nie an uns gesendet.
 • Es zitiert dich, Wort für Wort. Eine tägliche Reflexion zeigt einen Satz aus deinem eigenen Eintrag und dann eine Zeile dazu, wie der Tag wirkt. Nichts wird erfunden, was du nie gesagt hast.
 • Schreiben ist kostenlos, für immer. Unbegrenzte Einträge, dein gesamter Verlauf, Suche und iCloud-Sync kosten nichts. Du zahlst nur für die KI-Funktionen.
 
 SCHREIBE, WIE DU WILLST
 
 • Text, Fotos, Sprachnotizen mit Transkript und gescannte Seiten
-• Stimmungs-Labels und ein täglicher Stimmungs-Check-in mit einem Tipp
+• Stimmungs-Labels und ein täglicher Stimmungs-Check-in mit einem Fingertipp
 • Vorlagen für Dankbarkeit, Morgenseiten, Abendrückblick und mehr
 • Tags, Sammlungen, gespeicherte Ansichten und Links zwischen Einträgen
 • Jeden Tag ein neuer Schreibimpuls
