@@ -23,12 +23,18 @@
 Shipped in 3.1.10/3.1.11 and removed from this list: collection icon/colour pickers, Ask in a collection, Mac sidebar collections and saved views, Mac Today streak/week mood/Log Mood, Mac timed check-in, Mac hover/keyboard/focus pass, one New Entry window, Japanese search split, the 2026-12-09 audit fixes and mockup batch (paywall when plans can't load, trial line, quiet purchases, Ask tile, large text, backup times, lapsed Ask). Mac daily word goal shipped in 3.1.8; Brain View has trackpad pinch and pan (`BrainSceneView.magnify(with:)`, `scrollWheel(with:)`); the Daily Reflection widget says "DAILY REFLECTION" (`mirror/Widget/DailyNudgeWidget.swift`; the old "DAILY NUDGE" catalog keys are unused).
 
 ### Code, unblocked
-- `EntryFiltersUITests.testClassicCombinedFilters` fails on the 14 Pro: the pinned switch sits cut off at the filter sheet's bottom edge and its tap doesn't land.
 - Mac tests: `macNightlyIsDue`, `MacQuickCaptureModel`, `MacGlobalHotKey`, the Mac reader and PDF export are untested (`mirrorTests` is iOS-only).
 - `DailyReflectionTimingTests` skip silently without a model; five screenshot-only tests assert nothing; `DocumentScannerTests` hangs when the phone locks.
 - `NoteEditorRenderCostTests` stops at 10k characters; reader and Mac thumbnails for unreadable photos unchecked.
 - Retrieval rig: measure it/pt/ru/ko/zh. To replace the hosted embedding model, publish a new path and SHA, never the same URL.
-- Stale `"DAILY NUDGE"` / "Your nudge arrives soon…" keys in the widget catalog: no Swift uses them; remove.
+
+### First session (found 2026-12-15, a read of the Free first-run path)
+Fixed in 3.1.12: the first reflection waited for the reminder time (8 PM by default); nothing started after the Gemma download finished; the first-reflection notice came a day late.
+Still open:
+- A Free user's one reflection leaves the Today card once it is no longer current (they wrote the next day): the card shows the Core lock, the reflection is only in the past list, and the first-reflection paywall never shows because the card never reaches loaded.
+- The first-reflection paywall is presented only from Insights. Someone who never opens that tab never sees it. A tab badge or an in-app notice needs a mockup first.
+- A first generation that throws leaves no Try Again on the card; it is retried once per visit to Insights and on app-active.
+- `EntryFiltersUITests.testClassicCombinedFilters` still fails at the pinned switch (iPhone 17e simulator too); scrolling the row fully into view did not fix it, cause unknown.
 
 ### Reflections and AI (every item here is [rig])
 - FM quoting the prompt's `Mood: X. Source: written entry.` line (19% fallback on round 12's held-out cases vs 3.6% in CLAUDE.md).

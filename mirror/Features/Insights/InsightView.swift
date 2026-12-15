@@ -225,6 +225,13 @@ struct InsightView: View {
                 await viewModel.loadWeeklyDigest(entries: entries, insights: insights, context: modelContext)
             }
         }
+        .onChange(of: ModelDownloadManager.shared.state == .installed) { _, installed in
+            guard installed else { return }
+            Task {
+                await viewModel.modelInstalled(entries: entries, insights: insights, context: modelContext)
+                await viewModel.loadWeeklyDigest(entries: entries, insights: insights, context: modelContext)
+            }
+        }
         .onChange(of: InsightGenerationCoordinator.shared.isInFlight("nudge_\(DateHelpers.dayIdentifier(for: Date()))")) { _, inFlight in
             // A nudge generation that throws inserts no row, so insights.count never changes —
             // without this, a .loading card derived from the in-flight flag would stick forever.

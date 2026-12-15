@@ -1,0 +1,3 @@
+• Your first reflection now arrives as soon as you have written three entries. It used to wait for your reminder time.
+• On phones that download the on-device AI model, your reflection starts by itself once the download finishes.
+• The “first reflection is ready” notice now comes right away, not a day later.

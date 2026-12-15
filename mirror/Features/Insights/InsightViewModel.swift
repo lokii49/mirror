@@ -88,8 +88,28 @@ final class InsightViewModel {
     // Cache-read-only: generation happens in mirrorApp.preGenerateInsightsIfNeeded (app-active)
     // and the nightly BGProcessingTask. Views never trigger LLM directly.
 
+    private var firstReflectionKickTried = false
+    /// The model just finished installing: the card re-reads its state and a first reflection
+    /// may start (before, "reopen this screen to generate" did nothing).
+    func modelInstalled(entries: [Entry], insights: [Insight], context: ModelContext) async {
+        firstReflectionKickTried = false
+        await loadNudge(entries: entries, insights: insights, context: context)
+    }
+
     func loadNudge(entries: [Entry], insights: [Insight], context: ModelContext) async {
-        let newState = resolvedNudgeState(entries: entries, insights: insights)
+        var newState = resolvedNudgeState(entries: entries, insights: insights)
+        // No real reflection has ever been made and nothing is running: the first one doesn't wait
+        // for the reminder time, so start it instead of showing "generates at 8:00 PM". Same entry
+        // point and gates as app-active and save; once per visit (and again after the model is
+        // installed), so a run that throws can't loop.
+        if case .pendingNightlyGeneration = newState, !firstReflectionKickTried,
+           !insights.contains(where: { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }) {
+            firstReflectionKickTried = true
+            nudgeState = .loading
+            await mirrorApp.runDailyNudgeIfNeeded(context: context)
+            let fresh = (try? context.fetch(FetchDescriptor<Insight>())) ?? insights
+            newState = resolvedNudgeState(entries: entries, insights: fresh)
+        }
         // Both entries.count and insights.count onChange fire in the same frame,
         // producing two back-to-back synchronous calls. Only write if state actually changed
         // to avoid "tried to update multiple times per frame" warnings.

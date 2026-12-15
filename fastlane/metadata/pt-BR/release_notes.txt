@@ -1,10 +1,3 @@
-• O widget Escrita rápida e o horário do lembrete diário de escrita agora são grátis em todos os planos.
-• Com o bloqueio do app ativado, os widgets mostram seus números e humores, mas não suas palavras.
-• Excluir tudo avisa quando o iCloud também for limpo.
-• Se seu plano acabar, suas respostas anteriores de Perguntar continuam legíveis.
-• No Core, você vê quantas perguntas restam neste mês.
-• Escrever: ao editar uma entrada, Cancelar guarda suas alterações como rascunho, e uma entrada nova mostra “Agora” até você escolher uma data.
-• Seus dados mostra seu último envio ao iCloud e o backup do dispositivo.
-• Os alertas de humor chegam uma vez por sequência de dias difíceis, não toda noite.
-• Textos maiores: o calendário, os cartões de Percepções, a barra de seleção e a tela de planos agora cabem.
-• Correções: no iPad, Editar na entrada ao lado da lista volta a abrir o editor; duas formas de Escrever perder texto, avisos de “pronto” que se repetiam, o botão de Notificações e cópias restauradas de entradas.
+• Sua primeira reflexão agora chega assim que você escreve três entradas. Antes ela esperava o horário do lembrete.
+• Nos iPhones que baixam o modelo de IA do aparelho, a reflexão começa sozinha quando o download termina.
+• O aviso de que a primeira reflexão está pronta agora chega na hora, e não um dia depois.

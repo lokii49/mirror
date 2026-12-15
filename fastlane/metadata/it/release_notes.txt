@@ -1,10 +1,3 @@
-• Il widget Scrittura rapida e l'orario del promemoria di scrittura quotidiano ora sono gratis con ogni piano.
-• Con il blocco app attivo, i widget mostrano i tuoi numeri e i tuoi stati d'animo, ma non le tue parole.
-• Elimina tutto ti avvisa quando anche iCloud è stato svuotato.
-• Se il tuo piano termina, puoi ancora leggere le risposte passate di Chiedi.
-• Con Core vedi quante domande ti restano questo mese.
-• Scrivi: quando modifichi una voce, Annulla conserva le modifiche come bozza, e una nuova voce mostra «Adesso» finché non scegli una data.
-• I tuoi dati mostra l'ultimo caricamento su iCloud e il backup del dispositivo.
-• Gli avvisi sull'umore arrivano una volta per serie di giornate difficili, non ogni sera.
-• Testo più grande: il calendario, le schede di Approfondimenti, la barra di selezione e la schermata dei piani ora ci stanno.
-• Correzioni: su iPad, Modifica nella voce accanto all'elenco apre di nuovo l'editor; due modi in cui Scrivi poteva perdere testo, notifiche «pronto» che si ripetevano, l'interruttore Notifiche e le copie ripristinate delle voci.
+• La tua prima riflessione arriva ora appena hai scritto tre voci. Prima aspettava l'ora del promemoria.
+• Sugli iPhone che scaricano il modello di IA locale, la riflessione parte da sola al termine del download.
+• L'avviso «la prima riflessione è pronta» arriva ora subito, non un giorno dopo.

@@ -709,6 +709,12 @@ struct mirrorApp: App {
         return (c.hour ?? 0, c.minute ?? 0) >= (hour, minute)
     }
 
+    /// Whether an automatic run should hold back until the reflection time. The first real
+    /// reflection never waits; every later one does.
+    static func waitsForReflectionTime(_ now: Date, hasHadRealReflection: Bool, hour: Int, minute: Int, calendar: Calendar = .current) -> Bool {
+        hasHadRealReflection && !isAtOrPastReflectionTime(now, hour: hour, minute: minute, calendar: calendar)
+    }
+
     /// Today's real reflection allows one more (InsightService.allowsAnotherReflectionToday),
     /// judged from today's readable entries and the last failed extra attempt. Only today's
     /// entries are fetched (and decrypted). "Today" is the journal day (from 4 AM): writing just
@@ -894,9 +900,11 @@ struct mirrorApp: App {
 
         // Respect the user's preferred nudge time so a full day of writing informs the reflection.
         // Nightly background tasks bypass this gate — they're the fallback for users who never
-        // opened the app at their preferred hour.
+        // opened the app at their preferred hour. The first real reflection never waits either:
+        // someone who writes their third entry at 2 PM was shown "generates at 8:00 PM" and got
+        // nothing that session (2026-12-15); the hour is for the daily rhythm after it.
         if !bypassTimeGate {
-            guard isAtOrPastReflectionTime(Date(), hour: NotificationService.nudgeHour(), minute: NotificationService.nudgeMinute()) else {
+            guard !waitsForReflectionTime(Date(), hasHadRealReflection: hasSeenFirst, hour: NotificationService.nudgeHour(), minute: NotificationService.nudgeMinute()) else {
                 #if DEBUG
                 print("[nudge] blocked: before-nudge-hour")
                 #endif
@@ -1012,7 +1020,9 @@ struct mirrorApp: App {
                 // here twice. Harmless — scheduleFirstNudgeHook replaces its one pending request
                 // by a fixed identifier rather than adding a second, so this only ever re-arms
                 // the same one-time notification, never duplicates it.
-                await NotificationService.scheduleFirstNudgeHook(hour: hour, minute: minute)
+                // Made while the person is in the app (they are usually on Entries, just after
+                // saving): tell them now. The hour is kept for one made in the background.
+                await NotificationService.scheduleFirstNudgeHook(hour: hour, minute: minute, now: appIsInFront)
             }
         } catch {
             #if DEBUG
