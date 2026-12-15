@@ -35,7 +35,8 @@ Still open:
 - The first-reflection paywall is presented only from Insights. Someone who never opens that tab never sees it. A tab badge or an in-app notice needs a mockup first.
 - On a phone without Apple Intelligence (most iPhones), nothing outside the Insights tab says the AI model must be downloaded: someone who writes three entries and stays on Write or Entries gets no reflection and no hint. Belongs in 3.1.13 beside import.
 - A first generation that throws leaves no Try Again on the card; it is retried once per visit to Insights and on app-active.
-- `EntryFiltersUITests.testClassicCombinedFilters` still fails at the pinned switch (iPhone 17e simulator too); scrolling the row fully into view did not fix it, cause unknown.
+- **Gemma download speed on a phone, cause unknown (measured 2026-12-15, iPhone 14 Pro, Wi-Fi).** The real download ran at a steady 0.14 MB/s for the first 3.5 minutes in two runs (158 MB in 21 min; 31 MB in 3.5 min, then faster): about 90 minutes for the 806 MB at that pace. The same file from the same server reached a Mac on the same Wi-Fi at 9 to 10 MB/s, and the phone took the whole file from a Mac on the local network in under 80 s through the same background session. Not yet told apart: the phone's own connection (Low Data Mode, Private Relay, VPN), iOS pacing a background session, or the route to the server. Check on a second phone and network before sending traffic.
+- `EntryFiltersUITests.testClassicCombinedFilters` still fails at the pinned switch on the iPhone 17e simulator. "Pinned only" works when tapped alone in a one-switch test (2026-12-15), so the failure is in the test's long sequence, not in the filter.
 
 ### Reflections and AI (every item here is [rig])
 - FM quoting the prompt's `Mood: X. Source: written entry.` line (19% fallback on round 12's held-out cases vs 3.6% in CLAUDE.md).
