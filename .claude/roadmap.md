@@ -33,6 +33,7 @@ Fixed in 3.1.12: the first reflection waited for the reminder time (8 PM by defa
 Still open:
 - A Free user's one reflection leaves the Today card once it is no longer current (they wrote the next day): the card shows the Core lock, the reflection is only in the past list, and the first-reflection paywall never shows because the card never reaches loaded.
 - The first-reflection paywall is presented only from Insights. Someone who never opens that tab never sees it. A tab badge or an in-app notice needs a mockup first.
+- On a phone without Apple Intelligence (most iPhones), nothing outside the Insights tab says the AI model must be downloaded: someone who writes three entries and stays on Write or Entries gets no reflection and no hint. Belongs in 3.1.13 beside import.
 - A first generation that throws leaves no Try Again on the card; it is retried once per visit to Insights and on app-active.
 - `EntryFiltersUITests.testClassicCombinedFilters` still fails at the pinned switch (iPhone 17e simulator too); scrolling the row fully into view did not fix it, cause unknown.
 

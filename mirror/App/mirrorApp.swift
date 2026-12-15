@@ -709,6 +709,9 @@ struct mirrorApp: App {
         return (c.hour ?? 0, c.minute ?? 0) >= (hour, minute)
     }
 
+    /// iPhone/iPad: the Insights tab is the one on screen (set by InsightView).
+    @MainActor static var insightsTabInFront = false
+
     /// Whether an automatic run should hold back until the reflection time. The first real
     /// reflection never waits; every later one does.
     static func waitsForReflectionTime(_ now: Date, hasHadRealReflection: Bool, hour: Int, minute: Int, calendar: Calendar = .current) -> Bool {
@@ -1022,7 +1025,14 @@ struct mirrorApp: App {
                 // the same one-time notification, never duplicates it.
                 // Made while the person is in the app (they are usually on Entries, just after
                 // saving): tell them now. The hour is kept for one made in the background.
-                await NotificationService.scheduleFirstNudgeHook(hour: hour, minute: minute, now: appIsInFront)
+                // On Insights the card shows it, and on the Mac the Today page does: the hour there.
+                #if os(iOS)
+                let tellNow = appIsInFront && !insightsTabInFront
+                let onScreen = appIsInFront && insightsTabInFront
+                #else
+                let tellNow = false, onScreen = false
+                #endif
+                await NotificationService.scheduleFirstNudgeHook(hour: hour, minute: minute, now: tellNow, skip: onScreen)
             }
         } catch {
             #if DEBUG

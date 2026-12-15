@@ -1,3 +1,2 @@
 • Votre première réflexion arrive maintenant dès que vous avez écrit trois entrées. Avant, elle attendait l'heure de votre rappel.
-• Sur les iPhone qui téléchargent le modèle d'IA local, la réflexion démarre toute seule une fois le téléchargement terminé.
-• La notification « première réflexion prête » arrive maintenant tout de suite, et non un jour plus tard.
+• Petites corrections.

@@ -21,7 +21,7 @@ final class MirrorNotificationDelegate: NSObject, UNUserNotificationCenterDelega
         // isn't open (menu bar, New Entry window). With the main window open the app opens the
         // check-in itself (MacMoodCheckInTrigger), so the banner and the sheet never both show.
         let showsInForeground: Set<String> = Self.macCheckInHandledInApp
-            ? ["mirror.moodAlert", "mirror.firstNudge"] : ["mirror.moodAlert", "mirror.firstNudge", "mirror.moodCheckIn"]
+            ? ["mirror.moodAlert"] : ["mirror.moodAlert", "mirror.moodCheckIn"]
         #else
         // The first reflection is made while the person is elsewhere in the app (Entries, after
         // saving), so its one-time notice shows in front too.
@@ -231,10 +231,13 @@ enum NotificationService {
     /// `now`: the reflection was just made with the app in front, so the notice shows right away
     /// as a banner (`willPresent` lets this id through). Before, a reflection made after the
     /// reminder time waited for that time on the next day.
-    static func scheduleFirstNudgeHook(hour: Int, minute: Int, now: Bool = false) async {
+    /// `skip`: the person is looking at the reflection as it appears (Insights in front), so no
+    /// notice is needed at all; a waiting one is still removed.
+    static func scheduleFirstNudgeHook(hour: Int, minute: Int, now: Bool = false, skip: Bool = false) async {
         guard await isAuthorized() else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [firstNudgeID])
+        if skip { return }
 
         let content = UNMutableNotificationContent()
         content.title = title

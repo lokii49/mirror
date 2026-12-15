@@ -1,3 +1,2 @@
 • Deine erste Reflexion kommt jetzt, sobald du drei Einträge geschrieben hast. Bisher wartete sie auf deine Erinnerungszeit.
-• Auf iPhones, die das KI-Modell fürs Gerät laden, startet deine Reflexion von selbst, sobald der Download fertig ist.
-• Der Hinweis „Erste Reflexion ist bereit“ kommt jetzt sofort, nicht erst einen Tag später.
+• Kleine Korrekturen.
