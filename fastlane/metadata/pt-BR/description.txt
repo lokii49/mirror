@@ -1,19 +1,49 @@
-MirrorNotes é um diário privado para escrever, refletir e entender seus padrões ao longo do tempo.
+Um diário privado com IA que roda no seu iPhone. O que você escreve nunca é enviado a um servidor, e cada reflexão parte de uma frase que você realmente escreveu.
 
-Registre pensamentos diários com anotações escritas, marcadores de humor, fotos e notas de voz. Navegue pelo seu histórico, pesquise anotações antigas e volte a momentos importantes sempre que precisar.
+POR QUE O MIRRORNOTES É DIFERENTE
 
-MirrorNotes também ajuda você a refletir com insights privados baseados em IA, incluindo estímulos diários, resumos semanais, linhas do tempo de humor e relatórios mensais. O conteúdo do seu diário é projetado para permanecer privado, com processamento local para os recursos de reflexão e armazenamento criptografado para suas anotações pessoais.
+• A IA fica no seu aparelho. Reflexões, resumos e respostas são criados no seu iPhone, não na nuvem. O texto do seu diário nunca sai dos seus aparelhos.
+• Ele cita você, palavra por palavra. A reflexão diária mostra uma frase da sua própria entrada e depois uma linha sobre como o dia parece. Não inventa o que você nunca disse.
+• Escrever é grátis, para sempre. Entradas ilimitadas, todo o seu histórico, a busca e a sincronização com o iCloud não custam nada. Você paga só pelos recursos de IA.
 
-Recursos:
-  • Escreva anotações de diário privadas
-  • Adicione marcadores de humor, fotos e notas de voz
-  • Navegue e pesquise seu histórico de anotações
-  • Veja reflexões diárias e resumos semanais
-  • Explore tendências de humor e relatórios mensais
-  • Faça perguntas sobre os padrões do seu diário
-  • Encontre entradas pelo significado com a busca inteligente opcional no dispositivo
-  • Sincronize em modo privado com o iCloud
-  • Proteja sua escrita com armazenamento criptografado
+ESCREVA DO SEU JEITO
 
-MirrorNotes foi feito para quem busca um lugar calmo e privado para pensar, sem plateia.
-https://mirrornotes.org/terms.html
+• Texto, fotos, notas de voz com transcrição e páginas escaneadas
+• Etiquetas de humor e um registro diário de humor com um toque
+• Modelos de gratidão, páginas matinais, revisão da noite e mais
+• Tags, coleções, visualizações salvas e links entre entradas
+• Uma nova sugestão de escrita todo dia
+• Widget de escrita rápida na Tela de Início e na Tela Bloqueada, Siri e Atalhos
+
+OLHE PARA TRÁS
+
+• Busca de texto completo em tudo o que você escreveu
+• Calendário, sequências e “Neste dia”
+• Lixeira, rascunhos e limpeza de duplicados
+
+ENTENDA SEUS PADRÕES (CORE E DEEP)
+
+• Reflexão diária: suas próprias palavras, devolvidas a você. A primeira é grátis, depois de três entradas.
+• Perguntar: faça uma pergunta ao seu diário e receba uma resposta feita com suas próprias frases
+• Resumo semanal todo domingo
+• Relatório mensal detalhado, Linha do tempo de humor, Padrões e Retrospectiva do ano
+• Mapa mental: um mapa dos temas que sempre voltam
+• Alertas de humor depois de vários dias difíceis
+• Widgets para sua reflexão diária e seu humor
+
+PRIVADO POR PRINCÍPIO
+
+• Sem conta e sem cadastro
+• As entradas são criptografadas no seu aparelho
+• Sincronização e backup pelo seu próprio iCloud
+• Bloqueio do app com Face ID
+• Exporte seu diário quando quiser
+
+Também no Mac e no Apple Watch. Disponível em 10 idiomas.
+
+ASSINATURAS
+
+O MirrorNotes é grátis para baixar e escrever é grátis. Core e Deep adicionam os recursos de IA, por mês ou por ano, com 7 dias de teste grátis para novos assinantes. O pagamento é cobrado na sua Conta Apple. A assinatura é renovada automaticamente, a menos que seja cancelada pelo menos 24 horas antes do fim do período atual. Gerencie ou cancele nos ajustes da sua Conta Apple.
+
+Termos: https://mirrornotes.org/terms.html
+Privacidade: https://mirrornotes.org/privacy.html

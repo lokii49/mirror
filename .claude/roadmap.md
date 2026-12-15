@@ -11,7 +11,7 @@
 | | Status |
 |---|---|
 | iOS 3.1.11 (57) / Mac 1.1.11 (57) | Live (owner, 2026-12-15). Merged to `main` (PR #61, 4715dd8). Website Free list now names the Quick Write widget (d354920, deployed 2026-12-15). |
-| 3.1.12 | Branch `3.1.12`, only the bump (5c4d954, build 58). Nothing user-visible planned yet. Xcode Cloud "CI" watches `3.1.12` only (2026-12-15). |
+| 3.1.12 | Branch `3.1.12` (bump 5c4d954, build 58). A small release: the rewritten App Store listing (all 10 languages plus en-US, Health & Fitness category, screenshots leading with the reflection) and bug fixes. Import from other journals (Day One, Apple Journal) is planned for 3.1.13. Xcode Cloud "CI" watches `3.1.12` only (2026-12-15). |
 | Paid tiers | On since 3.1.8 (15 Nov 2026). Tier from RevenueCat only. |
 | Owner check due | First real Sunday-evening weekly digest (13 Dec 2026): look at it. |
 | Downloads | Unknown. Pull App Analytics before growth spend. |
@@ -47,7 +47,7 @@ Shipped in 3.1.10/3.1.11 and removed from this list: collection icon/colour pick
 - Export: open the exported package in Obsidian and Notion and document fidelity limits. No compatibility claims before that.
 - Website Core list still says "Home screen widgets" (Quick Write is now Free): reword or keep.
 - Portfolio integration (MirrorNotes + TinyAct + Timer): 5 decisions open (doc outside the repo: `mirror-workspace/.claude/portfolio-integration.md`).
-- 3.1.12 needs a user-visible feature before it ships.
+- 3.1.13: import from other journals. First check, with the existing archive import on the dev bundle, that entries with old dates unlock and feed the first reflection.
 
 ### Stretch
 - Source citations for Ask, digest and report (audit existing source metadata first; quotes must match the source).
