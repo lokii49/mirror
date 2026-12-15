@@ -57,13 +57,35 @@ final class FirstReflectionUITests: XCTestCase {
         // Stay off Insights while it is made, as a new user would be.
         let insightsTab = app.tabBars.buttons["Insights"]
         XCTAssertTrue(insightsTab.waitForExistence(timeout: 10))
-        sleep(60)
+        // With notifications allowed, the one-time notice shows as a banner while the person is
+        // off Insights. Required only when the run asks for it (`TEST_RUNNER_EXPECT_BANNER=1`,
+        // a phone whose copy has permission); the simulator copy has none.
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let banner = springboard.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS[c] %@", "noticed something in your first entries")).firstMatch
+        let expectBanner = ProcessInfo.processInfo.environment["EXPECT_BANNER"] == "1"
+        let wait = Date().addingTimeInterval(expectBanner ? 150 : 60)
+        var bannerSeen = false
+        while Date() < wait {
+            if banner.exists { bannerSeen = true; break }
+            usleep(500_000)
+        }
+        if bannerSeen {
+            let bannerShot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            bannerShot.name = "first reflection banner"
+            bannerShot.lifetime = .keepAlways
+            add(bannerShot)
+            sleep(8)   // let it leave before the tab tap
+        }
+        if expectBanner { XCTAssertTrue(bannerSeen, "the first-reflection banner shows while off Insights") }
         insightsTab.tap()
         if app.staticTexts["AI model needed"].waitForExistence(timeout: 3) { throw XCTSkip("no on-device model here") }
         let reflection = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You wrote")).firstMatch
         let fallback = app.staticTexts["Couldn't confirm this reflection"]
-        let deadline = Date().addingTimeInterval(90)
-        while Date() < deadline, !reflection.exists, !fallback.exists { usleep(500_000) }
+        // Already made by the save: opening Insights would start one too, so only a card that is
+        // there within a few seconds proves the save did it.
+        let deadline = Date().addingTimeInterval(5)
+        while Date() < deadline, !reflection.exists, !fallback.exists { usleep(250_000) }
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "first reflection after third save"
         shot.lifetime = .keepAlways
