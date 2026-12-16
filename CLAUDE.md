@@ -48,10 +48,10 @@ iOS (SwiftUI + SwiftData)
 | Ask (15x/month) | ✗ | ✓ | ✗ |
 | Ask (unlimited) | ✗ | ✗ | ✓ |
 | Weekly Digest | ✗ | ✓ | ✓ |
-| Home screen widgets (Quick Write, Still Open's "+" and the controls: every plan, owner 2026-12-09) | ✗ | ✓ | ✓ |
+| Home screen widgets (Quick Write, Still Open's "+" and the controls: every plan) | ✗ | ✓ | ✓ |
 | Monthly Deep Report | ✗ | ✗ | ✓ |
 | Mood Timeline + full analytics | ✗ | ✗ | ✓ |
-| Mood Alerts (3 consecutive negatives) | ✗ | ✗ | ✓ |
+| Mood Alerts (3 most recent days with a mood reading negative) | ✗ | ✗ | ✓ |
 
 **Free tier principle**: "Your data is always yours. You pay for the AI layer. Never punish free users for writing." Free users get ALL their entries, ALL history, forever. No 30-day limit.
 
@@ -65,7 +65,7 @@ App Store Connect products:
 - `mirror_deep_monthly` — $11.99/mo, 7-day free trial
 - `mirror_deep_yearly` — $69.99/yr (~51% savings), 7-day free trial
 
-Those are the US prices, scheduled in App Store Connect to start 2026-10-18 (owner, 2026-10-17; before that: $2.99 / $29.99 / $4.99 / $49.99, which had only a 16% annual discount against the category's 30–55%). **Every other storefront has a custom price, not Apple's equalization**: territories sit in five purchasing-power bands (World Bank price level, capped by income), each band a USD target that Apple's own equalization turns into the local point. B1 (US, UK, DE, CA, AU, …) = the US prices; B5 (India, Nigeria, Egypt, Pakistan, Vietnam, …) = Core $1.99 / $12.99, Deep $2.99 / $17.99, so India is ₹199 / ₹1,299 Core and ₹299 / ₹1,999 Deep. The anchor was chosen so India lands on ₹199 / ₹299 monthly. Apple does **not** auto-adjust custom prices for FX or tax changes, so the table is re-run about yearly. Plan, per-territory table with payouts, and the scripts that regenerate and write it live outside the repo in `mirror-workspace/marketing/pricing/`. Group levels: both Deep = 1, both Core = 2 (fixed 2026-10-17; they had been price-ordered 1–4). **The yearly products' "monthly payment plan" (Apple's pay-the-annual-price-in-12-instalments option, `planType: MONTHLY`) is turned off** (owner, 2026-10-17): it had been on in 173 territories with the instalment set equal to the plain monthly price, and Apple requires instalment × 12 to stay within about 1.0–1.2× the upfront yearly price, which blocked the yearly price change in 231 territories. The plain monthly products cover monthly payers. Re-enabling it is a deliberate product decision (set the instalment near upfront ÷ 12 per band); the territory lists it had are backed up with the pricing scripts.
+Those are the US prices. Every other storefront has its own price, set in App Store Connect (custom per territory, not Apple's equalization, so it doesn't follow FX or tax changes by itself). The pricing plan and the scripts that write it live outside this repo. Group levels: both Deep = 1, both Core = 2. The yearly products' monthly payment plan (`planType: MONTHLY`) is off; turning it on is a product decision, with the instalment near upfront ÷ 12.
 
 All four are in one subscription group ("MirrorNotes"), so an upgrade replaces the old plan, and Apple gives **one free trial per Apple ID across all four**: after any trial, no other plan has one. The paywall promises the trial only when RevenueCat says the product is still eligible (`SubscriptionService.trialEligibleProductIDs`); copy anywhere (notice, release notes, App Store description) says "for new subscribers", never "every plan".
 
@@ -94,6 +94,8 @@ RevenueCat setup:
 **English reflections are shown with an app-picked second quote (since iOS 3.0.8 / Mac 1.0.1).** Where the app renders today's reflection (iOS card in both themes, Mac board, "How this was generated"), an English grounded reflection gets `You also wrote, "<sentence>"` before any hard-day tip: another whole sentence from the same day's entries, word for word, chosen by `InsightService.secondGroundedQuote` (longest whole sentence of at least 4 words ending in .!?…, no quote marks, not overlapping the main quote; nothing when there isn't one). No model writes or picks it. **It is never stored in `Insight.content`**: `reflectionWithAlsoQuote` builds it at display time, because reflections sync and 3.0.7 / Mac 1.0 and earlier would read a stored second quote with their old parsers (leaking it to the widget and lock screen). The widget, notifications and past-reflection rows show the stored text unchanged.
 
 **Reflection styles (since 3.1.0, branch `3.1.0`).** Settings > Journal > Reflection (Core only) picks how *today's* reflection reads in the app: Gentle (today's shape), Quiet (the verified quote only, plus the English second quote), Curious (the quote plus the app-built follow-up question; falls back to Gentle when the entry has nothing else to ask about). Nothing is model-written. Like the second quote it is display-time only: `InsightService.reflectionForDisplay` (in `ReflectionStyle.swift`) wraps `reflectionWithAlsoQuote`, `Insight.content` stays in the Gentle shape old versions parse, and the widget, notifications, past-reflection rows and "How this was generated" show the stored text. Per device (`@AppStorage("reflectionStyle")`), no CloudKit schema. A model-written style needs an llmrig round first: Plain and Question both FAILED round 12 (2026-10-09), so none is built; "Practical" (a tip on every day) was rejected because good and neutral days get no tip. Design: `mirror/.claude/3.1.0-reflection-styles.md`.
+
+**Model downloads use two sessions on iPhone/iPad (3.1.12, `ModelDownloadManager`).** While the app is on screen the transfer runs in an ordinary `URLSession`; when the app goes to the background it is cancelled for its resume data and continued in the background session (same identifier as before, so a download started by an older version is adopted), and moved back when the app returns (`moveTransfer`). Why: on an iPhone 14 Pro (2026-12-15) the background session alone ran at about 0.15 MB/s over the internet, from two different servers, against 11 to 13 MB/s for an ordinary session on the same Wi-Fi: about 90 minutes for Gemma instead of about one. A task is compared as an object, never by `taskIdentifier`, which is unique per session only. A download ended while on screen (a crash) starts over; one ended in the background is picked up. While a transfer runs in the ordinary session and bytes have arrived, the screen is kept awake (`updateScreenAwake`; not for a task still waiting for a connection): Auto-Lock's 30 s would otherwise send the rest to the slow session. When the ordinary session's task fails on the network, the transfer carries on in the background session, which waits for the connection, and moves back once bytes arrive with the app on screen. The card on iPhone/iPad says to keep MirrorNotes open (`ModelDownloadProgressPanel.backgroundHint`). The Mac keeps the background session alone (not measured there). Xcode Cloud can't check any of this; after a change here, run the download on a phone against the real server (full download, leave and return, pause and resume, finish in the background).
 
 Measure prompt changes off-device with `mirror/tools/llmrig` (README has method + numbers) before shipping them.
 
@@ -138,6 +140,11 @@ Entry 1:    3 onboarding questions + write first entry
 Entry 1-2:  No AI. Insights card: "First reflection unlocks after 3 entries" + "N more entries to go"
 Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entries, on any days
             (InsightViewModel.resolvedNudgeState + runDailyNudgeIfNeeded)
+            The first real reflection never waits for the reminder time (3.1.12,
+            `mirrorApp.waitsForReflectionTime`); later ones do. Made with the app in front, its
+            one-time notice shows right away as a banner (`scheduleFirstNudgeHook(now:)`; a real
+            reflection only: a fallback keeps the timed notice, which the real one replaces); once the
+            Gemma download finishes, the card re-reads and starts it (`InsightViewModel.modelInstalled`)
             → Show paywall AFTER first reflection ("this is what you get every day with Core"),
               once per device (`firstReflectionPaywallShown`, set when it appears; audit M2)
 7+ entries: Ask (AskState.minimumEntries = 7); weekly digest on Sundays once the week has 3 entries;
@@ -234,6 +241,8 @@ Feature ordering rationale: Daily Nudge first (easiest AI, highest emotional imp
 ## Commands
 
 **iOS**: Open `mirror.xcodeproj` (there is no `.xcworkspace` — SPM packages resolve inside the `.xcodeproj`). The llama.cpp wrapper is a **local package** at `mirror/Packages/SwiftLlama` (vendored from lokii49/swift-llama-cpp @ a79abb8, patched — see its `PATCHES.md`; never reintroduce a `print` of sampling config or prompts there: grammars contain journal sentences). Build/run via Xcode (iOS 17+ target required for SwiftData; Foundation Models path additionally needs iOS 26+ and an Apple Intelligence-eligible device, else falls back to Gemma).
+
+**The Mac app declares no Health access (App Review rejected Mac 1.1.11 (57) under 2.5.1, 2026-12-15).** The Health feature is iPhone-only, so the two Health usage texts are `[sdk=iphone*]` build settings and `HealthMoodWriter` imports HealthKit on iOS only. The shared `mirror/InfoPlist.xcstrings` still puts both keys (empty, with translations) into every platform's Info.plist, so the app target's last build phase, "Remove Health keys from the Mac app", deletes them from the Mac app's Info.plist and each `InfoPlist.strings` (user script sandboxing is off for that target because of it). After touching Info.plist keys or that catalog, check a Mac build: no `NSHealth*` in `Contents/Info.plist` or `Contents/Resources/*.lproj/InfoPlist.strings`, and `otool -L` shows no HealthKit.
 
 Command-line build check: `xcodebuild build -project mirror.xcodeproj -scheme mirror -destination 'generic/platform=iOS Simulator' -configuration Debug`
 
