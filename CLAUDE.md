@@ -48,10 +48,10 @@ iOS (SwiftUI + SwiftData)
 | Ask (15x/month) | ✗ | ✓ | ✗ |
 | Ask (unlimited) | ✗ | ✗ | ✓ |
 | Weekly Digest | ✗ | ✓ | ✓ |
-| Home screen widgets (Quick Write, Still Open's "+" and the controls: every plan, owner 2026-12-09) | ✗ | ✓ | ✓ |
+| Home screen widgets (Quick Write, Still Open's "+" and the controls: every plan) | ✗ | ✓ | ✓ |
 | Monthly Deep Report | ✗ | ✗ | ✓ |
 | Mood Timeline + full analytics | ✗ | ✗ | ✓ |
-| Mood Alerts (3 consecutive negatives) | ✗ | ✗ | ✓ |
+| Mood Alerts (3 most recent days with a mood reading negative) | ✗ | ✗ | ✓ |
 
 **Free tier principle**: "Your data is always yours. You pay for the AI layer. Never punish free users for writing." Free users get ALL their entries, ALL history, forever. No 30-day limit.
 
@@ -65,7 +65,7 @@ App Store Connect products:
 - `mirror_deep_monthly` — $11.99/mo, 7-day free trial
 - `mirror_deep_yearly` — $69.99/yr (~51% savings), 7-day free trial
 
-Those are the US prices, scheduled in App Store Connect to start 2026-10-18 (owner, 2026-10-17; before that: $2.99 / $29.99 / $4.99 / $49.99, which had only a 16% annual discount against the category's 30–55%). **Every other storefront has a custom price, not Apple's equalization**: territories sit in five purchasing-power bands (World Bank price level, capped by income), each band a USD target that Apple's own equalization turns into the local point. B1 (US, UK, DE, CA, AU, …) = the US prices; B5 (India, Nigeria, Egypt, Pakistan, Vietnam, …) = Core $1.99 / $12.99, Deep $2.99 / $17.99, so India is ₹199 / ₹1,299 Core and ₹299 / ₹1,999 Deep. The anchor was chosen so India lands on ₹199 / ₹299 monthly. Apple does **not** auto-adjust custom prices for FX or tax changes, so the table is re-run about yearly. Plan, per-territory table with payouts, and the scripts that regenerate and write it live outside the repo in `mirror-workspace/marketing/pricing/`. Group levels: both Deep = 1, both Core = 2 (fixed 2026-10-17; they had been price-ordered 1–4). **The yearly products' "monthly payment plan" (Apple's pay-the-annual-price-in-12-instalments option, `planType: MONTHLY`) is turned off** (owner, 2026-10-17): it had been on in 173 territories with the instalment set equal to the plain monthly price, and Apple requires instalment × 12 to stay within about 1.0–1.2× the upfront yearly price, which blocked the yearly price change in 231 territories. The plain monthly products cover monthly payers. Re-enabling it is a deliberate product decision (set the instalment near upfront ÷ 12 per band); the territory lists it had are backed up with the pricing scripts.
+Those are the US prices. Every other storefront has its own price, set in App Store Connect (custom per territory, not Apple's equalization, so it doesn't follow FX or tax changes by itself). The pricing plan and the scripts that write it live outside this repo. Group levels: both Deep = 1, both Core = 2. The yearly products' monthly payment plan (`planType: MONTHLY`) is off; turning it on is a product decision, with the instalment near upfront ÷ 12.
 
 All four are in one subscription group ("MirrorNotes"), so an upgrade replaces the old plan, and Apple gives **one free trial per Apple ID across all four**: after any trial, no other plan has one. The paywall promises the trial only when RevenueCat says the product is still eligible (`SubscriptionService.trialEligibleProductIDs`); copy anywhere (notice, release notes, App Store description) says "for new subscribers", never "every plan".
 
