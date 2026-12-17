@@ -52,6 +52,8 @@ enum FirstReflectionProgress {
 struct FirstReflectionProgressSection: View {
     let entries: [Entry]
     let topInset: CGFloat
+    /// iPhone/iPad's List wants a Section row; the Mac's column takes the card alone.
+    var inList = true
 
     @Query private var insights: [Insight]
     @Query private var collections: [JournalCollection]
@@ -86,15 +88,20 @@ struct FirstReflectionProgressSection: View {
     var body: some View {
         let reflections = realReflections
         if let stage = stage(reflections) {
-            Section {
-                FirstReflectionProgressCard(
-                    stage: stage,
-                    reflectionText: stage == .ready ? reflections.min(by: { $0.generatedAt < $1.generatedAt })?.content : nil,
-                    downloadState: manager.state,
-                    onLater: { downloadLater = true })
-                    .listRowInsets(EdgeInsets(top: topInset, leading: 16, bottom: 8, trailing: 16))
-                    .listRowSeparator(.hidden)
-                    .listRowBackground(Color.clear)
+            let card = FirstReflectionProgressCard(
+                stage: stage,
+                reflectionText: stage == .ready ? reflections.min(by: { $0.generatedAt < $1.generatedAt })?.content : nil,
+                downloadState: manager.state,
+                onLater: { downloadLater = true })
+            if inList {
+                Section {
+                    card
+                        .listRowInsets(EdgeInsets(top: topInset, leading: 16, bottom: 8, trailing: 16))
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                }
+            } else {
+                card
             }
         }
     }

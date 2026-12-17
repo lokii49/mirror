@@ -518,6 +518,10 @@ struct ContentView: View {
         .onReceive(NotificationCenter.default.publisher(for: .mirrorShowInsightsTab)) { _ in
             selectedTab = 2
             selectedSidebarItem = .insights
+            #if os(macOS)
+            // The Mac shows the reflection on Today; the sidebar selection may already say Insights.
+            macDestination = .today
+            #endif
         }
         // Read on Insights: Entries' "Your first reflection" card stops showing. Only while the
         // tab is open, so a reflection that lands behind another tab still gets the card.

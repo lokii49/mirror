@@ -2035,6 +2035,9 @@ extension EntriesTabView {
                 if UnreadableEntriesBanner.shouldShow(unreadableCount: snapshot.unreadableCount, dismissedCount: unreadableBannerDismissedCount) {
                     unreadableBanner(snapshot)
                 }
+                if entries.count <= FirstReflectionProgress.entryCountLimit {
+                    FirstReflectionProgressSection(entries: entries, topInset: 0, inList: false)
+                }
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
