@@ -138,6 +138,10 @@ Gated on entries, not days: a weak reflection before there's real writing causes
 ```
 Entry 1:    3 onboarding questions + write first entry
 Entry 1-2:  No AI. Insights card: "First reflection unlocks after 3 entries" + "N more entries to go"
+            Entries (where a save lands) shows the same count (3.1.13, `FirstReflectionProgress`,
+            journals of up to 10 entries); without Apple Intelligence it offers the model download
+            there (Download / Later, never started by itself); then "Your first reflection" until
+            the reflection is seen on Insights (within 3 days of it)
 Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entries, on any days
             (InsightViewModel.resolvedNudgeState + runDailyNudgeIfNeeded)
             The first real reflection never waits for the reminder time (3.1.12,

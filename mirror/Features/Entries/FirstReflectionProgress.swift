@@ -1,0 +1,170 @@
+import SwiftUI
+import SwiftData
+
+extension Notification.Name {
+    /// Entries' first-reflection card asks ContentView for the Insights tab.
+    static let mirrorShowInsightsTab = Notification.Name("mirror.showInsightsTab")
+}
+
+/// The first days on the Entries list (3.1.13, owner 2026-12-17): after a save the user lands on
+/// Entries, so the way to the first reflection is shown there: how many entries are still needed,
+/// the one-time model download on a device without Apple Intelligence (offered, never started by
+/// itself), and the reflection once it is made. Insights keeps its own cards; this only repeats
+/// them where people are.
+enum FirstReflectionProgress {
+    /// Entries at or under this count consider the card; a longer journal never pays for it.
+    static let entryCountLimit = 10
+    /// The ready card shows for a first reflection made in the last 3 days, until it's opened.
+    static let readyWindow: TimeInterval = 3 * 24 * 60 * 60
+    static let readySeenKey = "firstReflectionReadySeen"
+    static let downloadLaterKey = "firstReflectionDownloadLater"
+
+    enum Stage: Equatable {
+        /// 1 or 2 more readable entries needed; `offersDownload` when the model is missing.
+        case needsEntries(remaining: Int, offersDownload: Bool)
+        /// Three entries are in but the reflection waits for the model download.
+        case waitingForModel
+        /// The first real reflection exists and hasn't been opened.
+        case ready
+    }
+
+    /// nil: nothing to show.
+    static func stage(entryCount: Int, readableCount: Int, realReflectionDates: [Date], modelNeeded: Bool,
+                      downloadLater: Bool, downloadActive: Bool, readySeen: Bool, now: Date) -> Stage? {
+        guard entryCount > 0, entryCount <= entryCountLimit else { return nil }
+        if let first = realReflectionDates.min() {
+            guard !readySeen, now.timeIntervalSince(first) < readyWindow else { return nil }
+            return .ready
+        }
+        if readableCount < 3 {
+            return .needsEntries(remaining: 3 - readableCount, offersDownload: modelNeeded && (!downloadLater || downloadActive))
+        }
+        return modelNeeded ? .waitingForModel : nil
+    }
+
+    static func markReadySeen() {
+        UserDefaults.standard.set(true, forKey: readySeenKey)
+    }
+}
+
+/// The card's row in Entries' List, or nothing. Owns the Insight query so Entries itself doesn't
+/// re-render on insight changes; only built for a short journal (`entryCountLimit`).
+struct FirstReflectionProgressSection: View {
+    let entries: [Entry]
+    let topInset: CGFloat
+
+    @Query private var insights: [Insight]
+    @AppStorage(FirstReflectionProgress.readySeenKey) private var readySeen = false
+    @AppStorage(FirstReflectionProgress.downloadLaterKey) private var downloadLater = false
+    @State private var manager = ModelDownloadManager.shared
+
+    private var stage: FirstReflectionProgress.Stage? {
+        let realDates = insights
+            .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
+            .map(\.generatedAt)
+        let readable = entries.lazy.filter(InsightService.hasReadableContext).prefix(3).count
+        let active = ModelDownloadStage(manager.state) == .active || ModelDownloadStage(manager.state) == .failed
+        return FirstReflectionProgress.stage(
+            entryCount: entries.count, readableCount: readable, realReflectionDates: realDates,
+            modelNeeded: !LocalLLMService.isModelAvailable, downloadLater: downloadLater,
+            downloadActive: active, readySeen: readySeen, now: Date())
+    }
+
+    var body: some View {
+        if let stage {
+            Section {
+                FirstReflectionProgressCard(stage: stage, downloadState: manager.state, onLater: { downloadLater = true })
+                    .listRowInsets(EdgeInsets(top: topInset, leading: 16, bottom: 8, trailing: 16))
+                    .listRowSeparator(.hidden)
+                    .listRowBackground(Color.clear)
+            }
+        }
+    }
+}
+
+struct FirstReflectionProgressCard: View {
+    let stage: FirstReflectionProgress.Stage
+    let downloadState: ModelDownloadState
+    let onLater: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            switch stage {
+            case .needsEntries(let remaining, let offersDownload):
+                progressDots(done: 3 - remaining)
+                Text(remaining == 1 ? "1 more entry until your first reflection" : "\(remaining) more entries until your first reflection")
+                    .scaledFont(16, weight: .semibold, design: .default)
+                    .foregroundStyle(MirrorTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if offersDownload {
+                    downloadPart(showsLater: true)
+                } else {
+                    Text("It quotes something you wrote, word for word.")
+                        .scaledFont(14)
+                        .foregroundStyle(MirrorTheme.textSecondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            case .waitingForModel:
+                progressDots(done: 3)
+                Text("Your first reflection is waiting for the download")
+                    .scaledFont(16, weight: .semibold, design: .default)
+                    .foregroundStyle(MirrorTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                downloadPart(showsLater: false)
+            case .ready:
+                Text("YOUR FIRST REFLECTION")
+                    .scaledFont(12, weight: .semibold, design: .default)
+                    .kerning(0.8)
+                    .foregroundStyle(MirrorTheme.primary)
+                Text("It's ready on Insights, made from what you wrote.")
+                    .readingFont(size: 17)
+                    .foregroundStyle(MirrorTheme.textPrimary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Button {
+                    FirstReflectionProgress.markReadySeen()
+                    NotificationCenter.default.post(name: .mirrorShowInsightsTab, object: nil)
+                } label: {
+                    Text("Read it")
+                        .scaledFont(15, weight: .semibold, design: .default)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 20)
+                        .frame(minHeight: 44)
+                        .background(MirrorTheme.primary, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(16)
+        .inkSurface(cornerRadius: 18)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func progressDots(done: Int) -> some View {
+        HStack(spacing: 4) {
+            ForEach(0..<3, id: \.self) { index in
+                Capsule()
+                    .fill(index < done ? MirrorTheme.primary : MirrorTheme.inkBorder)
+                    .frame(width: 22, height: 4)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityLabel(Text("\(done) of 3 entries written"))
+    }
+
+    @ViewBuilder
+    private func downloadPart(showsLater: Bool) -> some View {
+        Text("Reflections are made on this device, never on a server. They need a one-time download, best on Wi-Fi.")
+            .scaledFont(14)
+            .foregroundStyle(MirrorTheme.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+        ModelDownloadStateControl()
+        if showsLater, ModelDownloadStage(downloadState) == .notStarted {
+            Button("Later", action: onLater)
+                .scaledFont(14, weight: .medium, design: .default)
+                .foregroundStyle(MirrorTheme.textSecondary)
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .buttonStyle(.plain)
+        }
+    }
+}

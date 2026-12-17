@@ -1221,6 +1221,13 @@ struct EntriesTabView: View {
                 }
             }
 
+            // The way to the first reflection, where a save lands (3.1.13).
+            if entries.count <= FirstReflectionProgress.entryCountLimit {
+                FirstReflectionProgressSection(
+                    entries: entries,
+                    topInset: firstUnderCalendar == nil || firstUnderCalendar == .filters ? 8 : 0)
+            }
+
             // Active filters row
             if filters.isActive || !searchText.isEmpty {
                 Section {

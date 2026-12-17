@@ -514,6 +514,11 @@ struct ContentView: View {
         .onAppear {
             if let url = MirrorOpenRequest.take() { openMirrorURL(url) }
         }
+        // Entries' first-reflection card: Insights without going through a link (no `openedByLink`).
+        .onReceive(NotificationCenter.default.publisher(for: .mirrorShowInsightsTab)) { _ in
+            selectedTab = 2
+            selectedSidebarItem = .insights
+        }
     }
 
     /// A `mirror://` link: widgets, controls, notifications.
