@@ -154,6 +154,11 @@ struct WriteSaveButton: View {
     let enabled: Bool
     let save: () -> Void
 
+    /// In iPhone Duo's vertical bar (where the system gives Save a round button about 48 pt wide).
+    @State private var inVerticalBar = false
+    /// What fits inside that round button: "Save" does, "Speichern" doesn't.
+    static let verticalBarLabelWidth: CGFloat = 40
+
     var body: some View {
         // Prominent only when enabled: a disabled prominent button is white on light grey in the
         // light appearance (14 Pro, 2026-11-06); the plain bordered style reads as off instead.
@@ -167,10 +172,25 @@ struct WriteSaveButton: View {
 
     private var button: some View {
         Button(action: save) {
-            Text("Save")
-                .textCase(nil)
-                .scaledFont(16, weight: .semibold, design: .default)
-                .padding(.horizontal, 4)
+            // The word where it fits; a check where it doesn't. iPhone Duo's vertical bar gives
+            // the item a fixed round button, which cut "Speichern", "Guardar", "Enregistrer" and
+            // "Сохранить" to their middle letters (2026-12-17).
+            // The bar offers the item any width it asks for, so the width is capped here, only
+            // in the vertical bar; everywhere else the label is as before.
+            ViewThatFits(in: .horizontal) {
+                Text("Save")
+                    .textCase(nil)
+                    .scaledFont(16, weight: .semibold, design: .default)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .padding(.horizontal, inVerticalBar ? 0 : 4)
+                Image(systemName: "checkmark")
+                    .scaledFont(16, weight: .semibold)
+            }
+            .frame(maxWidth: inVerticalBar ? Self.verticalBarLabelWidth : nil)
+            #if os(iOS)
+            .background(VerticalBarProbe(hasVerticalBar: $inVerticalBar))
+            #endif
         }
         .buttonBorderShape(.capsule)
         .tint(MirrorTheme.violet)
