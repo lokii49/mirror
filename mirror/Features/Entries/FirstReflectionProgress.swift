@@ -54,26 +54,44 @@ struct FirstReflectionProgressSection: View {
     let topInset: CGFloat
 
     @Query private var insights: [Insight]
+    @Query private var collections: [JournalCollection]
+    @State private var scope = InsightEntriesMemo()
     @AppStorage(FirstReflectionProgress.readySeenKey) private var readySeen = false
     @AppStorage(FirstReflectionProgress.downloadLaterKey) private var downloadLater = false
     @State private var manager = ModelDownloadManager.shared
 
-    private var stage: FirstReflectionProgress.Stage? {
-        let realDates = insights
-            .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
-            .map(\.generatedAt)
-        let readable = entries.lazy.filter(InsightService.hasReadableContext).prefix(3).count
+    private var realReflections: [Insight] {
+        insights.filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
+    }
+
+    /// The same model check as Insights' reflection card: Foundation Models alone isn't enough for
+    /// a language it can't do (Russian), which needs Gemma.
+    private func modelNeeded(_ scoped: [Entry]) -> Bool {
+        guard LocalLLMService.isModelAvailable else { return true }
+        return !LocalLLMService.isGemmaModelAvailable && InsightService.nudgeNeedsGemma(entries: scoped)
+    }
+
+    private func stage(_ realReflections: [Insight]) -> FirstReflectionProgress.Stage? {
+        // Kept-out collections (Scratch) never feed a reflection, so they don't count here either.
+        let scoped = scope.entries(entries, collections: collections)
+        let readable = scoped.lazy.filter(InsightService.hasReadableContext).prefix(3).count
         let active = ModelDownloadStage(manager.state) == .active || ModelDownloadStage(manager.state) == .failed
+        let needsModel = realReflections.isEmpty && readable > 0 ? modelNeeded(scoped) : false
         return FirstReflectionProgress.stage(
-            entryCount: entries.count, readableCount: readable, realReflectionDates: realDates,
-            modelNeeded: !LocalLLMService.isModelAvailable, downloadLater: downloadLater,
+            entryCount: entries.count, readableCount: readable, realReflectionDates: realReflections.map(\.generatedAt),
+            modelNeeded: needsModel, downloadLater: downloadLater,
             downloadActive: active, readySeen: readySeen, now: Date())
     }
 
     var body: some View {
-        if let stage {
+        let reflections = realReflections
+        if let stage = stage(reflections) {
             Section {
-                FirstReflectionProgressCard(stage: stage, downloadState: manager.state, onLater: { downloadLater = true })
+                FirstReflectionProgressCard(
+                    stage: stage,
+                    reflectionText: stage == .ready ? reflections.min(by: { $0.generatedAt < $1.generatedAt })?.content : nil,
+                    downloadState: manager.state,
+                    onLater: { downloadLater = true })
                     .listRowInsets(EdgeInsets(top: topInset, leading: 16, bottom: 8, trailing: 16))
                     .listRowSeparator(.hidden)
                     .listRowBackground(Color.clear)
@@ -84,6 +102,8 @@ struct FirstReflectionProgressSection: View {
 
 struct FirstReflectionProgressCard: View {
     let stage: FirstReflectionProgress.Stage
+    /// The first reflection's stored words, for the ready card.
+    var reflectionText: String? = nil
     let downloadState: ModelDownloadState
     let onLater: () -> Void
 
@@ -116,10 +136,18 @@ struct FirstReflectionProgressCard: View {
                     .scaledFont(12, weight: .semibold, design: .default)
                     .kerning(0.8)
                     .foregroundStyle(MirrorTheme.primary)
-                Text("It's ready on Insights, made from what you wrote.")
-                    .readingFont(size: 17)
-                    .foregroundStyle(MirrorTheme.textPrimary)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let reflectionText, !reflectionText.isEmpty {
+                    Text(reflectionText)
+                        .readingFont(size: 17)
+                        .foregroundStyle(MirrorTheme.textPrimary)
+                        .lineLimit(5)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("It's ready on Insights, made from what you wrote.")
+                        .readingFont(size: 17)
+                        .foregroundStyle(MirrorTheme.textPrimary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Button {
                     FirstReflectionProgress.markReadySeen()
                     NotificationCenter.default.post(name: .mirrorShowInsightsTab, object: nil)

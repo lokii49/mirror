@@ -641,8 +641,6 @@ struct InsightView: View {
                     }
                 }
             )
-            // Seen here: Entries' "Your first reflection" card stops showing.
-            .onAppear { FirstReflectionProgress.markReadySeen() }
             if let next = viewModel.freeNextReflectionDate {
                 FreeWeeklyReflectionNote(next: next) { showPaywall = true }
             }

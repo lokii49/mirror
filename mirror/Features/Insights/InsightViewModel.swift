@@ -90,6 +90,12 @@ enum AskState: Equatable {
 @Observable
 final class InsightViewModel {
     var nudgeState: NudgeState = .idle
+    /// A reflection is on the Today card (Entries' first-reflection card counts it as seen once
+    /// Insights is the open tab).
+    var showsReflection: Bool {
+        if case .loaded = nudgeState { return true }
+        return false
+    }
     /// Free only, while this week's free reflection is used: when the next one opens (Monday).
     var freeNextReflectionDate: Date?
     var digestState: DigestState = .idle

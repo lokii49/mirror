@@ -519,6 +519,11 @@ struct ContentView: View {
             selectedTab = 2
             selectedSidebarItem = .insights
         }
+        // Read on Insights: Entries' "Your first reflection" card stops showing. Only while the
+        // tab is open, so a reflection that lands behind another tab still gets the card.
+        .onChange(of: selectedTab == 2 && insightViewModel.showsReflection, initial: true) { _, seen in
+            if seen { FirstReflectionProgress.markReadySeen() }
+        }
     }
 
     /// A `mirror://` link: widgets, controls, notifications.
