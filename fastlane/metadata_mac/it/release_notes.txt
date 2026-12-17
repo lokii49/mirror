@@ -1,7 +1,3 @@
-• La tua prima riflessione arriva ora appena hai scritto tre voci. Prima aspettava l'ora del promemoria.
-• Il widget Scrittura rapida e l'orario del promemoria di scrittura quotidiano ora sono gratis con ogni piano.
-• Se il tuo piano termina, puoi ancora leggere le risposte passate di Chiedi.
-• Con Core vedi quante domande ti restano questo mese.
-• I tuoi dati mostra l'ultimo caricamento su iCloud e il backup del dispositivo.
-• Gli avvisi sull'umore arrivano una volta per serie di giornate difficili, non ogni sera.
-• Correzioni: due modi in cui Scrivi poteva perdere testo, notifiche «pronto» che si ripetevano, l'interruttore Notifiche e le copie ripristinate delle voci.
+• La versione gratuita ora include una riflessione quotidiana ogni settimana, non solo la prima.
+• Durante una prova gratuita di Core o Deep, Ask si apre dopo tre voci invece di sette.
+• Piccole correzioni.

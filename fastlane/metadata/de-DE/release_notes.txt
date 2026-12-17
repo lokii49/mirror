@@ -1,3 +1,4 @@
-• Deine erste Reflexion kommt jetzt, sobald du drei Einträge geschrieben hast. Bisher wartete sie auf deine Erinnerungszeit.
-• Das KI-Modell auf dem Gerät lädt viel schneller, solange MirrorNotes geöffnet ist.
+• Kostenlos gibt es jetzt jede Woche eine tägliche Reflexion, nicht nur deine erste.
+• Während einer kostenlosen Testphase von Core oder Deep öffnet sich Ask nach drei statt sieben Einträgen.
+• Nach dem Speichern zeigt die Eintragsliste, wie viele Einträge noch bis zu deiner ersten Reflexion fehlen, und bietet den Download der KI auf dem Gerät an, wenn dieses Gerät ihn braucht.
 • Kleine Korrekturen.

@@ -1,7 +1,3 @@
-• Deine erste Reflexion kommt jetzt, sobald du drei Einträge geschrieben hast. Bisher wartete sie auf deine Erinnerungszeit.
-• Das Widget „Schnell schreiben“ und die Uhrzeit der täglichen Schreiberinnerung sind jetzt in jedem Plan kostenlos.
-• Endet dein Plan, kannst du deine früheren Antworten in „Fragen“ weiter lesen.
-• Mit Core siehst du, wie viele Fragen dir diesen Monat noch bleiben.
-• „Deine Daten“ zeigt deinen letzten iCloud-Upload und dein Geräte-Backup.
-• Stimmungswarnungen kommen einmal pro Phase schwerer Tage, nicht jede Nacht.
-• Fehlerbehebungen: zwei Wege, auf denen beim Schreiben Text verloren gehen konnte, sich wiederholende „Bereit“-Mitteilungen, der Schalter für Benachrichtigungen und wiederhergestellte Kopien von Einträgen.
+• Kostenlos gibt es jetzt jede Woche eine tägliche Reflexion, nicht nur deine erste.
+• Während einer kostenlosen Testphase von Core oder Deep öffnet sich Ask nach drei statt sieben Einträgen.
+• Kleine Korrekturen.

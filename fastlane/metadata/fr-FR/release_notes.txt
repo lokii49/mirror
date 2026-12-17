@@ -1,3 +1,4 @@
-• Votre première réflexion arrive maintenant dès que vous avez écrit trois entrées. Avant, elle attendait l'heure de votre rappel.
-• Le modèle d'IA sur l'appareil se télécharge beaucoup plus vite quand MirrorNotes est ouverte.
+• La version gratuite inclut désormais une réflexion quotidienne chaque semaine, pas seulement la première.
+• Pendant un essai gratuit de Core ou Deep, Ask s'ouvre après trois entrées au lieu de sept.
+• Après l'enregistrement, la liste des entrées indique combien il en reste avant votre première réflexion et propose de télécharger l'IA sur l'appareil quand celui-ci en a besoin.
 • Petites corrections.

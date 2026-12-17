@@ -1,3 +1,4 @@
-• La tua prima riflessione arriva ora appena hai scritto tre voci. Prima aspettava l'ora del promemoria.
-• Il modello di IA sul dispositivo si scarica molto più velocemente mentre MirrorNotes è aperta.
+• La versione gratuita ora include una riflessione quotidiana ogni settimana, non solo la prima.
+• Durante una prova gratuita di Core o Deep, Ask si apre dopo tre voci invece di sette.
+• Dopo il salvataggio, l'elenco delle voci mostra quante ne mancano alla tua prima riflessione e propone il download dell'IA sul dispositivo quando serve.
 • Piccole correzioni.
