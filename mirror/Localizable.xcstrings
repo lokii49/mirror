@@ -3790,6 +3790,122 @@
         }
       }
     },
+    "Free includes one reflection a week. Daily reflections and weekly digests are part of Core." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos gibt es eine Reflexion pro Woche. Tägliche Reflexionen und wöchentliche Zusammenfassungen sind Teil von Core."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión gratuita incluye una reflexión por semana. Las reflexiones diarias y los resúmenes semanales son parte de Core."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version gratuite inclut une réflexion par semaine. Les réflexions quotidiennes et les résumés hebdomadaires font partie de Core."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versione gratuita include una riflessione a settimana. Le riflessioni quotidiane e i riepiloghi settimanali fanno parte di Core."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料プランは週1回のリフレクション付き。デイリーリフレクションと週間ダイジェストはCoreの機能です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무료 플랜은 주 1회 리플렉션을 제공합니다. 데일리 리플렉션과 주간 다이제스트는 Core 기능입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O plano gratuito inclui uma reflexão por semana. Reflexões diárias e resumos semanais fazem parte do Core."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатно — одно размышление в неделю. Ежедневные размышления и еженедельные сводки доступны в Core."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费版每周包含一条反思。每日反思和每周摘要是 Core 的一部分。"
+          }
+        }
+      }
+    },
+    "Free includes one reflection a week. Daily reflections are part of Core." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos gibt es eine Reflexion pro Woche. Tägliche Reflexionen sind Teil von Core."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión gratuita incluye una reflexión por semana. Las reflexiones diarias son parte de Core."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version gratuite inclut une réflexion par semaine. Les réflexions quotidiennes font partie de Core."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versione gratuita include una riflessione a settimana. Le riflessioni quotidiane fanno parte di Core."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料プランは週1回のリフレクション付き。デイリーリフレクションはCoreの機能です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "무료 플랜은 주 1회 리플렉션을 제공합니다. 데일리 리플렉션은 Core 기능입니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O plano gratuito inclui uma reflexão por semana. Reflexões diárias fazem parte do Core."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатно — одно размышление в неделю. Ежедневные размышления доступны в Core."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费版每周包含一条反思。每日反思是 Core 的一部分。"
+          }
+        }
+      }
+    },
     "Full Width" : {
       "comment" : "Photo size in an entry (the default)",
       "localizations" : {
@@ -8810,6 +8926,65 @@
         }
       }
     },
+    "This week's free reflection is ready." : {
+      "comment" : "Push notification body when a Free user's one reflection of the week is made",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine kostenlose Reflexion dieser Woche ist da."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu reflexión gratuita de esta semana está lista."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre réflexion gratuite de la semaine est prête."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua riflessione gratuita di questa settimana è pronta."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "今週の無料リフレクションができました。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이번 주 무료 리플렉션이 준비되었습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua reflexão gratuita desta semana está pronta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатное размышление этой недели готово."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "本周的免费反思已准备好。"
+          }
+        }
+      }
+    },
     "Thumbnail" : {
       "comment" : "Photo size: back in the row of thumbnails",
       "localizations" : {
@@ -9933,6 +10108,65 @@
         }
       }
     },
+    "Your first reflection didn't finish. Try again." : {
+      "comment" : "Today card when the first daily reflection's generation failed",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine erste Reflexion wurde nicht fertig. Versuch es noch einmal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu primera reflexión no se completó. Inténtalo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre première réflexion n’a pas abouti. Réessayez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua prima riflessione non è stata completata. Riprova."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最初のリフレクションを作成できませんでした。もう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "첫 리플렉션을 완료하지 못했습니다. 다시 시도해 주세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua primeira reflexão não foi concluída. Tente novamente."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Первое размышление не удалось создать. Попробуйте ещё раз."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你的第一条反思没有完成。请再试一次。"
+          }
+        }
+      }
+    },
     "Your journal is deleted from iCloud too." : {
       "localizations" : {
         "de" : {
@@ -10045,6 +10279,64 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "新方案将在下次续订时开始。"
+          }
+        }
+      }
+    },
+    "Your next free reflection: %@. Every day with Core." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine nächste kostenlose Reflexion: %@. Jeden Tag mit Core."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu próxima reflexión gratuita: %@. Cada día con Core."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre prochaine réflexion gratuite : %@. Chaque jour avec Core."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua prossima riflessione gratuita: %@. Ogni giorno con Core."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次の無料リフレクション：%@。Coreなら毎日。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 무료 리플렉션: %@. Core는 매일."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua próxima reflexão gratuita: %@. Todos os dias com o Core."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Следующее бесплатное размышление: %@. С Core — каждый день."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "下一条免费反思：%@。Core 每天都有。"
           }
         }
       }

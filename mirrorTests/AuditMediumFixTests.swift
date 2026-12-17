@@ -132,21 +132,22 @@ extension SharedLLMState {
 
         // MARK: L1 / L2
 
-        /// A Free user who has had a reflection and is down to two entries sees the lock, not
-        /// "1 more entry to go" (audit L1).
+        /// A Free user whose free reflection this week is used and who is down to two entries is
+        /// not promised another ("1 more entry to go", audit L1): the card keeps this week's
+        /// reflection. Free gets one a week since 3.1.13.
         @Test func freeUserWithAReflectionIsNotPromisedAnother() async throws {
             let context = try makeContext()
             let now = Date()
             let two = entries(2, in: context, now: now)
-            reflection(at: now.addingTimeInterval(-3 * 86_400), in: context)
+            let monday = DateHelpers.digestWeekDays(for: now)!.monday
+            reflection(at: max(monday.addingTimeInterval(60), now.addingTimeInterval(-3 * 86_400)), in: context)
             try context.save()
             let insights = try context.fetch(FetchDescriptor<Insight>())
             try await withTier(.free) {
                 let viewModel = InsightViewModel()
                 await viewModel.loadNudge(entries: two, insights: insights, context: context)
-                guard case .subscriptionRequired = viewModel.nudgeState else {
-                    Issue.record("got \(viewModel.nudgeState)"); return
-                }
+                if case .needsMoreEntries = viewModel.nudgeState { Issue.record("promised another reflection this week") }
+                #expect(viewModel.freeNextReflectionDate != nil)
             }
         }
 

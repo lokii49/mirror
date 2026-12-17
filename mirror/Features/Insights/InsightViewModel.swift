@@ -62,6 +62,22 @@ enum MonthlyReportState {
 
 enum AskState: Equatable {
     static let minimumEntries = 7
+    /// During a Core/Deep free trial Ask opens sooner, so the 7-day trial can reach it (owner,
+    /// 2026-12-17). Once opened it stays open on this device (`askEntriesGateMetKey`), so a
+    /// trial that converts with 5 entries isn't locked again.
+    static let trialMinimumEntries = 3
+    static let askEntriesGateMetKey = "askEntriesGateMet"
+
+    static func requiredEntries(isInTrial: Bool) -> Int {
+        isInTrial ? trialMinimumEntries : minimumEntries
+    }
+
+    /// Entries still needed before Ask opens, 0 when it is open.
+    @MainActor
+    static func entriesStillNeeded(entryCount: Int, subscription: SubscriptionService = .shared, defaults: UserDefaults = .standard) -> Int {
+        if defaults.bool(forKey: askEntriesGateMetKey) { return 0 }
+        return max(0, requiredEntries(isInTrial: subscription.isInTrial) - entryCount)
+    }
 
     case idle
     case notEnoughEntries(remaining: Int)
@@ -74,6 +90,8 @@ enum AskState: Equatable {
 @Observable
 final class InsightViewModel {
     var nudgeState: NudgeState = .idle
+    /// Free only, while this week's free reflection is used: when the next one opens (Monday).
+    var freeNextReflectionDate: Date?
     var digestState: DigestState = .idle
     var monthlyReportState: MonthlyReportState = .idle
     var askState: AskState = .idle
@@ -110,6 +128,21 @@ final class InsightViewModel {
             let fresh = (try? context.fetch(FetchDescriptor<Insight>())) ?? insights
             newState = resolvedNudgeState(entries: entries, insights: fresh)
         }
+        // The first generation was tried this visit and threw (nothing saved, nothing running):
+        // offer Try Again rather than a "generates at 8:00 PM" card nothing is coming for
+        // (roadmap 2026-12-15). Also after a Try Again that failed the same way.
+        let realNudgeDates = ((try? context.fetch(FetchDescriptor<Insight>())) ?? insights)
+            .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
+            .map(\.generatedAt)
+        if case .pendingNightlyGeneration = newState, firstReflectionKickTried, realNudgeDates.isEmpty {
+            newState = .error(String(localized: "Your first reflection didn't finish. Try again.", comment: "Today card when the first daily reflection's generation failed"))
+        }
+        // Free, this week's reflection used: the card says when the next one opens.
+        let now = DateHelpers.now()
+        let nextFree: Date? = !SubscriptionService.shared.isSubscribed
+            && FreeReflectionAllowance.usedThisWeek(realReflectionDates: realNudgeDates, now: now)
+            ? FreeReflectionAllowance.nextWeekStart(after: now) : nil
+        if freeNextReflectionDate != nextFree { freeNextReflectionDate = nextFree }
         // Both entries.count and insights.count onChange fire in the same frame,
         // producing two back-to-back synchronous calls. Only write if state actually changed
         // to avoid "tried to update multiple times per frame" warnings.
@@ -178,13 +211,17 @@ final class InsightViewModel {
         }
 
         // The first reflection is free (CLAUDE.md, staged onboarding): with none yet, a free user
-        // goes on below and gets one, and the paywall follows it. After that a free user keeps
-        // reading what was already made, including the free period's (owner, 2026-10-20), but
-        // nothing new comes: the card shows the latest one while it's current, else the lock,
-        // never a promise of another reflection. A fallback doesn't count as "seen".
+        // goes on below and gets one, and the paywall follows it. After that Free gets one real
+        // reflection a week (FreeReflectionAllowance, owner 2026-12-17). While this week's is
+        // used, the card keeps the latest current one, else this week's own (so the reflection
+        // doesn't leave the card the next day and the first-reflection paywall can still show,
+        // roadmap 2026-12-15), else the lock; it never promises another before Monday. When the
+        // week is open, Free goes on below like any plan. A fallback doesn't count as "seen".
         let realNudges = insights.filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
-        if !realNudges.isEmpty && !SubscriptionService.shared.isSubscribed {
+        if !realNudges.isEmpty && !SubscriptionService.shared.isSubscribed,
+           FreeReflectionAllowance.usedThisWeek(realReflectionDates: realNudges.map(\.generatedAt), now: now) {
             if let latest = realNudges.max(by: { $0.generatedAt < $1.generatedAt }), isCurrent(latest) { return .loaded(latest) }
+            if let thisWeek = FreeReflectionAllowance.thisWeeksReflection(realNudges, now: now) { return .loaded(thisWeek) }
             return .subscriptionRequired
         }
 
@@ -563,9 +600,13 @@ final class InsightViewModel {
     private func resolvedAskState(entries: [Entry]) -> AskState {
         guard SubscriptionService.shared.isSubscribed else { return .subscriptionRequired }
 
-        if entries.count >= AskState.minimumEntries { hasEnoughEntriesEverConfirmed = true }
+        let stillNeeded = AskState.entriesStillNeeded(entryCount: entries.count)
+        if stillNeeded == 0 {
+            hasEnoughEntriesEverConfirmed = true
+            UserDefaults.standard.set(true, forKey: AskState.askEntriesGateMetKey)
+        }
         guard hasEnoughEntriesEverConfirmed else {
-            return .notEnoughEntries(remaining: AskState.minimumEntries - entries.count)
+            return .notEnoughEntries(remaining: stillNeeded)
         }
 
         if isAskModelReady() { modelReadyEverConfirmedForAsk = true }

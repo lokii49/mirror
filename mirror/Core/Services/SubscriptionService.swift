@@ -19,6 +19,15 @@ final class SubscriptionService {
     /// `debugSetTier`), and UI tests and screenshots (`--uitesting`) shouldn't follow whichever
     /// sandbox account the device has, so both run as Deep. `--forceTier=free|core|deep` picks
     /// another plan.
+    /// DEBUG `--forceTrial`: the pinned plan counts as in its free trial. Always false in Release.
+    static var pinnedTrial: Bool {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("--forceTrial")
+        #else
+        return false
+        #endif
+    }
+
     static var pinnedTier: SubscriptionTier? {
         #if DEBUG
         let arguments = ProcessInfo.processInfo.arguments
@@ -34,6 +43,10 @@ final class SubscriptionService {
     }
 
     private(set) var tier: SubscriptionTier = pinnedTier ?? .free
+    /// The active plan is in its free trial (RevenueCat's `periodType == .trial`; an offer code's
+    /// free month is not a trial). Ask opens at 3 entries during it (owner, 2026-12-17).
+    /// DEBUG `--forceTrial` sets it on top of a pinned plan.
+    private(set) var isInTrial: Bool = pinnedTrial
     private(set) var corePackages: [Package] = []
     private(set) var deepPackages: [Package] = []
     private(set) var isPurchasing = false
@@ -293,16 +306,22 @@ final class SubscriptionService {
         activeProductIDs = customerInfo.activeSubscriptions
         if let pinned = Self.pinnedTier {
             tier = pinned
+            isInTrial = Self.pinnedTrial && pinned != .free
             Self.publishTierToWidgets(tier)
             return
         }
-        if customerInfo.entitlements["deep"]?.isActive == true {
+        let active: EntitlementInfo?
+        if let deep = customerInfo.entitlements["deep"], deep.isActive {
             tier = .deep
-        } else if customerInfo.entitlements["core"]?.isActive == true {
+            active = deep
+        } else if let core = customerInfo.entitlements["core"], core.isActive {
             tier = .core
+            active = core
         } else {
             tier = .free
+            active = nil
         }
+        isInTrial = active?.periodType == .trial
         Self.publishTierToWidgets(tier)
     }
 

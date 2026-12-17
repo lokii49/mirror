@@ -86,8 +86,9 @@ extension SharedLLMState {
             }
         }
 
-        /// A fallback today doesn't give Free a Try Again: no new reflection is coming.
-        @Test func freeWithAFallbackTodaySeesTheLockNotTryAgain() async throws {
+        /// Free's last real reflection was last week, so this week's free one is open (3.1.13,
+        /// one a week): a fallback today gets Try Again like any plan.
+        @Test func freeWithOpenWeekAndAFallbackTodayGetsTryAgain() async throws {
             let context = try makeContext()
             let all = entries(3, in: context)
             let real = Insight(type: .dailyNudge, content: #"You wrote, "Synthetic entry 1." That sounds calm."#, periodIdentifier: "2026-10-01", generatedByEngine: .gemma)
@@ -99,12 +100,15 @@ extension SharedLLMState {
             try await withTier(.free) {
                 let viewModel = InsightViewModel()
                 await viewModel.loadNudge(entries: all, insights: [real, fallback], context: context)
-                guard case .subscriptionRequired = viewModel.nudgeState else {
-                    Issue.record("expected .subscriptionRequired, got \(viewModel.nudgeState)"); return
+                guard case .groundingFallback = viewModel.nudgeState else {
+                    Issue.record("expected .groundingFallback, got \(viewModel.nudgeState)"); return
                 }
+                #expect(viewModel.freeNextReflectionDate == nil)
             }
         }
 
+        /// Last week's reflection isn't kept on the card, and with this week's free one open the
+        /// card doesn't show the lock either (3.1.13).
         @Test func freeFirstReflectionFromLastWeekIsNotKeptOnTheCard() async throws {
             let context = try makeContext()
             let all = entries(3, in: context)
@@ -114,9 +118,30 @@ extension SharedLLMState {
             try await withTier(.free) {
                 let viewModel = InsightViewModel()
                 await viewModel.loadNudge(entries: all, insights: [old], context: context)
-                guard case .subscriptionRequired = viewModel.nudgeState else {
-                    Issue.record("expected .subscriptionRequired, got \(viewModel.nudgeState)"); return
+                if case .loaded = viewModel.nudgeState { Issue.record("last week's reflection kept on the card") }
+                if case .subscriptionRequired = viewModel.nudgeState { Issue.record("lock shown while this week's free reflection is open") }
+                #expect(viewModel.freeNextReflectionDate == nil)
+            }
+        }
+
+        /// This week's free reflection is used and no longer current: it stays on the card (it
+        /// used to leave it the next day, so the paywall never showed), with the next date.
+        @Test func freeKeepsThisWeeksReflectionOnTheCard() async throws {
+            let context = try makeContext()
+            let all = entries(3, in: context)
+            let monday = DateHelpers.digestWeekDays(for: Date())!.monday
+            let thisWeek = Insight(type: .dailyNudge, content: #"You wrote, "Synthetic entry 1." That sounds calm."#,
+                                   periodIdentifier: DateHelpers.dayIdentifier(for: monday), generatedByEngine: .gemma)
+            thisWeek.generatedAt = monday.addingTimeInterval(60)
+            context.insert(thisWeek)
+            try await withTier(.free) {
+                let viewModel = InsightViewModel()
+                await viewModel.loadNudge(entries: all, insights: [thisWeek], context: context)
+                guard case .loaded(let shown) = viewModel.nudgeState else {
+                    Issue.record("expected .loaded, got \(viewModel.nudgeState)"); return
                 }
+                #expect(shown.persistentModelID == thisWeek.persistentModelID)
+                #expect(viewModel.freeNextReflectionDate == FreeReflectionAllowance.nextWeekStart(after: Date()))
             }
         }
 
