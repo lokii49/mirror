@@ -184,6 +184,16 @@ extension SharedLLMState {
             #expect(!due(at(0, 0), 23, 59))
         }
 
+        @Test func firstReflection_neverWaitsForTheReflectionTime() {
+            let twoPM = Calendar.current.date(bySettingHour: 14, minute: 0, second: 0, of: startOfToday)!
+            let ninePM = Calendar.current.date(bySettingHour: 21, minute: 0, second: 0, of: startOfToday)!
+            #expect(!mirrorApp.waitsForReflectionTime(twoPM, hasHadRealReflection: false, hour: 20, minute: 0),
+                    "a third entry at 2 PM gets its first reflection then, not at 8 PM")
+            #expect(mirrorApp.waitsForReflectionTime(twoPM, hasHadRealReflection: true, hour: 20, minute: 0),
+                    "later reflections keep the chosen time")
+            #expect(!mirrorApp.waitsForReflectionTime(ninePM, hasHadRealReflection: true, hour: 20, minute: 0))
+        }
+
         // MARK: Background catch-up condition ("save and leave")
 
         @Test func catchUp_isDue_forTheSameDaySecondReflection() throws {

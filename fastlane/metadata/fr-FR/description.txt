@@ -1,19 +1,49 @@
-MirrorNotes est un journal privé pour écrire, réfléchir et comprendre vos habitudes au fil du temps.
+Un journal privé avec une IA qui fonctionne sur votre iPhone. Vos écrits ne nous sont jamais envoyés, ni à un service d'IA, et chaque réflexion part d'une phrase que vous avez réellement écrite.
 
-Notez vos pensées quotidiennes avec des entrées écrites, des étiquettes d'humeur, des photos et des notes vocales. Parcourez votre historique, recherchez d'anciennes entrées et retrouvez les moments importants quand vous en avez besoin.
+CE QUI REND MIRRORNOTES DIFFÉRENT
 
-MirrorNotes vous aide aussi à réfléchir grâce à des analyses privées basées sur l'IA, notamment des rappels quotidiens, des résumés hebdomadaires, des courbes d'humeur et des rapports mensuels. Le contenu de votre journal est conçu pour rester privé, avec un traitement local pour les fonctions de réflexion et un stockage chiffré pour vos entrées personnelles.
+• L'IA est sur votre appareil. Les réflexions, les résumés et les réponses sont créés sur votre iPhone, pas dans le cloud. Le texte de votre journal ne nous est jamais envoyé.
+• Il vous cite, mot pour mot. La réflexion quotidienne montre une phrase de votre propre entrée, puis une ligne sur la tonalité de la journée. Elle n'invente rien que vous n'ayez dit.
+• Écrire est gratuit, pour toujours. Entrées illimitées, tout votre historique, la recherche et la synchronisation iCloud ne coûtent rien. Vous ne payez que les fonctions d'IA.
 
-Fonctionnalités :
-  • Rédigez des entrées de journal privées
-  • Ajoutez des étiquettes d'humeur, des photos et des notes vocales
-  • Parcourez et recherchez votre historique d'entrées
-  • Consultez les réflexions quotidiennes et les résumés hebdomadaires
-  • Explorez les tendances d'humeur et les rapports mensuels
-  • Posez des questions sur les habitudes de votre journal
-  • Trouvez des entrées par leur sens grâce à la recherche intelligente facultative sur l'appareil
-  • Synchronisez en privé avec iCloud
-  • Protégez votre écriture avec un stockage chiffré
+ÉCRIVEZ À VOTRE FAÇON
 
-MirrorNotes est conçu pour ceux qui recherchent un endroit calme et privé pour réfléchir, sans public.
-https://mirrornotes.org/terms.html
+• Texte, photos, notes vocales avec transcription et pages scannées
+• Étiquettes d'humeur et un point d'humeur quotidien en un geste
+• Modèles pour la gratitude, les pages du matin, le bilan du soir et plus
+• Tags, collections, vues enregistrées et liens entre les entrées
+• Une nouvelle suggestion d'écriture chaque jour
+• Widget d'écriture rapide sur l'écran d'accueil et l'écran verrouillé, Siri et Raccourcis
+
+REGARDEZ EN ARRIÈRE
+
+• Recherche en texte intégral dans tout ce que vous avez écrit
+• Calendrier, séries et « Ce jour-là »
+• Corbeille, brouillons et nettoyage des doublons
+
+COMPRENEZ VOS TENDANCES (CORE ET DEEP)
+
+• Réflexion quotidienne : vos propres mots, relus pour vous. La première est gratuite, après trois entrées.
+• Demander : posez une question à votre journal et recevez une réponse construite avec vos propres phrases
+• Résumé hebdomadaire chaque dimanche
+• Rapport mensuel approfondi, Chronologie de l'humeur, Tendances et Bilan de l'année
+• Carte mentale : une carte des thèmes qui reviennent
+• Alertes d'humeur après plusieurs jours difficiles
+• Widgets pour votre réflexion quotidienne et votre humeur
+
+PRIVÉ PAR CONCEPTION
+
+• Pas de compte, pas d'inscription
+• Les entrées sont chiffrées sur votre appareil
+• Synchronisation et sauvegarde via votre propre iCloud
+• Verrouillage de l'app avec Face ID
+• Exportez votre journal quand vous voulez
+
+Aussi sur Mac et Apple Watch. Disponible en 10 langues.
+
+ABONNEMENTS
+
+MirrorNotes est gratuit à télécharger et l'écriture reste gratuite. Core et Deep ajoutent les fonctions d'IA, au mois ou à l'année, avec 7 jours d'essai gratuit pour les nouveaux abonnés. Le paiement est débité de votre compte Apple. L'abonnement se renouvelle automatiquement sauf s'il est annulé au moins 24 heures avant la fin de la période en cours. Gérez-le ou annulez-le dans les réglages de votre compte Apple.
+
+Conditions : https://mirrornotes.org/terms.html
+Confidentialité : https://mirrornotes.org/privacy.html

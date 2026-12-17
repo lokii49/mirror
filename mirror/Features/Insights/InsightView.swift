@@ -133,6 +133,10 @@ struct InsightView: View {
             .navigationDestination(isPresented: $linkOpenMonthlyReport) { MonthlyReportView(viewModel: viewModel) }
             .navigationDestination(isPresented: $linkOpenMoodTimeline) { MoodTimelineView() }
             .onAppear(perform: takeInsightLink)
+            // The first-reflection notice is for someone elsewhere in the app; on this tab the
+            // card itself shows it.
+            .onAppear { mirrorApp.insightsTabInFront = true }
+            .onDisappear { mirrorApp.insightsTabInFront = false }
             .onChange(of: InsightLink.shared.pending) { _, _ in takeInsightLink() }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
@@ -222,6 +226,13 @@ struct InsightView: View {
             digestExpanded = false
             Task {
                 await viewModel.loadNudge(entries: entries, insights: insights, context: modelContext)
+                await viewModel.loadWeeklyDigest(entries: entries, insights: insights, context: modelContext)
+            }
+        }
+        .onChange(of: ModelDownloadManager.shared.state == .installed) { _, installed in
+            guard installed else { return }
+            Task {
+                await viewModel.modelInstalled(entries: entries, insights: insights, context: modelContext)
                 await viewModel.loadWeeklyDigest(entries: entries, insights: insights, context: modelContext)
             }
         }

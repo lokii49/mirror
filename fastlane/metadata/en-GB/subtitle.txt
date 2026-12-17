@@ -1,1 +1,1 @@
-Private AI journaling
+Private on-device mood tracker

@@ -1,1 +1,1 @@
-diario,tdah,reflexao,habitos,diarioprivado,diarioIA,offline,humor,reflexaodiaria,notas
+tdah,reflexão,hábito,offline,gratidão,ideias,notas,autocuidado,voz,seguro,bloqueio,escrever,rotina

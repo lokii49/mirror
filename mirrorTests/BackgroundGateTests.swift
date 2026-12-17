@@ -64,8 +64,17 @@ extension SharedLLMState {
         private func alertCooldown(after lastSent: Date?, _ context: ModelContext) async -> Date? {
             let defaults = UserDefaults.standard
             let saved = defaults.object(forKey: Self.cooldownKey)
-            defer { defaults.set(saved, forKey: Self.cooldownKey) }
+            // The alert's moment is also kept in iCloud key-value storage (once per run of hard
+            // days, across devices). Left from an earlier test run on the same simulator, it made
+            // the check decide "already sent".
+            let cloud = NSUbiquitousKeyValueStore.default
+            let savedCloud = cloud.object(forKey: "moodAlertSentAt")
+            defer {
+                defaults.set(saved, forKey: Self.cooldownKey)
+                if let savedCloud { cloud.set(savedCloud, forKey: "moodAlertSentAt") } else { cloud.removeObject(forKey: "moodAlertSentAt") }
+            }
             defaults.set(lastSent, forKey: Self.cooldownKey)
+            if let lastSent { cloud.set(lastSent.timeIntervalSince1970, forKey: "moodAlertSentAt") } else { cloud.removeObject(forKey: "moodAlertSentAt") }
             await mirrorApp.checkMoodAlertIfNeeded(context: context)
             return defaults.object(forKey: Self.cooldownKey) as? Date
         }

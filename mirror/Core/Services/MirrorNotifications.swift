@@ -23,7 +23,9 @@ final class MirrorNotificationDelegate: NSObject, UNUserNotificationCenterDelega
         let showsInForeground: Set<String> = Self.macCheckInHandledInApp
             ? ["mirror.moodAlert"] : ["mirror.moodAlert", "mirror.moodCheckIn"]
         #else
-        let showsInForeground: Set = ["mirror.moodAlert"]
+        // The first reflection is made while the person is elsewhere in the app (Entries, after
+        // saving), so its one-time notice shows in front too.
+        let showsInForeground: Set = ["mirror.moodAlert", "mirror.firstNudge"]
         #endif
         // A reminder the person set on a Scratch note shows even with the app open.
         if showsInForeground.contains(notification.request.identifier)
@@ -226,10 +228,16 @@ enum NotificationService {
 
     /// Free users — one-time notification after their first nudge is generated.
     /// Brings them back to see the paywall at the right moment.
-    static func scheduleFirstNudgeHook(hour: Int, minute: Int) async {
+    /// `now`: the reflection was just made with the app in front, so the notice shows right away
+    /// as a banner (`willPresent` lets this id through). Before, a reflection made after the
+    /// reminder time waited for that time on the next day.
+    /// `skip`: the person is looking at the reflection as it appears (Insights in front), so no
+    /// notice is needed at all; a waiting one is still removed.
+    static func scheduleFirstNudgeHook(hour: Int, minute: Int, now: Bool = false, skip: Bool = false) async {
         guard await isAuthorized() else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [firstNudgeID])
+        if skip { return }
 
         let content = UNMutableNotificationContent()
         content.title = title
@@ -241,7 +249,9 @@ enum NotificationService {
         components.minute = minute
 
         // One-time only — free users don't get daily repeating nudges
-        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        let trigger: UNNotificationTrigger = now
+            ? UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
+            : UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
         let request = UNNotificationRequest(identifier: firstNudgeID, content: content, trigger: trigger)
         try? await center.add(request)
     }

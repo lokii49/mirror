@@ -11,6 +11,15 @@ struct FeatureCardVersionTests {
         #expect(!ids.contains("format-panel-310"), "the Aa panel is iOS only")
     }
 
+    /// A release with no cards of its own (3.1.12) shows nothing to someone coming from the
+    /// release before it: no older cards under the new version.
+    @Test func releaseWithNoCardsShowsNothing() {
+        #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.11", current: "3.1.12").isEmpty)
+        // The Mac list keeps the newest release's cards for its What's New screen; the sheet opens
+        // by itself only when there are unseen ones.
+        #expect(!FeatureCardService.macHasUnseenCards(lastSeen: "1.1.11", current: "1.1.12"))
+    }
+
     /// 3.1.9: the widget and moving photos on iPhone/iPad, the Mac photo editing on the Mac.
     @Test func release319ShowsEachPlatformItsCards() {
         #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.8", current: "3.1.9").map(\.id)

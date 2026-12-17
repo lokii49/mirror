@@ -1,19 +1,49 @@
-MirrorNotes ist ein privates Tagebuch zum Schreiben, Reflektieren und Verstehen deiner Muster im Laufe der Zeit.
+Ein privates Tagebuch mit KI, die auf deinem iPhone läuft. Dein Text wird nie an uns oder an einen KI-Dienst gesendet, und jede Reflexion beginnt mit einem Satz, den du wirklich geschrieben hast.
 
-Halte tägliche Gedanken mit geschriebenen Einträgen, Stimmungs-Labels, Fotos und Sprachnotizen fest. Durchsuche deinen Verlauf und kehre jederzeit zu bedeutsamen Momenten zurück.
+WAS MIRRORNOTES ANDERS MACHT
 
-MirrorNotes hilft dir außerdem beim Reflektieren mit privaten, KI-gestützten Einblicken, darunter tägliche Impulse, Wochenrückblicke, Stimmungsverläufe und Monatsberichte. Deine Journal-Inhalte bleiben privat: lokale Verarbeitung für Reflexionsfunktionen und verschlüsselte Speicherung deiner persönlichen Einträge.
+• Die KI läuft auf deinem Gerät. Reflexionen, Rückblicke und Antworten entstehen auf deinem iPhone, nicht in der Cloud. Dein Tagebuchtext wird nie an uns gesendet.
+• Es zitiert dich, Wort für Wort. Eine tägliche Reflexion zeigt einen Satz aus deinem eigenen Eintrag und dann eine Zeile dazu, wie der Tag wirkt. Nichts wird erfunden, was du nie gesagt hast.
+• Schreiben ist kostenlos, für immer. Unbegrenzte Einträge, dein gesamter Verlauf, Suche und iCloud-Sync kosten nichts. Du zahlst nur für die KI-Funktionen.
 
-Funktionen:
-  • Private Tagebucheinträge schreiben
-  • Stimmungs-Labels, Fotos und Sprachnotizen hinzufügen
-  • Verlauf durchsuchen und durchstöbern
-  • Tägliche Reflexionen und Wochenrückblicke ansehen
-  • Stimmungstrends und Monatsberichte erkunden
-  • Fragen zu deinen Journal-Mustern stellen
-  • Einträge nach Bedeutung finden, mit der optionalen smarten Suche auf dem Gerät
-  • Privat mit iCloud synchronisieren
-  • Schreiben mit verschlüsselter Speicherung schützen
+SCHREIBE, WIE DU WILLST
 
-MirrorNotes ist für Menschen gemacht, die einen ruhigen, privaten Ort zum Nachdenken suchen – ganz ohne Publikum.
-https://mirrornotes.org/terms.html
+• Text, Fotos, Sprachnotizen mit Transkript und gescannte Seiten
+• Stimmungs-Labels und ein täglicher Stimmungs-Check-in mit einem Fingertipp
+• Vorlagen für Dankbarkeit, Morgenseiten, Abendrückblick und mehr
+• Tags, Sammlungen, gespeicherte Ansichten und Links zwischen Einträgen
+• Jeden Tag ein neuer Schreibimpuls
+• Schnellschreiben-Widget für Home- und Sperrbildschirm, Siri und Kurzbefehle
+
+BLICKE ZURÜCK
+
+• Volltextsuche in allem, was du geschrieben hast
+• Kalender, Serien und „An diesem Tag“
+• Papierkorb, Entwürfe und Duplikate aufräumen
+
+VERSTEHE DEINE MUSTER (CORE UND DEEP)
+
+• Tägliche Reflexion: deine eigenen Worte, dir zurückgespiegelt. Die erste ist kostenlos, nach drei Einträgen.
+• Fragen: Stelle deinem Tagebuch eine Frage und erhalte eine Antwort aus deinen eigenen Sätzen
+• Wochenrückblick jeden Sonntag
+• Monatlicher Tiefenbericht, Stimmungsverlauf, Muster und Jahresrückblick
+• Denkkarte: eine Karte der Themen, die immer wiederkehren
+• Stimmungswarnungen nach mehreren schweren Tagen
+• Widgets für deine tägliche Reflexion und Stimmung
+
+PRIVAT VON GRUND AUF
+
+• Kein Konto, keine Anmeldung
+• Einträge werden auf deinem Gerät verschlüsselt
+• Sync und Backup über deine eigene iCloud
+• App-Sperre mit Face ID
+• Exportiere dein Tagebuch, wann immer du willst
+
+Auch für Mac und Apple Watch. In 10 Sprachen verfügbar.
+
+ABONNEMENTS
+
+MirrorNotes ist kostenlos zu laden, und Schreiben bleibt kostenlos. Core und Deep ergänzen die KI-Funktionen, monatlich oder jährlich, mit 7 Tagen kostenlosem Test für neue Abonnenten. Die Zahlung wird deinem Apple Account belastet. Ein Abo verlängert sich automatisch, wenn es nicht mindestens 24 Stunden vor Ende des laufenden Zeitraums gekündigt wird. Verwalte oder kündige es in den Einstellungen deines Apple Accounts.
+
+Nutzungsbedingungen: https://mirrornotes.org/terms.html
+Datenschutz: https://mirrornotes.org/privacy.html

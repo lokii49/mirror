@@ -4934,6 +4934,64 @@
         }
       }
     },
+    "Keep MirrorNotes open for the fastest download. If you leave, it carries on more slowly in the background. Just don't force-quit." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lass MirrorNotes geöffnet, dann lädt es am schnellsten. Wenn du die App verlässt, geht es im Hintergrund langsamer weiter. Beende sie nur nicht zwangsweise."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deja MirrorNotes abierta para que la descarga sea más rápida. Si sales, continúa más despacio en segundo plano. Solo no fuerces el cierre."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez MirrorNotes ouverte pour un téléchargement plus rapide. Si vous quittez l'app, il continue plus lentement en arrière-plan. Ne forcez simplement pas la fermeture."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tieni aperta MirrorNotes per scaricare più in fretta. Se esci, il download continua più lentamente in background. Basta non forzare la chiusura."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MirrorNotesを開いたままにすると最も速くダウンロードできます。アプリを離れても、バックグラウンドでゆっくり続きます。強制終了だけはしないでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "MirrorNotes를 열어 두면 가장 빠르게 다운로드됩니다. 앱을 나가도 백그라운드에서 더 느리게 계속됩니다. 강제 종료만 하지 마세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mantenha o MirrorNotes aberto para baixar mais rápido. Se você sair, o download continua mais devagar em segundo plano. Só não force o encerramento."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Не закрывайте MirrorNotes, так загрузка идёт быстрее всего. Если выйти из приложения, она продолжится в фоне, но медленнее. Только не завершайте его принудительно."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "保持 MirrorNotes 打开，下载最快。离开应用后会在后台继续，但速度较慢。只是不要强制退出。"
+          }
+        }
+      }
+    },
     "Keeps your changes as a draft" : {
       "localizations" : {
         "de" : {

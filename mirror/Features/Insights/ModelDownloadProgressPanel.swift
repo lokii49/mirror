@@ -75,7 +75,7 @@ struct ModelDownloadProgressPanel: View {
                     statusLabel(snap)
                 }
                 if showsBackgroundHint {
-                    Text("Downloading in the background — lock your phone or switch apps freely, just don't force-quit.")
+                    Text(Self.backgroundHint)
                         .scaledFont(11, weight: .regular, design: .default)
                         .kerning(0)
                         .foregroundStyle(MirrorTheme.textTertiary)
@@ -289,5 +289,18 @@ private struct PressScaleButtonStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .opacity(configuration.isPressed ? 0.92 : 1)
             .animation(.spring(response: 0.25, dampingFraction: 0.7), value: configuration.isPressed)
+    }
+}
+
+
+extension ModelDownloadProgressPanel {
+    /// iPhone/iPad: the download is fast only while the app is on screen (`ModelDownloadManager`),
+    /// so the line says to keep it open. The Mac keeps the background wording.
+    static var backgroundHint: LocalizedStringKey {
+        #if os(iOS)
+        "Keep MirrorNotes open for the fastest download. If you leave, it carries on more slowly in the background. Just don't force-quit."
+        #else
+        "Downloading in the background — lock your phone or switch apps freely, just don't force-quit."
+        #endif
     }
 }

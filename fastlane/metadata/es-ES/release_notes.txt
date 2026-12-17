@@ -1,10 +1,3 @@
-• El widget Escritura rápida y la hora del recordatorio diario de escritura ahora son gratis en todos los planes.
-• Con el bloqueo de la app activado, los widgets muestran tus cifras y estados de ánimo, pero no tus palabras.
-• Eliminar todo te avisa cuando iCloud también se ha vaciado.
-• Si tu plan termina, puedes seguir leyendo tus respuestas anteriores de Preguntar.
-• Con Core ves cuántas preguntas te quedan este mes.
-• Escribir: al editar una entrada, Cancelar guarda tus cambios como borrador, y una entrada nueva muestra «Ahora» hasta que eliges una fecha.
-• Tus datos muestra tu última subida a iCloud y la copia de seguridad del dispositivo.
-• Las alertas de estado de ánimo llegan una vez por racha de días difíciles, no cada noche.
-• Tamaños de texto grandes: el calendario, las tarjetas de Perspectivas, la barra de selección y la pantalla de planes ahora caben.
-• Correcciones: en el iPad, Editar en la entrada junto a la lista vuelve a abrir el editor; dos formas en que Escribir podía perder texto, avisos de «listo» que se repetían, el interruptor de Notificaciones y las copias restauradas de entradas.
+• Tu primera reflexión llega ahora en cuanto has escrito tres entradas. Antes esperaba a la hora de tu recordatorio.
+• El modelo de IA del dispositivo se descarga mucho más rápido mientras MirrorNotes está abierta.
+• Pequeñas correcciones.

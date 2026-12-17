@@ -1,5 +1,7 @@
 import Foundation
-#if canImport(HealthKit)
+// iPhone/iPad only: the Mac has no Health feature, so its build neither links HealthKit nor
+// carries the Health permission texts (App Review, Mac 1.1.11, guideline 2.5.1).
+#if os(iOS) && canImport(HealthKit)
 import HealthKit
 #endif
 
