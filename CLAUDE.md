@@ -43,7 +43,7 @@ iOS (SwiftUI + SwiftData)
 | Read all past entries | ✓ | ✓ | ✓ |
 | Full-text search (local) | ✓ | ✓ | ✓ |
 | iCloud backup | ✓ | ✓ | ✓ |
-| Daily Nudge | ✗ | ✓ | ✓ |
+| Daily Nudge (Free: one a week since 3.1.13, `FreeReflectionAllowance`) | 1/week | ✓ | ✓ |
 | Writing reminder time (Settings › Schedule; the reflection preview stays Core) | ✓ | ✓ | ✓ |
 | Ask (15x/month) | ✗ | ✓ | ✗ |
 | Ask (unlimited) | ✗ | ✗ | ✓ |
@@ -147,7 +147,11 @@ Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entri
             Gemma download finishes, the card re-reads and starts it (`InsightViewModel.modelInstalled`)
             → Show paywall AFTER first reflection ("this is what you get every day with Core"),
               once per device (`firstReflectionPaywallShown`, set when it appears; audit M2)
-7+ entries: Ask (AskState.minimumEntries = 7); weekly digest on Sundays once the week has 3 entries;
+            Free then gets one real reflection per ISO Monday–Sunday week (owner, 2026-12-17;
+            before 3.1.13, one ever). While the week's is used the Today card keeps it, with
+            "Your next free reflection: <Monday>"; the Free notice for later weeks says
+            "This week's free reflection is ready."
+7+ entries: Ask (AskState.minimumEntries = 7; 3 during a Core/Deep free trial, `AskState.trialMinimumEntries`, and once open it stays open on the device); weekly digest on Sundays once the week has 3 entries;
             monthly report in a month's last 7 days once it has 10
 ```
 

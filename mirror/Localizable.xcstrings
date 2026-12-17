@@ -736,6 +736,64 @@
         }
       }
     },
+    "A free reflection every week" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede Woche eine kostenlose Reflexion"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una reflexión gratuita cada semana"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une réflexion gratuite chaque semaine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una riflessione gratuita ogni settimana"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "毎週1回の無料リフレクション"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "매주 무료 리플렉션"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma reflexão gratuita toda semana"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Бесплатное размышление каждую неделю"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "每周一条免费反思"
+          }
+        }
+      }
+    },
     "A new look: Paper & Ink" : {
       "localizations" : {
         "de" : {
@@ -3902,6 +3960,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "免费版每周包含一条反思。每日反思是 Core 的一部分。"
+          }
+        }
+      }
+    },
+    "Free now includes one daily reflection each week, not only your first. Core still reflects on every day you write." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kostenlos gibt es jetzt jede Woche eine tägliche Reflexion, nicht nur deine erste. Mit Core gibt es weiterhin an jedem Tag, an dem du schreibst, eine."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versión gratuita ahora incluye una reflexión diaria cada semana, no solo la primera. Core sigue reflexionando cada día que escribes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La version gratuite inclut désormais une réflexion quotidienne chaque semaine, pas seulement la première. Core continue de réfléchir chaque jour où vous écrivez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La versione gratuita ora include una riflessione quotidiana ogni settimana, non solo la prima. Con Core ne ricevi una ogni giorno in cui scrivi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "無料プランでも、最初の1回だけでなく毎週1回デイリーリフレクションが届くようになりました。Coreなら書いた日は毎日届きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이제 무료 플랜에서도 첫 리플렉션뿐 아니라 매주 데일리 리플렉션을 하나 받을 수 있습니다. Core는 쓰는 날마다 리플렉션을 드립니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O plano gratuito agora inclui uma reflexão diária por semana, não só a primeira. O Core continua refletindo todos os dias em que você escreve."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Теперь бесплатно — одно ежедневное размышление каждую неделю, а не только первое. С Core — в каждый день, когда вы пишете."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "免费版现在每周都包含一条每日反思，而不只是第一条。Core 依旧在你写作的每一天都给出反思。"
           }
         }
       }
