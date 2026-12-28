@@ -11,7 +11,7 @@
 | | Status |
 |---|---|
 | iOS 3.1.13 (64) / Mac 1.1.13 (64) | iOS live (App Store, released 2026-12-17). Merged to `main` (ed1d018, 2026-12-28). Free gets one reflection a week, a trial opens Ask at 3 entries, Entries shows the way to the first reflection. |
-| 3.1.14 | Branch `3.1.14` (2026-12-28, from `main` after 3.1.13; version not bumped yet). First in, not yet built or tested: the paywall fix under First session. Import from other journals (Day One, Apple Journal), once planned for 3.1.13, did not ship in it. |
+| 3.1.14 | Branch `3.1.14` (2026-12-28, from `main` after 3.1.13; bumped to 65, Mac 1.1.14 (65)). First in, not yet built or tested: the paywall fix under First session. Import from other journals (Day One, Apple Journal), once planned for 3.1.13, did not ship in it. |
 | Paid tiers | On since 3.1.8 (15 Nov 2026). Tier from RevenueCat only. |
 | Owner check due | First real Sunday-evening weekly digest (13 Dec 2026): look at it. |
 | Downloads | Unknown. Pull App Analytics before growth spend. |
