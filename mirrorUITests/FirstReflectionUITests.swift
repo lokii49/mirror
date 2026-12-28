@@ -66,8 +66,11 @@ final class FirstReflectionUITests: XCTestCase {
         let expectBanner = ProcessInfo.processInfo.environment["EXPECT_BANNER"] == "1"
         let wait = Date().addingTimeInterval(expectBanner ? 150 : 60)
         var bannerSeen = false
+        // Entries shows the reflection too, and the paywall follows it there after a few seconds.
+        let paywall = app.staticTexts["MirrorNotes Core"].firstMatch
         while Date() < wait {
             if banner.exists { bannerSeen = true; break }
+            if !expectBanner, paywall.exists { break }
             usleep(500_000)
         }
         if bannerSeen {
@@ -78,6 +81,17 @@ final class FirstReflectionUITests: XCTestCase {
             sleep(8)   // let it leave before the tab tap
         }
         if expectBanner { XCTAssertTrue(bannerSeen, "the first-reflection banner shows while off Insights") }
+        let readyCard = app.staticTexts["YOUR FIRST REFLECTION"]
+        let paywallOnEntries = paywall.waitForExistence(timeout: readyCard.exists ? 20 : 1)
+        if readyCard.exists { XCTAssertTrue(paywallOnEntries, "the paywall follows the reflection on Entries") }
+        if paywallOnEntries {
+            let paywallShot = XCTAttachment(screenshot: app.screenshot())
+            paywallShot.name = "paywall over Entries"
+            paywallShot.lifetime = .keepAlways
+            add(paywallShot)
+            app.buttons["Close"].firstMatch.tap()
+            XCTAssertTrue(paywall.waitForNonExistence(timeout: 5))
+        }
         insightsTab.tap()
         if app.staticTexts["AI model needed"].waitForExistence(timeout: 3) { throw XCTSkip("no on-device model here") }
         let reflection = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You wrote")).firstMatch
@@ -91,7 +105,11 @@ final class FirstReflectionUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         XCTAssertTrue(reflection.exists || fallback.exists, "the third save made the first reflection")
-        // The paywall follows the first reflection.
-        XCTAssertTrue(app.staticTexts["MirrorNotes Core"].firstMatch.waitForExistence(timeout: 10), "the paywall follows it")
+        // The paywall follows the first reflection, once: here only if Entries didn't show it.
+        if !paywallOnEntries {
+            XCTAssertTrue(paywall.waitForExistence(timeout: 10), "the paywall follows it")
+        } else if reflection.exists {
+            XCTAssertFalse(app.buttons["Close"].firstMatch.waitForExistence(timeout: 5), "it shows once")
+        }
     }
 }

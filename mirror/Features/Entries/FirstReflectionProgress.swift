@@ -60,6 +60,7 @@ struct FirstReflectionProgressSection: View {
     @State private var scope = InsightEntriesMemo()
     @AppStorage(FirstReflectionProgress.readySeenKey) private var readySeen = false
     @AppStorage(FirstReflectionProgress.downloadLaterKey) private var downloadLater = false
+    @AppStorage(FirstReflectionPaywall.shownKey) private var paywallShown = false
     @State private var manager = ModelDownloadManager.shared
 
     private var realReflections: [Insight] {
@@ -85,6 +86,11 @@ struct FirstReflectionProgressSection: View {
             downloadActive: active, readySeen: readySeen, now: Date())
     }
 
+    private func paywallIsDue(_ stage: FirstReflectionProgress.Stage) -> Bool {
+        FirstReflectionPaywall.isDue(reflectionShown: stage == .ready, alreadyShown: paywallShown,
+                                     isSubscribed: SubscriptionService.shared.isSubscribed)
+    }
+
     var body: some View {
         let reflections = realReflections
         if let stage = stage(reflections) {
@@ -93,6 +99,14 @@ struct FirstReflectionProgressSection: View {
                 reflectionText: stage == .ready ? reflections.min(by: { $0.generatedAt < $1.generatedAt })?.content : nil,
                 downloadState: manager.state,
                 onLater: { downloadLater = true })
+                // The reflection can be read right here, so the paywall that follows it can't wait
+                // for Insights to be opened. Cancelled when the card leaves the screen ("Read it"
+                // goes to Insights, which shows the paywall itself).
+                .task(id: paywallIsDue(stage)) {
+                    guard paywallIsDue(stage),
+                          await FirstReflectionPaywall.waitForTurn(after: FirstReflectionPaywall.entriesDelay) else { return }
+                    FirstReflectionPaywall.requestFromRoot()
+                }
             if inList {
                 Section {
                     card

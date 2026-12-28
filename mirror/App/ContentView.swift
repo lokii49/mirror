@@ -33,6 +33,8 @@ struct ContentView: View {
     @State private var insightViewModel = InsightViewModel()
     @State private var showPaywall = false
     @State private var paywallTier: PaywallView.PaywallTier = .core
+    /// The open paywall is the one that follows the first reflection, asked for by Entries.
+    @State private var paywallFollowsReflection = false
     @State private var entriesNavResetID = UUID()
     /// Tapping Entries in the tab bar while already on it: the list scrolls back to the top (or
     /// closes the open reader first). Insights gets this from the system; the Entries list sits
@@ -331,8 +333,15 @@ struct ContentView: View {
                 onFinish: { onboardingInProgress = false }
             )
         }
-        .sheet(isPresented: $showPaywall) {
+        .sheet(isPresented: $showPaywall, onDismiss: { paywallFollowsReflection = false }) {
             PaywallView(initialTier: paywallTier)
+                .onAppear { if paywallFollowsReflection { FirstReflectionPaywall.markShown() } }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .mirrorShowFirstReflectionPaywall)) { _ in
+            guard !rootSheetUp, FirstReflectionPaywall.takeRequest() else { return }
+            paywallTier = .core
+            paywallFollowsReflection = true
+            showPaywall = true
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(mode: .whatsNew)
