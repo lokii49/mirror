@@ -1,7 +1,3 @@
-• Votre première réflexion arrive maintenant dès que vous avez écrit trois entrées. Avant, elle attendait l'heure de votre rappel.
-• Le widget Écriture rapide et l'heure du rappel d'écriture quotidien sont désormais gratuits avec tous les forfaits.
-• Si votre forfait prend fin, vos réponses passées dans Demander restent lisibles.
-• Avec Core, vous voyez combien de questions il vous reste ce mois-ci.
-• Vos données indique votre dernier envoi vers iCloud et la sauvegarde de l'appareil.
-• Les alertes d'humeur arrivent une fois par série de jours difficiles, pas chaque soir.
-• Corrections : deux façons dont Écrire pouvait perdre du texte, les notifications « prêt » qui se répétaient, l'interrupteur Notifications et les copies restaurées d'entrées.
+• La version gratuite inclut désormais une réflexion quotidienne chaque semaine, pas seulement la première.
+• Pendant un essai gratuit de Core ou Deep, Ask s'ouvre après trois entrées au lieu de sept.
+• Petites corrections.

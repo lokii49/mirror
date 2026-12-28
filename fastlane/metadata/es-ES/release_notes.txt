@@ -1,3 +1,4 @@
-• Tu primera reflexión llega ahora en cuanto has escrito tres entradas. Antes esperaba a la hora de tu recordatorio.
-• El modelo de IA del dispositivo se descarga mucho más rápido mientras MirrorNotes está abierta.
+• La versión gratuita ahora incluye una reflexión diaria cada semana, no solo la primera.
+• Durante una prueba gratuita de Core o Deep, Ask se abre tras tres entradas en lugar de siete.
+• Al guardar, la lista de entradas muestra cuántas faltan para tu primera reflexión y ofrece descargar la IA del dispositivo cuando este la necesita.
 • Pequeñas correcciones.

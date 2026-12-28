@@ -233,7 +233,8 @@ enum NotificationService {
     /// reminder time waited for that time on the next day.
     /// `skip`: the person is looking at the reflection as it appears (Insights in front), so no
     /// notice is needed at all; a waiting one is still removed.
-    static func scheduleFirstNudgeHook(hour: Int, minute: Int, now: Bool = false, skip: Bool = false) async {
+    /// `firstEver`: false for Free's later weekly reflections (3.1.13), which get their own words.
+    static func scheduleFirstNudgeHook(hour: Int, minute: Int, now: Bool = false, skip: Bool = false, firstEver: Bool = true) async {
         guard await isAuthorized() else { return }
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [firstNudgeID])
@@ -241,14 +242,16 @@ enum NotificationService {
 
         let content = UNMutableNotificationContent()
         content.title = title
-        content.body = String(localized: "MirrorNotes noticed something in your first entries. Open to see.", comment: "Push notification body after the first generated nudge")
+        content.body = firstEver
+            ? String(localized: "MirrorNotes noticed something in your first entries. Open to see.", comment: "Push notification body after the first generated nudge")
+            : String(localized: "This week's free reflection is ready.", comment: "Push notification body when a Free user's one reflection of the week is made")
         content.sound = .default
 
         var components = DateComponents()
         components.hour = hour
         components.minute = minute
 
-        // One-time only — free users don't get daily repeating nudges
+        // One-time only — free users don't get daily repeating nudges (one a week, 3.1.13)
         let trigger: UNNotificationTrigger = now
             ? UNTimeIntervalNotificationTrigger(timeInterval: 2, repeats: false)
             : UNCalendarNotificationTrigger(dateMatching: components, repeats: false)

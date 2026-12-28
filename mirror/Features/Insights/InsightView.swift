@@ -252,9 +252,10 @@ struct InsightView: View {
             // Show paywall after first nudge if not subscribed
             // Once per device: it came back on every cold launch while that reflection was
             // current (audit M2). The plan is read again after the delay, since it can settle late.
+            // Not limited to someone with exactly one reflection any more: Free makes one a week
+            // (3.1.13), and the once-per-device flag already keeps it to one showing.
             if case .loaded = newState,
                !firstReflectionPaywallShown,
-               !hasSeenMoreThanOneNudge,
                !SubscriptionService.shared.isSubscribed {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
                     guard !firstReflectionPaywallShown, !SubscriptionService.shared.isSubscribed else { return }
@@ -268,19 +269,8 @@ struct InsightView: View {
 
     private var thisMonthEntries: [Entry] { cachedThisMonthEntries }
 
-    // Gates the "show paywall after first nudge" trigger below — counting raw rows (including
-    // fallback boilerplate and per-retry duplicates, same rows newestRealPerPeriod now hides
-    // from the list) meant a user whose only nudge attempts had failed grounding could rack up
-    // several fallback rows and read as "already seen multiple," silently skipping the paywall
-    // on what would actually be their first REAL nudge. Same "fallback doesn't count as a real
-    // one" filter InsightViewModel.hasSeenFirstNudge already uses.
+    // The paywall after a Free user's reflection shows once per device (audit M2).
     @AppStorage("firstReflectionPaywallShown") private var firstReflectionPaywallShown = false
-
-    private var hasSeenMoreThanOneNudge: Bool {
-        insights
-            .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
-            .count > 1
-    }
 
     /// Everything but what the Today card shows: the card's own row (which can be yesterday's
     /// reflection, see InsightViewModel.resolvedNudgeState) and today's newest real row, the
@@ -651,6 +641,9 @@ struct InsightView: View {
                     }
                 }
             )
+            if let next = viewModel.freeNextReflectionDate {
+                FreeWeeklyReflectionNote(next: next) { showPaywall = true }
+            }
         case .needsMoreEntries(let remaining):
             NeedsMoreEntriesCard(remaining: remaining)
         case .subscriptionRequired:
@@ -659,7 +652,9 @@ struct InsightView: View {
             // still show below on every tier.
             UpgradePromptCard(
                 title: "MirrorNotes Core",
-                subtitle: digestIsLocked ? "Daily reflections and weekly digests are part of Core." : "Daily reflections are part of Core.",
+                subtitle: digestIsLocked
+                    ? "Free includes one reflection a week. Daily reflections and weekly digests are part of Core."
+                    : "Free includes one reflection a week. Daily reflections are part of Core.",
                 onUpgrade: { showPaywall = true }
             )
         case .pendingNightlyGeneration:
@@ -692,8 +687,8 @@ struct InsightView: View {
     private var askTileSubtitle: LocalizedStringKey {
         if entries.isEmpty { return "Start writing to ask questions" }
         let service = SubscriptionService.shared
-        if service.isSubscribed, entries.count < AskState.minimumEntries {
-            let needed = AskState.minimumEntries - entries.count
+        if service.isSubscribed, AskState.entriesStillNeeded(entryCount: entries.count) > 0 {
+            let needed = AskState.entriesStillNeeded(entryCount: entries.count)
             return needed == 1 ? "1 more entry to unlock Ask" : "\(needed) more entries to unlock Ask"
         }
         if service.isSubscribed, !service.isDeep {
@@ -1530,6 +1525,28 @@ struct UpgradePromptCard: View {
 // retry here or a newer entry (see InsightService.weeklyDigestUngroundedFallback's comment).
 // "Try Again" re-runs the same bounded grounding loop fresh — a real chance of a different
 // result since generation is stochastic, not just a way to write more first.
+/// Under a Free user's reflection while this week's free one is used (3.1.13, owner 2026-12-17):
+/// when the next opens, and that Core has one every day. Never promises one before Monday.
+struct FreeWeeklyReflectionNote: View {
+    let next: Date
+    let onUpgrade: () -> Void
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            Text("Your next free reflection: \(next.formatted(.dateTime.weekday(.wide))). Every day with Core.")
+                .scaledFont(13)
+                .foregroundStyle(MirrorTheme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            Button("View Plans", action: onUpgrade)
+                .scaledFont(13, weight: .semibold, design: .default)
+                .foregroundStyle(MirrorTheme.primary)
+                .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 4)
+    }
+}
+
 struct GroundingFallbackCard: View {
     // LocalizedStringKey, not String — a plain String param silently drops this out of
     // SwiftUI's auto-localization (Label(_:systemImage:) only picks the LocalizedStringKey

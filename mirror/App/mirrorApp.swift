@@ -852,13 +852,20 @@ struct mirrorApp: App {
             return
         }
 
-        // First nudge is free; subsequent require subscription. A fallback doesn't count as
-        // "seen" — otherwise a free user whose very first attempt happened to fail the grounding
-        // check would be locked behind the paywall for a nudge they never actually received.
+        // Free gets one real reflection a week (FreeReflectionAllowance, owner 2026-12-17; it was
+        // one ever before 3.1.13); Core and Deep every day. A fallback doesn't count as "seen" —
+        // otherwise a free user whose attempt happened to fail the grounding check would be
+        // locked behind the paywall for a reflection they never actually received. This also
+        // stops a Free user's same-day extra reflection: today's real one is in this week.
         let allInsightsDescriptor = FetchDescriptor<Insight>()
         let allInsights = (try? context.fetch(allInsightsDescriptor)) ?? []
-        let hasSeenFirst = allInsights.contains { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
-        if hasSeenFirst && !SubscriptionService.shared.isSubscribed {
+        let realNudgeDates = allInsights
+            .filter { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }
+            .map(\.generatedAt)
+        let hasSeenFirst = !realNudgeDates.isEmpty
+        let isFirstEver = !hasSeenFirst
+        if !SubscriptionService.shared.isSubscribed,
+           FreeReflectionAllowance.usedThisWeek(realReflectionDates: realNudgeDates, now: Date()) {
             #if DEBUG
             print("[nudge] blocked: paywall")
             #endif
@@ -1034,7 +1041,7 @@ struct mirrorApp: App {
                 #else
                 let tellNow = false, onScreen = false
                 #endif
-                await NotificationService.scheduleFirstNudgeHook(hour: hour, minute: minute, now: tellNow, skip: onScreen)
+                await NotificationService.scheduleFirstNudgeHook(hour: hour, minute: minute, now: tellNow, skip: onScreen, firstEver: isFirstEver)
             }
         } catch {
             #if DEBUG

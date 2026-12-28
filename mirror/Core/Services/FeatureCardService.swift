@@ -822,6 +822,16 @@ enum FeatureCardRegistry {
             sinceVersion: "3.1.11",
             showInFeatureGuide: false
         ),
+        .init(
+            id: "free-weekly-reflection-3113",
+            title: "A free reflection every week",
+            body: "Free now includes one daily reflection each week, not only your first. Core still reflects on every day you write.",
+            symbolName: "sparkles",
+            accentColor: .purple,
+            tier: .free,
+            sinceVersion: "3.1.13",
+            showInFeatureGuide: false
+        ),
     ]
 
     /// 15 November 2026, the paid-plans cutover, in the reader's own date format.

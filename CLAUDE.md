@@ -43,7 +43,7 @@ iOS (SwiftUI + SwiftData)
 | Read all past entries | ✓ | ✓ | ✓ |
 | Full-text search (local) | ✓ | ✓ | ✓ |
 | iCloud backup | ✓ | ✓ | ✓ |
-| Daily Nudge | ✗ | ✓ | ✓ |
+| Daily Nudge (Free: one a week since 3.1.13, `FreeReflectionAllowance`) | 1/week | ✓ | ✓ |
 | Writing reminder time (Settings › Schedule; the reflection preview stays Core) | ✓ | ✓ | ✓ |
 | Ask (15x/month) | ✗ | ✓ | ✗ |
 | Ask (unlimited) | ✗ | ✗ | ✓ |
@@ -138,6 +138,10 @@ Gated on entries, not days: a weak reflection before there's real writing causes
 ```
 Entry 1:    3 onboarding questions + write first entry
 Entry 1-2:  No AI. Insights card: "First reflection unlocks after 3 entries" + "N more entries to go"
+            Entries (where a save lands) shows the same count (3.1.13, `FirstReflectionProgress`,
+            journals of up to 10 entries); without Apple Intelligence it offers the model download
+            there (Download / Later, never started by itself); then "Your first reflection" until
+            the reflection is seen on Insights (within 3 days of it)
 Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entries, on any days
             (InsightViewModel.resolvedNudgeState + runDailyNudgeIfNeeded)
             The first real reflection never waits for the reminder time (3.1.12,
@@ -147,7 +151,11 @@ Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entri
             Gemma download finishes, the card re-reads and starts it (`InsightViewModel.modelInstalled`)
             → Show paywall AFTER first reflection ("this is what you get every day with Core"),
               once per device (`firstReflectionPaywallShown`, set when it appears; audit M2)
-7+ entries: Ask (AskState.minimumEntries = 7); weekly digest on Sundays once the week has 3 entries;
+            Free then gets one real reflection per ISO Monday–Sunday week (owner, 2026-12-17;
+            before 3.1.13, one ever). While the week's is used the Today card keeps it, with
+            "Your next free reflection: <Monday>"; the Free notice for later weeks says
+            "This week's free reflection is ready."
+7+ entries: Ask (AskState.minimumEntries = 7; 3 during a Core/Deep free trial, `AskState.trialMinimumEntries`, and once open it stays open on the device); weekly digest on Sundays once the week has 3 entries;
             monthly report in a month's last 7 days once it has 10
 ```
 

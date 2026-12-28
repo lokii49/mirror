@@ -1,7 +1,3 @@
-• Your first reflection now arrives as soon as you have written three entries. It used to wait for your reminder time.
-• Quick Write widget and the daily writing reminder time are now free on every plan.
-• If your plan ends, your past Ask answers stay readable.
-• Core shows how many Ask questions are left this month.
-• Your Data shows your last iCloud upload and your device backup.
-• Mood alerts come once per run of hard days, not every night.
-• Fixes: two ways Write could lose writing, “ready” notifications that repeated, the Notifications switch, and restored copies of entries.
+• Free now includes one daily reflection every week, not only your first.
+• During a Core or Deep free trial, Ask opens after three entries instead of seven.
+• Small fixes.

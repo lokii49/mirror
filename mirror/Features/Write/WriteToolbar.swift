@@ -63,8 +63,10 @@ struct WriteToolbar: ToolbarContent {
         // empty text as the edit draft) or while a picture is still being attached.
         if let cancel, isExistingEntry, !pendingDelete, !isAddingAttachment {
             ToolbarItem(placement: .topBarLeading) {
-                Button("Cancel", action: cancel)
-                    .accessibilityHint("Keeps your changes as a draft")
+                Button(action: cancel) {
+                    VerticalBarFittingLabel("Cancel", systemImage: "xmark") { $0 }
+                }
+                .accessibilityHint("Keeps your changes as a draft")
             }
             .preferringVerticalBar()
         }
@@ -167,10 +169,9 @@ struct WriteSaveButton: View {
 
     private var button: some View {
         Button(action: save) {
-            Text("Save")
-                .textCase(nil)
-                .scaledFont(16, weight: .semibold, design: .default)
-                .padding(.horizontal, 4)
+            VerticalBarFittingLabel("Save", systemImage: "checkmark", padding: 4) {
+                $0.scaledFont(16, weight: .semibold, design: .default)
+            }
         }
         .buttonBorderShape(.capsule)
         .tint(MirrorTheme.violet)
@@ -182,5 +183,49 @@ struct WriteSaveButton: View {
         #endif
         .accessibilityLabel("Save entry")
         .accessibilityIdentifier("write.save")
+    }
+}
+
+/// A bar button's word where it fits, its glyph where it doesn't. iPhone Duo's vertical bar (open
+/// and closed) gives each item a fixed pill or round button about 48 pt wide, which cut
+/// "Speichern", "Guardar", "Enregistrer", "Сохранить" and "Abbrechen" to their middle letters
+/// (2026-12-17). The bar offers an item any width it asks for, so the width is capped here, only
+/// in the vertical bar; everywhere else the word is shown as before. VoiceOver reads the word.
+struct VerticalBarFittingLabel<Styled: View>: View {
+    let title: LocalizedStringKey
+    let systemImage: String
+    /// Horizontal padding around the word outside the vertical bar (Save had 4, Cancel none).
+    var padding: CGFloat = 0
+    let style: (Text) -> Styled
+
+    /// What fits inside the bar's button: "Save" and "Cancel" do, "Speichern" doesn't.
+    private var verticalBarLabelWidth: CGFloat { 40 }
+
+    @State private var inVerticalBar = false
+
+    init(_ title: LocalizedStringKey, systemImage: String, padding: CGFloat = 0,
+         @ViewBuilder style: @escaping (Text) -> Styled) {
+        self.title = title
+        self.systemImage = systemImage
+        self.padding = padding
+        self.style = style
+    }
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            style(Text(title))
+                .textCase(nil)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, inVerticalBar ? 0 : padding)
+            Image(systemName: systemImage)
+                .font(.body.weight(.semibold))
+        }
+        .frame(maxWidth: inVerticalBar ? verticalBarLabelWidth : nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(title))
+        #if os(iOS)
+        .background(VerticalBarProbe(hasVerticalBar: $inVerticalBar))
+        #endif
     }
 }
