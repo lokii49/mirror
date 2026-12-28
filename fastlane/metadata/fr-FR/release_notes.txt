@@ -1,2 +1,3 @@
+• Importer depuis Day One : Réglages › Vos données récupère vos entrées avec leurs dates, tags, photos et enregistrements.
 • iPhone Duo : Enregistrer et Annuler tiennent désormais dans la barre latérale dans toutes les langues.
 • Petites corrections.

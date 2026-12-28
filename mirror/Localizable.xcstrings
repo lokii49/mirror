@@ -5146,6 +5146,71 @@
         }
       }
     },
+    "In Day One, export as JSON and unzip the file. Then choose the unzipped folder." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Exportiere in Day One als JSON und entpacke die Datei. Wähle dann den entpackten Ordner."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Day One, export as JSON and unzip the file. Then choose the unzipped folder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "En Day One, exporta como JSON y descomprime el archivo. Luego elige la carpeta descomprimida."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dans Day One, exportez en JSON et décompressez le fichier. Choisissez ensuite le dossier décompressé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "In Day One, esporta come JSON e decomprimi il file. Poi scegli la cartella decompressa."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Day OneでJSONとして書き出し、ファイルを解凍してください。次に、解凍したフォルダを選びます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Day One에서 JSON으로 내보내고 파일의 압축을 푸세요. 그런 다음 압축을 푼 폴더를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No Day One, exporte como JSON e descompacte o arquivo. Depois, escolha a pasta descompactada."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "В Day One экспортируйте записи в JSON и распакуйте файл. Затем выберите распакованную папку."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "在 Day One 中导出为 JSON 并解压文件，然后选择解压后的文件夹。"
+          }
+        }
+      }
+    },
     "In Entries, open Manage collections and views and add Scratch for quick notes, checklists and lists. A Scratch note can remind you at a time you pick. Reflections, Ask, mood charts and mood alerts don't read it, and any collection can be kept out the same way." : {
       "localizations" : {
         "de" : {
@@ -51187,6 +51252,136 @@
         }
       }
     },
+    "Import from Day One" : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus Day One importieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from Day One"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importar desde Day One"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importer depuis Day One"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importa da Day One"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Day Oneから読み込む"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Day One에서 가져오기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importar do Day One"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Импортировать из Day One"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "从 Day One 导入"
+          }
+        }
+      }
+    },
+    "Import from Day One?" : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Aus Day One importieren?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Import from Day One?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "¿Importar desde Day One?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importer depuis Day One ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importare da Day One?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Day Oneから読み込みますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Day One에서 가져올까요?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Importar do Day One?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Импортировать из Day One?"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "从 Day One 导入？"
+          }
+        }
+      }
+    },
     "Import new only (%lld)" : {
       "comment" : "Complete archive export/import. Model-translated; native review pending.",
       "localizations" : {
@@ -54126,6 +54321,136 @@
         }
       }
     },
+    "Left out: %lld entries dated in the future." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgelassen: Einträge mit Datum in der Zukunft (%lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left out: %lld entries dated in the future."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se omiten: entradas con fecha futura (%lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ignorées : entrées datées dans le futur (%lld)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escluse: voci con data futura (%lld)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未来の日付のため除外した記録：%lld件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "미래 날짜라서 제외된 기록: %lld개."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ignoradas: entradas com data futura (%lld)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пропущены записи с датой в будущем: %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已跳过日期在未来的日记：%lld 篇。"
+          }
+        }
+      }
+    },
+    "Left out: %lld entries with nothing to import." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausgelassen: Einträge ohne importierbaren Inhalt (%lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Left out: %lld entries with nothing to import."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Se omiten: entradas sin nada que importar (%lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ignorées : entrées sans rien à importer (%lld)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Escluse: voci senza nulla da importare (%lld)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "読み込む内容がないため除外した記録：%lld件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "가져올 내용이 없어 제외된 기록: %lld개."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ignoradas: entradas sem nada para importar (%lld)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Пропущены записи без данных для импорта: %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "已跳过没有可导入内容的日记：%lld 篇。"
+          }
+        }
+      }
+    },
     "Lifetime" : {
       "localizations" : {
         "de" : {
@@ -55200,6 +55525,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "本地 AI 返回了空响应。"
+          }
+        }
+      }
+    },
+    "Locations and weather aren't imported." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Orte und Wetter werden nicht importiert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Locations and weather aren't imported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Las ubicaciones y el tiempo no se importan."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Les lieux et la météo ne sont pas importés."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Luoghi e meteo non vengono importati."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "位置情報と天気は読み込まれません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "위치와 날씨는 가져오지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Locais e clima não são importados."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Места и погода не импортируются."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "不会导入位置和天气。"
           }
         }
       }
@@ -60146,6 +60536,71 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "合集不存在"
+          }
+        }
+      }
+    },
+    "Missing or damaged: %lld photos or recordings." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Fehlend oder beschädigt: Fotos oder Aufnahmen (%lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Missing or damaged: %lld photos or recordings."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Faltan o están dañadas: fotos o grabaciones (%lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Manquants ou endommagés : photos ou enregistrements (%lld)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Mancanti o danneggiati: foto o registrazioni (%lld)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "見つからない、または破損した写真・録音：%lld件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "없거나 손상된 사진 또는 녹음: %lld개."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ausentes ou danificadas: fotos ou gravações (%lld)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Отсутствуют или повреждены фото и записи: %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "缺失或损坏的照片或录音：%lld 个。"
           }
         }
       }
@@ -67331,6 +67786,71 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "存储空间不足，无法录音。"
+          }
+        }
+      }
+    },
+    "Not imported: %lld videos or documents." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Nicht importiert: Videos oder Dokumente (%lld)."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not imported: %lld videos or documents."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "No se importan: vídeos o documentos (%lld)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Non importés : vidéos ou documents (%lld)."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Non importati: video o documenti (%lld)."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "読み込まれない動画・書類：%lld件。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "가져오지 않는 동영상 또는 문서: %lld개."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Não importados: vídeos ou documentos (%lld)."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Не импортируются видео и документы: %lld."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "未导入的视频或文稿：%lld 个。"
           }
         }
       }
@@ -92728,6 +93248,71 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "此文件夹不是 MirrorNotes 归档，或已损坏。未导入任何内容。"
+          }
+        }
+      }
+    },
+    "This folder isn't an unzipped Day One JSON export. Nothing was imported." : {
+      "comment" : "Day One import. Model-translated; native review pending.",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Dieser Ordner ist kein entpackter JSON-Export aus Day One. Es wurde nichts importiert."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This folder isn't an unzipped Day One JSON export. Nothing was imported."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta carpeta no es una exportación JSON de Day One descomprimida. No se importó nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Ce dossier n’est pas un export JSON de Day One décompressé. Rien n’a été importé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Questa cartella non è un'esportazione JSON di Day One decompressa. Non è stato importato nulla."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "このフォルダは、解凍したDay OneのJSON書き出しではありません。何も読み込まれませんでした。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "이 폴더는 압축을 푼 Day One JSON 내보내기가 아닙니다. 가져온 항목이 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Esta pasta não é uma exportação JSON do Day One descompactada. Nada foi importado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Эта папка не является распакованным экспортом JSON из Day One. Ничего не импортировано."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "此文件夹不是解压后的 Day One JSON 导出。未导入任何内容。"
           }
         }
       }

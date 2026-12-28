@@ -1,2 +1,3 @@
+• Import from Day One: Settings › Your Data brings in your entries with their dates, tags, photos and recordings.
 • iPhone Duo: Save and Cancel now fit the side bar in every language.
 • Small fixes.

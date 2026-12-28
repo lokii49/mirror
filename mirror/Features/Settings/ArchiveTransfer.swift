@@ -127,6 +127,8 @@ enum ArchiveTransfer {
         var changed: [ArchivePackage.ArchiveEntry]
         var identical: Int
         var unreadableInPackage: Int
+        /// Set for a Day One export: what it holds that isn't imported.
+        var dayOne: DayOneImport.Skipped? = nil
         /// Collections or saved views the journal lacks.
         var hasOrganization: Bool { !collections.isEmpty || !savedViews.isEmpty }
     }
@@ -151,12 +153,28 @@ enum ArchiveTransfer {
         let accessed = folder.startAccessingSecurityScopedResource()
         defer { if accessed { folder.stopAccessingSecurityScopedResource() } }
         let package = try await Task.detached(priority: .userInitiated) { try ArchivePackage.read(from: folder) }.value
-        var byID: [UUID: Entry] = [:]
-        for entry in existing { byID[entry.id] = entry }
         var plan = ImportPlan(collections: (package.manifest.collections ?? []).filter { !knownCollections.contains($0.id) },
                               savedViews: (package.manifest.savedViews ?? []).filter { !knownSavedViews.contains($0.id) }, new: [], changed: [], identical: 0,
                               unreadableInPackage: package.unreadable.count)
-        for archived in package.entries {
+        compare(package.entries, with: existing, into: &plan)
+        return plan
+    }
+
+    /// As `planImport`, for an unzipped Day One JSON export.
+    static func planDayOneImport(folder: URL, existing: [Entry], knownCollections: Set<UUID> = []) async throws -> ImportPlan {
+        let accessed = folder.startAccessingSecurityScopedResource()
+        defer { if accessed { folder.stopAccessingSecurityScopedResource() } }
+        let export = try await Task.detached(priority: .userInitiated) { try DayOneImport.read(from: folder) }.value
+        var plan = ImportPlan(collections: export.collections.filter { !knownCollections.contains($0.id) }, new: [], changed: [],
+                              identical: 0, unreadableInPackage: 0, dayOne: export.skipped)
+        compare(export.entries, with: existing, into: &plan)
+        return plan
+    }
+
+    private static func compare(_ entries: [ArchivePackage.ArchiveEntry], with existing: [Entry], into plan: inout ImportPlan) {
+        var byID: [UUID: Entry] = [:]
+        for entry in existing { byID[entry.id] = entry }
+        for archived in entries {
             guard let current = byID[archived.id] else {
                 plan.new.append(archived)
                 continue
@@ -169,7 +187,6 @@ enum ArchiveTransfer {
                 plan.changed.append(archived)
             }
         }
-        return plan
     }
 
     /// Inserts new entries with their original IDs and, if asked, changed ones as
@@ -341,13 +358,15 @@ struct ArchiveTransferAlerts: ViewModifier {
     @Binding var message: String?
     @Binding var plan: ArchiveTransfer.ImportPlan?
     @Binding var importChangedAsCopies: Bool
+    /// The message is about a Day One import, not an archive.
+    var isImport = false
     let canUndo: Bool
     let apply: () -> Void
     let undo: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .alert("Import archive?", isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } }),
+            .alert(plan?.dayOne == nil ? Text("Import archive?") : Text("Import from Day One?"), isPresented: Binding(get: { plan != nil }, set: { if !$0 { plan = nil } }),
                    presenting: plan) { plan in
                 if plan.changed.isEmpty {
                     if plan.new.isEmpty && plan.hasOrganization {
@@ -364,7 +383,7 @@ struct ArchiveTransferAlerts: ViewModifier {
             } message: { plan in
                 Text(Self.summary(plan))
             }
-            .alert("Archive", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            .alert(isImport ? Text("Import") : Text("Archive"), isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 if canUndo { Button("Undo import", role: .destructive) { undo() } }
                 Button("OK", role: .cancel) {}
             } message: {
@@ -382,6 +401,17 @@ struct ArchiveTransferAlerts: ViewModifier {
         }
         if plan.unreadableInPackage > 0 {
             parts.append(String(localized: "\(plan.unreadableInPackage) entries were not readable when the archive was made and are not in it."))
+        }
+        if let skipped = plan.dayOne {
+            let left = skipped.videos + skipped.documents
+            if left > 0 { parts.append(String(localized: "Not imported: \(left) videos or documents.")) }
+            if skipped.missingMedia > 0 {
+                parts.append(String(localized: "Missing or damaged: \(skipped.missingMedia) photos or recordings."))
+            }
+            let empty = skipped.emptyEntries + skipped.unreadableEntries
+            if empty > 0 { parts.append(String(localized: "Left out: \(empty) entries with nothing to import.")) }
+            if skipped.futureEntries > 0 { parts.append(String(localized: "Left out: \(skipped.futureEntries) entries dated in the future.")) }
+            parts.append(String(localized: "Locations and weather aren't imported."))
         }
         return parts.joined(separator: " ")
     }
