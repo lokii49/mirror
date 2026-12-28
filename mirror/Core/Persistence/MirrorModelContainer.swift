@@ -32,6 +32,7 @@ enum MirrorModelContainer {
         #if DEBUG
         // Performance baseline: synthetic on-disk scratch store, never the real one, no CloudKit.
         if PerfSeed.isRequested {
+            PerfSeed.resetIfRequested
             return ModelConfiguration(schema: schema, url: PerfSeed.storeURL, cloudKitDatabase: .none)
         }
         #endif

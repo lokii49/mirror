@@ -12,7 +12,7 @@ final class FirstReflectionUITests: XCTestCase {
 
     @MainActor func testFirstReflectionIsMadeWithoutWaitingForTheReminderTime() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "--forceTier=free", "--perfSeed=3", "--initialTab=insights",
+        app.launchArguments = ["--uitesting", "--forceTier=free", "--perfSeed=3", "--freshPerfSeed", "--initialTab=insights",
                                "--forceDisplayMode=classic", "-AppleLanguages", "(en)"]
         app.launch()
         let dismissCheckIn = app.buttons["Not now"]
@@ -38,10 +38,8 @@ final class FirstReflectionUITests: XCTestCase {
     /// Entries); the reflection is made from that save and is on the card when Insights opens.
     @MainActor func testSavingTheThirdEntryMakesTheFirstReflection() throws {
         let app = XCUIApplication()
-        app.launchArguments = ["--uitesting", "--forceTier=free", "--perfSeed=2", "--initialTab=write",
-                               "--scratchDraftStorage", "--forceDisplayMode=classic", "-AppleLanguages", "(en)",
-                               // Once per device: an earlier test on this simulator may have shown it.
-                               "-firstReflectionPaywallShown", "NO"]
+        app.launchArguments = ["--uitesting", "--forceTier=free", "--perfSeed=2", "--freshPerfSeed", "--initialTab=write",
+                               "--scratchDraftStorage", "--forceDisplayMode=classic", "-AppleLanguages", "(en)"]
         app.launch()
         let dismissCheckIn = app.buttons["Not now"]
         if dismissCheckIn.waitForExistence(timeout: 3) { dismissCheckIn.tap() }
@@ -105,11 +103,69 @@ final class FirstReflectionUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         XCTAssertTrue(reflection.exists || fallback.exists, "the third save made the first reflection")
-        // The paywall follows the first reflection, once: here only if Entries didn't show it.
-        if !paywallOnEntries {
-            XCTAssertTrue(paywall.waitForExistence(timeout: 10), "the paywall follows it")
-        } else if reflection.exists {
+        // The paywall follows the first reflection, once. A real reflection must have shown it on
+        // Entries already; only the fallback, which gets no card there, leaves it to Insights.
+        if reflection.exists {
+            XCTAssertTrue(paywallOnEntries, "the paywall followed the reflection on Entries")
             XCTAssertFalse(app.buttons["Close"].firstMatch.waitForExistence(timeout: 5), "it shows once")
+        } else {
+            XCTAssertTrue(paywall.waitForExistence(timeout: 10), "the paywall follows it")
         }
+    }
+
+    /// Shown over Entries, then the app is opened again with the card still there: not twice.
+    @MainActor func testEntriesPaywallShowsOncePerDevice() throws {
+        let arguments = ["--uitesting", "--forceTier=free", "--perfSeed=2", "--scratchDraftStorage",
+                         "--forceDisplayMode=classic", "-AppleLanguages", "(en)"]
+        let app = XCUIApplication()
+        app.launchArguments = arguments + ["--freshPerfSeed", "--initialTab=write"]
+        app.launch()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        editor.typeText("I finally sent the application today. I feel relieved and a little proud.")
+        app.buttons["Save entry"].tap()
+        let card = app.staticTexts["YOUR FIRST REFLECTION"]
+        if app.staticTexts["Your first reflection is waiting for the download"].waitForExistence(timeout: 3) {
+            throw XCTSkip("no on-device model here")
+        }
+        XCTAssertTrue(card.waitForExistence(timeout: 90), "Entries shows the first reflection")
+        try closePaywall(in: app, name: "paywall over Entries, first launch")
+
+        app.terminate()
+        app.launchArguments = arguments + ["--initialTab=entries"]
+        app.launch()
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "the card is still there")
+        XCTAssertFalse(app.staticTexts["MirrorNotes Core"].firstMatch.waitForExistence(timeout: 12), "once per device")
+    }
+
+    /// The same on Insights.
+    @MainActor func testInsightsPaywallShowsOncePerDevice() throws {
+        let arguments = ["--uitesting", "--forceTier=free", "--perfSeed=3", "--initialTab=insights",
+                         "--forceDisplayMode=classic", "-AppleLanguages", "(en)"]
+        let app = XCUIApplication()
+        app.launchArguments = arguments + ["--freshPerfSeed"]
+        app.launch()
+        if app.staticTexts["AI model needed"].waitForExistence(timeout: 5) { throw XCTSkip("no on-device model here") }
+        let reflection = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "You wrote")).firstMatch
+        XCTAssertTrue(reflection.waitForExistence(timeout: 150), "a first reflection is on the card")
+        try closePaywall(in: app, name: "paywall over Insights, first launch")
+
+        app.terminate()
+        app.launchArguments = arguments
+        app.launch()
+        XCTAssertTrue(reflection.waitForExistence(timeout: 30), "the saved reflection is still there")
+        XCTAssertFalse(app.staticTexts["MirrorNotes Core"].firstMatch.waitForExistence(timeout: 10), "once per device")
+    }
+
+    @MainActor private func closePaywall(in app: XCUIApplication, name: String) throws {
+        let paywall = app.staticTexts["MirrorNotes Core"].firstMatch
+        XCTAssertTrue(paywall.waitForExistence(timeout: 20), "the paywall follows the reflection")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        app.buttons["Close"].firstMatch.tap()
+        XCTAssertTrue(paywall.waitForNonExistence(timeout: 5))
     }
 }

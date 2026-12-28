@@ -28,6 +28,21 @@ enum PerfSeed {
         return dir.appendingPathComponent("perf-\(requestedCount ?? 0).store")
     }
 
+    /// `--freshPerfSeed` (with `--perfSeed=`): starts from an empty scratch store and as if no first
+    /// reflection was ever made or seen. The flags are removed, not overridden by a launch argument,
+    /// so a later launch without this one reads what the app really saved. Runs once per launch,
+    /// before the store opens; only ever touches the scratch store.
+    static let resetIfRequested: Void = {
+        guard isRequested, CommandLine.arguments.contains("--freshPerfSeed") else { return }
+        for suffix in ["", "-wal", "-shm"] {
+            try? FileManager.default.removeItem(atPath: storeURL.path + suffix)
+        }
+        for key in ["firstReflectionPaywallShown", "firstReflectionReadySeen", "firstReflectionDownloadLater",
+                    "mirror.nudge.fallbackRetrySignature", "mirror.nudge.extraReflectionFailedAttempt"] {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }()
+
     static let key = SymmetricKey(data: SHA256.hash(data: Data("mirror-perf-seed-v1".utf8)))
 
     private static let sentences = [
