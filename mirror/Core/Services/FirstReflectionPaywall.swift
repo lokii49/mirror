@@ -18,9 +18,12 @@ extension Notification.Name {
 enum FirstReflectionPaywall {
     /// Set when the paywall appears, never when it is only asked for.
     static let shownKey = "firstReflectionPaywallShown"
-    /// Time to take the reflection in. Longer on Entries, where it arrives beside other things.
+    /// Time to take the reflection in, settle time included. Longer on Entries, where it arrives
+    /// beside other things.
     static let insightsDelay: Duration = .seconds(1.2)
     static let entriesDelay: Duration = .seconds(5)
+    /// The screen must be free at both ends of this before the paywall opens.
+    private static let settle: Duration = .seconds(0.8)
 
     /// One screen took this launch's showing (on the Mac both can be visible at once). In memory:
     /// if that sheet never appeared, the next launch tries again.
@@ -39,7 +42,7 @@ enum FirstReflectionPaywall {
     /// (the reflection left the screen), already shown, or subscribed meanwhile.
     static func waitForTurn(after delay: Duration, isInFront: () -> Bool = { true }) async -> Bool {
         do {
-            try await Task.sleep(for: delay)
+            try await Task.sleep(for: max(.zero, delay - settle))
             while true {
                 // The plan is read again: it can settle late after a cold launch.
                 guard !claimed, isDue(reflectionShown: true,
@@ -48,7 +51,7 @@ enum FirstReflectionPaywall {
                 if isInFront(), screenIsFree {
                     // Free twice in a row: a sheet that waited for the last one to close (What's New,
                     // the mood check-in) opens within 0.6 s and goes first. Two at once drops one.
-                    try await Task.sleep(for: .seconds(0.8))
+                    try await Task.sleep(for: settle)
                     if isInFront(), screenIsFree, !claimed { break }
                 } else {
                     try await Task.sleep(for: .seconds(1))
