@@ -20,6 +20,15 @@ struct FeatureCardVersionTests {
         #expect(!FeatureCardService.macHasUnseenCards(lastSeen: "1.1.11", current: "1.1.12"))
     }
 
+    /// 3.1.14 has no cards of its own; the Mac skipped 1.1.13, so 1.1.14 brings 3.1.13's.
+    @Test func release3114ShowsTheWeeklyReflectionToWhoeverMissedIt() {
+        #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.13", current: "3.1.14").isEmpty)
+        #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.12", current: "3.1.14").map(\.id) == ["free-weekly-reflection-3113"])
+        #expect(FeatureCardService.macHasUnseenCards(lastSeen: "1.1.12", current: "1.1.14"))
+        #expect(FeatureCardService.macWhatsNewCards(lastSeen: "1.1.12", current: "1.1.14").map(\.id) == ["free-weekly-reflection-3113"])
+        #expect(!FeatureCardService.macHasUnseenCards(lastSeen: "1.1.14", current: "1.1.14"))
+    }
+
     /// 3.1.9: the widget and moving photos on iPhone/iPad, the Mac photo editing on the Mac.
     @Test func release319ShowsEachPlatformItsCards() {
         #expect(FeatureCardService.iOSWhatsNewCards(lastSeen: "3.1.8", current: "3.1.9").map(\.id)

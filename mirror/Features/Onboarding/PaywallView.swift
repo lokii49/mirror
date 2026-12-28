@@ -147,6 +147,7 @@ struct PaywallView: View {
                 ToolbarItem(placement: .topBarTrailing) { closeButton }
             }
             #endif
+            .onAppear { FirstReflectionPaywall.paywallAppeared() }
             .task {
                 // A previous open's message must not greet this one (the service is shared).
                 subscriptionService.clearMessages()

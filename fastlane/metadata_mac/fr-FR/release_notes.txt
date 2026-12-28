@@ -1,3 +1,4 @@
 • La version gratuite inclut désormais une réflexion quotidienne chaque semaine, pas seulement la première.
 • Pendant un essai gratuit de Core ou Deep, Ask s'ouvre après trois entrées au lieu de sept.
+• Après l'enregistrement, la liste des entrées indique combien il en reste avant votre première réflexion et propose de télécharger l'IA sur l'appareil quand celui-ci en a besoin.
 • Petites corrections.

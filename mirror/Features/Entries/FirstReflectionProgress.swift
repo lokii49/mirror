@@ -106,9 +106,10 @@ struct FirstReflectionProgressSection: View {
                 // for Insights to be opened. Cancelled when the card leaves the screen ("Read it"
                 // goes to Insights, which shows the paywall itself) or an entry opens beside it.
                 .task(id: paywallIsDue(stage)) {
-                    guard paywallIsDue(stage),
-                          await FirstReflectionPaywall.waitForTurn(after: FirstReflectionPaywall.entriesDelay) else { return }
-                    FirstReflectionPaywall.requestFromRoot()
+                    guard paywallIsDue(stage) else { return }
+                    await FirstReflectionPaywall.present(
+                        after: FirstReflectionPaywall.entriesDelay,
+                        show: FirstReflectionPaywall.requestFromRoot, withdraw: FirstReflectionPaywall.withdrawRequest)
                 }
             if inList {
                 Section {

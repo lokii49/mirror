@@ -128,7 +128,7 @@ struct InsightView: View {
             .toolbar { iosToolbar }
             #endif
             .sheet(isPresented: $showPaywall) { PaywallView() }
-            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
+            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
             // Widget links (Monthly Report, Mood Map) on iPhone/iPad (audit M5).
             .navigationDestination(isPresented: $linkOpenMonthlyReport) { MonthlyReportView(viewModel: viewModel) }
             .navigationDestination(isPresented: $linkOpenMoodTimeline) { MoodTimelineView() }
@@ -252,9 +252,10 @@ struct InsightView: View {
         // leaving the tab cancels it and coming back starts it again, and it waits for other
         // sheets and pushed pages, so the one showing isn't lost.
         .task(id: firstReflectionPaywallIsDue) {
-            guard firstReflectionPaywallIsDue,
-                  await FirstReflectionPaywall.waitForTurn(after: FirstReflectionPaywall.insightsDelay, isInFront: { reflectionPageInFront }) else { return }
-            showPaywallAfterFirstNudge = true
+            guard firstReflectionPaywallIsDue else { return }
+            await FirstReflectionPaywall.present(
+                after: FirstReflectionPaywall.insightsDelay, isInFront: { reflectionPageInFront },
+                show: { showPaywallAfterFirstNudge = true }, withdraw: { showPaywallAfterFirstNudge = false })
         }
     }
 
@@ -2102,7 +2103,7 @@ extension InsightView {
         #endif
         .task(id: insightCacheKey) { recomputeMacPast() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
-        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
+        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
     }
 
     private var macTodayToolbar: some View {

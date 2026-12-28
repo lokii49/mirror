@@ -33,8 +33,6 @@ struct ContentView: View {
     @State private var insightViewModel = InsightViewModel()
     @State private var showPaywall = false
     @State private var paywallTier: PaywallView.PaywallTier = .core
-    /// The open paywall is the one that follows the first reflection, asked for by Entries.
-    @State private var paywallFollowsReflection = false
     @State private var entriesNavResetID = UUID()
     /// Tapping Entries in the tab bar while already on it: the list scrolls back to the top (or
     /// closes the open reader first). Insights gets this from the system; the Entries list sits
@@ -217,6 +215,18 @@ struct ContentView: View {
             && !moodCheckInPresenter.blockedByOtherSheet
     }
 
+    /// The page with the reflection is the one on screen. Each layout has its own selection: iOS
+    /// 18's tabs and the iPad sidebar use `selectedSidebarItem`, iOS 17's tabs `selectedTab`, the
+    /// Mac its destination. 3.1.13 read `selectedTab` alone, which a tap on the Insights tab never
+    /// sets on iOS 18, so Entries kept offering a reflection already read.
+    private var insightsIsOpen: Bool {
+        #if os(macOS)
+        return macDestination == .today
+        #else
+        return Self.usesAdaptiveTabs || sizeClass == .regular ? selectedSidebarItem == .insights : selectedTab == 2
+        #endif
+    }
+
     /// A sheet on the root view is up. SwiftUI shows one at a time and drops a second, so every
     /// root sheet waits for this to clear (the Prompt widget's Write sheet included, 3.1.10 review).
     private var rootSheetUp: Bool {
@@ -333,14 +343,12 @@ struct ContentView: View {
                 onFinish: { onboardingInProgress = false }
             )
         }
-        .sheet(isPresented: $showPaywall, onDismiss: { paywallFollowsReflection = false }) {
+        .sheet(isPresented: $showPaywall) {
             PaywallView(initialTier: paywallTier)
-                .onAppear { if paywallFollowsReflection { FirstReflectionPaywall.markShown() } }
         }
         .onReceive(NotificationCenter.default.publisher(for: .mirrorShowFirstReflectionPaywall)) { _ in
             guard !rootSheetUp, FirstReflectionPaywall.takeRequest() else { return }
             paywallTier = .core
-            paywallFollowsReflection = true
             showPaywall = true
         }
         .sheet(isPresented: $showWhatsNew) {
@@ -534,7 +542,7 @@ struct ContentView: View {
         }
         // Read on Insights: Entries' "Your first reflection" card stops showing. Only while the
         // tab is open, so a reflection that lands behind another tab still gets the card.
-        .onChange(of: selectedTab == 2 && insightViewModel.showsReflection, initial: true) { _, seen in
+        .onChange(of: insightsIsOpen && insightViewModel.showsReflection, initial: true) { _, seen in
             if seen { FirstReflectionProgress.markReadySeen() }
         }
     }
