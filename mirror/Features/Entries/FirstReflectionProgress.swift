@@ -54,6 +54,9 @@ struct FirstReflectionProgressSection: View {
     let topInset: CGFloat
     /// iPhone/iPad's List wants a Section row; the Mac's column takes the card alone.
     var inList = true
+    /// An entry is open beside the list (iPad, an opened iPhone Duo, the Mac): someone is reading
+    /// it, so the paywall waits until it is closed. On iPhone the reader covers this card instead.
+    var readerOpen = false
 
     @Query private var insights: [Insight]
     @Query private var collections: [JournalCollection]
@@ -87,8 +90,8 @@ struct FirstReflectionProgressSection: View {
     }
 
     private func paywallIsDue(_ stage: FirstReflectionProgress.Stage) -> Bool {
-        FirstReflectionPaywall.isDue(reflectionShown: stage == .ready, alreadyShown: paywallShown,
-                                     isSubscribed: SubscriptionService.shared.isSubscribed)
+        !readerOpen && FirstReflectionPaywall.isDue(reflectionShown: stage == .ready, alreadyShown: paywallShown,
+                                                    isSubscribed: SubscriptionService.shared.isSubscribed)
     }
 
     var body: some View {
@@ -101,7 +104,7 @@ struct FirstReflectionProgressSection: View {
                 onLater: { downloadLater = true })
                 // The reflection can be read right here, so the paywall that follows it can't wait
                 // for Insights to be opened. Cancelled when the card leaves the screen ("Read it"
-                // goes to Insights, which shows the paywall itself).
+                // goes to Insights, which shows the paywall itself) or an entry opens beside it.
                 .task(id: paywallIsDue(stage)) {
                     guard paywallIsDue(stage),
                           await FirstReflectionPaywall.waitForTurn(after: FirstReflectionPaywall.entriesDelay) else { return }

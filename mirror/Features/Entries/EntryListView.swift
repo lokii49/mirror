@@ -1225,7 +1225,8 @@ struct EntriesTabView: View {
             if entries.count <= FirstReflectionProgress.entryCountLimit {
                 FirstReflectionProgressSection(
                     entries: entries,
-                    topInset: firstUnderCalendar == nil || firstUnderCalendar == .filters ? 8 : 0)
+                    topInset: firstUnderCalendar == nil || firstUnderCalendar == .filters ? 8 : 0,
+                    readerOpen: macSelection?.wrappedValue != nil)
             }
 
             // Active filters row
@@ -2036,7 +2037,9 @@ extension EntriesTabView {
                     unreadableBanner(snapshot)
                 }
                 if entries.count <= FirstReflectionProgress.entryCountLimit {
-                    FirstReflectionProgressSection(entries: entries, topInset: 0, inList: false)
+                    FirstReflectionProgressSection(
+                        entries: entries, topInset: 0, inList: false,
+                        readerOpen: macSelection?.wrappedValue != nil)
                 }
             }
             .padding(.horizontal, 12)

@@ -153,7 +153,8 @@ Entry 3:    First daily reflection (code: Daily Nudge) unlocks: 3 readable entri
               once per device (`firstReflectionPaywallShown`, set when it appears; audit M2).
               `FirstReflectionPaywall`: it follows the reflection on Insights (1.2 s) or in
               Entries' "Your first reflection" card (5 s on screen; ContentView presents it), and
-              waits for other sheets, typing and a tab change instead of being lost
+              waits for other sheets, typing, a tab change and an entry open beside the list (iPad, Duo,
+              Mac) instead of being lost
             Free then gets one real reflection per ISO Monday–Sunday week (owner, 2026-12-17;
             before 3.1.13, one ever). While the week's is used the Today card keeps it, with
             "Your next free reflection: <Monday>"; the Free notice for later weeks says

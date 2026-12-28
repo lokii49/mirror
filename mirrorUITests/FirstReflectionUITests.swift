@@ -139,6 +139,39 @@ final class FirstReflectionUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["MirrorNotes Core"].firstMatch.waitForExistence(timeout: 12), "once per device")
     }
 
+    /// An entry opened before the paywall is read in peace: pushed over the list on iPhone, beside
+    /// it on iPad (3.1.14). The paywall then follows on the list again (iPhone) or on Insights.
+    @MainActor func testPaywallWaitsWhileAnEntryIsOpen() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--uitesting", "--forceTier=free", "--perfSeed=2", "--freshPerfSeed", "--scratchDraftStorage",
+                               "--initialTab=write", "--forceDisplayMode=classic", "-AppleLanguages", "(en)"]
+        app.launch()
+        let editor = app.textViews.firstMatch
+        XCTAssertTrue(editor.waitForExistence(timeout: 10))
+        editor.tap()
+        editor.typeText("I finally sent the application today. I feel relieved and a little proud.")
+        app.buttons["Save entry"].tap()
+        if app.staticTexts["Your first reflection is waiting for the download"].waitForExistence(timeout: 3) {
+            throw XCTSkip("no on-device model here")
+        }
+        let card = app.staticTexts["YOUR FIRST REFLECTION"]
+        XCTAssertTrue(card.waitForExistence(timeout: 90), "Entries shows the first reflection")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Woke up early")).firstMatch.tap()
+        let paywall = app.staticTexts["MirrorNotes Core"].firstMatch
+        XCTAssertFalse(paywall.waitForExistence(timeout: 12), "no paywall over an open entry")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "entry open, no paywall"
+        shot.lifetime = .keepAlways
+        add(shot)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(card.exists, "the list is still beside the entry")
+            app.buttons["Insights"].firstMatch.tap()
+        } else {
+            app.navigationBars.buttons.firstMatch.tap()
+        }
+        try closePaywall(in: app, name: "paywall after the entry")
+    }
+
     /// The same on Insights.
     @MainActor func testInsightsPaywallShowsOncePerDevice() throws {
         let arguments = ["--uitesting", "--forceTier=free", "--perfSeed=3", "--initialTab=insights",
