@@ -1,3 +1,5 @@
+• Import from Day One: Settings › Your Data brings in your entries with their dates, tags, photos and recordings.
 • Free now includes one daily reflection every week, not only your first.
 • During a Core or Deep free trial, Ask opens after three entries instead of seven.
+• After you save, Entries shows how many entries are left until your first reflection, and offers the on-device AI download when this device needs it.
 • Small fixes.

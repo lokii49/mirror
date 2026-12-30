@@ -128,7 +128,7 @@ struct InsightView: View {
             .toolbar { iosToolbar }
             #endif
             .sheet(isPresented: $showPaywall) { PaywallView() }
-            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
+            .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
             // Widget links (Monthly Report, Mood Map) on iPhone/iPad (audit M5).
             .navigationDestination(isPresented: $linkOpenMonthlyReport) { MonthlyReportView(viewModel: viewModel) }
             .navigationDestination(isPresented: $linkOpenMoodTimeline) { MoodTimelineView() }
@@ -248,21 +248,34 @@ struct InsightView: View {
             // Re-evaluate when subscription status settles after cold launch
             Task { await refreshInsights() }
         }
-        .onChange(of: viewModel.nudgeState) { _, newState in
-            // Show paywall after first nudge if not subscribed
-            // Once per device: it came back on every cold launch while that reflection was
-            // current (audit M2). The plan is read again after the delay, since it can settle late.
-            // Not limited to someone with exactly one reflection any more: Free makes one a week
-            // (3.1.13), and the once-per-device flag already keeps it to one showing.
-            if case .loaded = newState,
-               !firstReflectionPaywallShown,
-               !SubscriptionService.shared.isSubscribed {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
-                    guard !firstReflectionPaywallShown, !SubscriptionService.shared.isSubscribed else { return }
-                    showPaywallAfterFirstNudge = true
-                }
-            }
+        // The paywall after a Free user's reflection (FirstReflectionPaywall). A task, not a timer:
+        // leaving the tab cancels it and coming back starts it again, and it waits for other
+        // sheets and pushed pages, so the one showing isn't lost.
+        .task(id: firstReflectionPaywallIsDue) {
+            guard firstReflectionPaywallIsDue else { return }
+            await FirstReflectionPaywall.present(
+                after: FirstReflectionPaywall.insightsDelay, isInFront: { reflectionPageInFront },
+                show: { showPaywallAfterFirstNudge = true }, withdraw: { showPaywallAfterFirstNudge = false })
         }
+    }
+
+    /// Insights' own page, not another tab or a page pushed over it (iPhone/iPad).
+    private var reflectionPageInFront: Bool {
+        #if os(macOS)
+        return true
+        #else
+        return mirrorApp.insightsTabInFront
+        #endif
+    }
+
+    private var firstReflectionPaywallIsDue: Bool {
+        #if os(macOS)
+        // Only the Today page has the reflection (and this sheet).
+        guard macPage == .today else { return false }
+        #endif
+        return FirstReflectionPaywall.isDue(
+            reflectionShown: viewModel.showsReflection, alreadyShown: firstReflectionPaywallShown,
+            isSubscribed: SubscriptionService.shared.isSubscribed)
     }
 
     private var currentStreak: Int { cachedCurrentStreak }
@@ -270,7 +283,7 @@ struct InsightView: View {
     private var thisMonthEntries: [Entry] { cachedThisMonthEntries }
 
     // The paywall after a Free user's reflection shows once per device (audit M2).
-    @AppStorage("firstReflectionPaywallShown") private var firstReflectionPaywallShown = false
+    @AppStorage(FirstReflectionPaywall.shownKey) private var firstReflectionPaywallShown = false
 
     /// Everything but what the Today card shows: the card's own row (which can be yesterday's
     /// reflection, see InsightViewModel.resolvedNudgeState) and today's newest real row, the
@@ -2090,7 +2103,7 @@ extension InsightView {
         #endif
         .task(id: insightCacheKey) { recomputeMacPast() }
         .sheet(isPresented: $showPaywall) { PaywallView() }
-        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView().onAppear { firstReflectionPaywallShown = true } }
+        .sheet(isPresented: $showPaywallAfterFirstNudge) { PaywallView() }
     }
 
     private var macTodayToolbar: some View {

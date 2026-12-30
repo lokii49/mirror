@@ -11,6 +11,8 @@ struct TrashUndoToast: ViewModifier {
     @State private var editSaveFailed = false
 
     static let visibleSeconds: Double = 6
+    /// The toast is up: a sheet that opens by itself waits, or Undo would run out under it.
+    @MainActor static private(set) var isVisible = false
 
     func body(content: Content) -> some View {
         content
@@ -27,6 +29,7 @@ struct TrashUndoToast: ViewModifier {
                 }
             }
             .animation(.spring(duration: 0.3, bounce: 0.15), value: trashedIDs)
+            .onChange(of: trashedIDs.isEmpty) { _, hidden in Self.isVisible = !hidden }
             .onReceive(NotificationCenter.default.publisher(for: .mirrorEntriesTrashed)) { note in
                 guard let ids = note.userInfo?["ids"] as? [UUID], !ids.isEmpty else { return }
                 show(ids)

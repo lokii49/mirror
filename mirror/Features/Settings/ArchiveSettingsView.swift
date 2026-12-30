@@ -20,8 +20,11 @@ struct ArchiveSettingsView: View {
     @State private var showImportPicker = false
     @State private var importResultMessage: String?
     @State private var showImportResult = false
-    /// The one file importer serves both plain-text and archive-folder imports.
-    @State private var importsArchiveFolder = false
+    /// The one file importer serves every import.
+    private enum ImportKind { case plainText, archive, dayOne }
+    @State private var importKind = ImportKind.plainText
+    /// Reading the chosen folder; a large journal's photos take a while.
+    @State private var isPlanningImport = false
     @State private var exportProgress: Double?
     @State private var exportTask: Task<Void, Never>?
     @State private var exportedArchive: ArchiveTransfer.ExportResult?
@@ -133,7 +136,7 @@ struct ArchiveSettingsView: View {
 
                     SettingsDivider()
 
-                    Button { importsArchiveFolder = false; showImportPicker = true } label: {
+                    Button { importKind = .plainText; showImportPicker = true } label: {
                         HStack {
                             SettingsRowLabel(title: "Import entries", systemImage: "square.and.arrow.down", iconColor: .blue)
                             Spacer()
@@ -144,7 +147,7 @@ struct ArchiveSettingsView: View {
 
                     SettingsDivider()
 
-                    Button { importsArchiveFolder = true; showImportPicker = true } label: {
+                    Button { importKind = .archive; showImportPicker = true } label: {
                         HStack {
                             SettingsRowLabel(title: "Import archive folder", systemImage: "folder.badge.plus", iconColor: .blue)
                             Spacer()
@@ -153,6 +156,30 @@ struct ArchiveSettingsView: View {
                     }
                     .buttonStyle(.plain)
                     .accessibilityIdentifier("archive.import")
+
+                    SettingsDivider()
+
+                    Button { importKind = .dayOne; showImportPicker = true } label: {
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                SettingsRowLabel(title: "Import from Day One", systemImage: "book", iconColor: .blue)
+                                Spacer()
+                                if isPlanningImport {
+                                    ProgressView().controlSize(.small)
+                                } else {
+                                    SettingsChevron()
+                                }
+                            }
+                            Text("In Day One, export as JSON and unzip the file. Then choose the unzipped folder.")
+                                .scaledFont(12, weight: .regular, design: .default)
+                                .foregroundStyle(MirrorTheme.textTertiary)
+                                .multilineTextAlignment(.leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(isPlanningImport)
+                    .accessibilityIdentifier("dayone.import")
 
                     SettingsDivider()
 
@@ -235,12 +262,12 @@ struct ArchiveSettingsView: View {
         .navigationBarTitleDisplayMode(.large)
         .fileImporter(
             isPresented: $showImportPicker,
-            allowedContentTypes: importsArchiveFolder ? [.folder] : [.plainText],
+            allowedContentTypes: importKind == .plainText ? [.plainText] : [.folder],
             allowsMultipleSelection: false
         ) { result in
             switch result {
-            case .success(let urls) where importsArchiveFolder:
-                if let url = urls.first { planArchiveImport(url) }
+            case .success(let urls) where importKind != .plainText:
+                if let url = urls.first { planArchiveImport(url, dayOne: importKind == .dayOne) }
             case .success(let urls):
                 guard let url = urls.first else { return }
                 let count = importEntries(from: url)
@@ -273,6 +300,7 @@ struct ArchiveSettingsView: View {
             message: $archiveMessage,
             plan: $importPlan,
             importChangedAsCopies: $importChangedAsCopies,
+            isImport: importKind == .dayOne,
             canUndo: lastImportBatch != nil && archiveMessage != nil && archiveMessage == undoableMessage,
             apply: applyArchiveImport,
             undo: undoArchiveImport
@@ -291,6 +319,7 @@ struct ArchiveSettingsView: View {
     // MARK: - Complete archive
 
     private func startArchiveExport() {
+        importKind = .archive
         exportProgress = 0
         let snapshot = entries
         let collectionSnapshot = collections
@@ -328,17 +357,23 @@ struct ArchiveSettingsView: View {
         }
     }
 
-    private func planArchiveImport(_ folder: URL) {
+    private func planArchiveImport(_ folder: URL, dayOne: Bool) {
         let existing = entries
         let knownCollections = Set(collections.map(\.id))
         let knownViews = Set(savedViews.map(\.id))
+        isPlanningImport = true
         Task {
+            defer { isPlanningImport = false }
             do {
                 importChangedAsCopies = false
-                importPlan = try await ArchiveTransfer.planImport(folder: folder, existing: existing, knownCollections: knownCollections,
-                                                                knownSavedViews: knownViews)
+                importPlan = dayOne
+                    ? try await ArchiveTransfer.planDayOneImport(folder: folder, existing: existing, knownCollections: knownCollections)
+                    : try await ArchiveTransfer.planImport(folder: folder, existing: existing, knownCollections: knownCollections,
+                                                           knownSavedViews: knownViews)
             } catch ArchivePackage.PackageError.tooLarge {
                 archiveMessage = String(localized: "This archive is too large to import on this device in one go (over 750 MB of photos and recordings). Nothing was imported.")
+            } catch where dayOne {
+                archiveMessage = String(localized: "This folder isn't an unzipped Day One JSON export. Nothing was imported.")
             } catch {
                 archiveMessage = String(localized: "This folder isn't a MirrorNotes archive, or it is damaged. Nothing was imported.")
             }
@@ -367,14 +402,20 @@ struct ArchiveSettingsView: View {
         guard let batch = lastImportBatch else { return }
         lastImportBatch = nil
         undoableMessage = nil
-        if let result = try? ArchiveTransfer.undoImport(batch, context: modelContext) {
-            if batch.digests.isEmpty, batch.hasOrganization {
-                archiveMessage = String(localized: "Removed the imported collections and saved views.")
-                return
-            }
-            archiveMessage = result.kept > 0
-                ? String(localized: "Removed \(result.removed) imported entries. \(result.kept) edited since the import were kept.")
-                : String(localized: "Removed \(result.removed) imported entries.")
+        guard let result = try? ArchiveTransfer.undoImport(batch, context: modelContext) else { return }
+        let done: String
+        if batch.digests.isEmpty, batch.hasOrganization {
+            done = String(localized: "Removed the imported collections and saved views.")
+        } else if result.kept > 0 {
+            done = String(localized: "Removed \(result.removed) imported entries. \(result.kept) edited since the import were kept.")
+        } else {
+            done = String(localized: "Removed \(result.removed) imported entries.")
+        }
+        // Undo is a button of the alert that shows this message: closing it clears the message, so
+        // the result has to wait until it has gone (it never showed before 3.1.14).
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            archiveMessage = done
         }
     }
 

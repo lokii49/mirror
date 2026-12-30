@@ -130,7 +130,10 @@ final class InsightViewModel {
            !insights.contains(where: { $0.type == .dailyNudge && !InsightService.isUngroundedFallback($0.content) }) {
             firstReflectionKickTried = true
             nudgeState = .loading
-            await mirrorApp.runDailyNudgeIfNeeded(context: context)
+            // Its own task: this runs in the page's `.task`, and leaving the page (or the Mac
+            // rebuilding it) cancelled the reflection being written, so the person came back to
+            // "didn't finish" (3.1.13 and earlier).
+            await Task { await mirrorApp.runDailyNudgeIfNeeded(context: context) }.value
             let fresh = (try? context.fetch(FetchDescriptor<Insight>())) ?? insights
             newState = resolvedNudgeState(entries: entries, insights: fresh)
         }
@@ -419,7 +422,10 @@ final class InsightViewModel {
 
         digestState = .loading
         do {
-            let (text, engine) = try await InsightService.generateWeeklyDigest(weekEntries: weekEntries, allEntries: entries)
+            // Its own task, as loadNudge's: leaving the page must not cancel the digest being written.
+            let (text, engine) = try await Task {
+                try await InsightService.generateWeeklyDigest(weekEntries: weekEntries, allEntries: entries)
+            }.value
             if let cached = cachedThisWeek, InsightService.keepsRealRowOverFallback(newText: text, cachedContent: cached.content) {
                 InsightService.recordKeptRealRow(.weeklyDigest, period: thisWeek)
                 digestState = .loaded(cached)
@@ -433,9 +439,6 @@ final class InsightViewModel {
             // No "ready" notice: made here, it's on screen; nor this week's Sunday look-back (H2).
             NotificationService.cancelWeeklyDigestNotice()
         } catch {
-            // Cancelled with the view (or the app backgrounding): not an error to show. The
-            // next load resolves the card again.
-            if Task.isCancelled { return }
             digestState = .error(friendlyLLMError(error))
         }
     }
@@ -572,9 +575,9 @@ final class InsightViewModel {
 
         monthlyReportState = .loading
         do {
-            let (text, engine) = try await InsightService.generateMonthlyReport(
-                monthEntries: readableThisMonth, allEntries: entries
-            )
+            let (text, engine) = try await Task {  // see loadWeeklyDigest
+                try await InsightService.generateMonthlyReport(monthEntries: readableThisMonth, allEntries: entries)
+            }.value
             if let cached = cachedThisMonth, InsightService.keepsRealRowOverFallback(newText: text, cachedContent: cached.content) {
                 InsightService.recordKeptRealRow(.monthlyReport, period: thisMonth)
                 monthlyReportState = .loaded(cached)
@@ -588,7 +591,6 @@ final class InsightViewModel {
             // No "ready" notice: made here, it's on screen (audit H2).
             NotificationService.cancelMonthlyReportNotice()
         } catch {
-            if Task.isCancelled { return }  // see loadWeeklyDigest
             monthlyReportState = .error(friendlyLLMError(error))
         }
     }

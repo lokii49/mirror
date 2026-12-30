@@ -866,6 +866,8 @@ final class FeatureCardService {
         "1.1.9": "3.1.9",
         "1.1.10": "3.1.10",
         "1.1.11": "3.1.11",
+        // Mac 1.1.13 was never released: 1.1.14 is the first Mac version with 3.1.13's card.
+        "1.1.14": "3.1.13",
     ]
 
     /// The cards a Mac version shows: those of the newest iOS release whose Mac version is newer

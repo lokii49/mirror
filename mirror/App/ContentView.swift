@@ -215,6 +215,18 @@ struct ContentView: View {
             && !moodCheckInPresenter.blockedByOtherSheet
     }
 
+    /// The page with the reflection is the one on screen. Each layout has its own selection: iOS
+    /// 18's tabs and the iPad sidebar use `selectedSidebarItem`, iOS 17's tabs `selectedTab`, the
+    /// Mac its destination. 3.1.13 read `selectedTab` alone, which a tap on the Insights tab never
+    /// sets on iOS 18, so Entries kept offering a reflection already read.
+    private var insightsIsOpen: Bool {
+        #if os(macOS)
+        return macDestination == .today
+        #else
+        return Self.usesAdaptiveTabs || sizeClass == .regular ? selectedSidebarItem == .insights : selectedTab == 2
+        #endif
+    }
+
     /// A sheet on the root view is up. SwiftUI shows one at a time and drops a second, so every
     /// root sheet waits for this to clear (the Prompt widget's Write sheet included, 3.1.10 review).
     private var rootSheetUp: Bool {
@@ -333,6 +345,11 @@ struct ContentView: View {
         }
         .sheet(isPresented: $showPaywall) {
             PaywallView(initialTier: paywallTier)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .mirrorShowFirstReflectionPaywall)) { _ in
+            guard !rootSheetUp, FirstReflectionPaywall.takeRequest() else { return }
+            paywallTier = .core
+            showPaywall = true
         }
         .sheet(isPresented: $showWhatsNew) {
             WhatsNewSheet(mode: .whatsNew)
@@ -525,7 +542,7 @@ struct ContentView: View {
         }
         // Read on Insights: Entries' "Your first reflection" card stops showing. Only while the
         // tab is open, so a reflection that lands behind another tab still gets the card.
-        .onChange(of: selectedTab == 2 && insightViewModel.showsReflection, initial: true) { _, seen in
+        .onChange(of: insightsIsOpen && insightViewModel.showsReflection, initial: true) { _, seen in
             if seen { FirstReflectionProgress.markReadySeen() }
         }
     }

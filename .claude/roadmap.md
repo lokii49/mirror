@@ -1,17 +1,18 @@
 # MirrorNotes roadmap
 
-**The single roadmap.** Day-to-day work for a branch lives in that branch's backlog (latest: `3.1.10-backlog.md`, plus the audit `audit-2026-12-09.md`). This file keeps what is open across releases, the gates and the settled decisions. Consolidated 2026-10-11 from `3.1.0-roadmap.md`, `3.0.9-product-plan.md`, `platform-roadmap.md`, `macos-design-plan.md` and `mac-parity-audit.md`, which were then deleted. Read them in git history (before the deleting commit) if a detail is missing here. Open work refreshed 2026-12-15 against 3.1.10/3.1.11.
+**The single roadmap.** Day-to-day work for a branch lives in that branch's backlog (latest: `3.1.10-backlog.md`, plus the audit `audit-2026-12-09.md`). This file keeps what is open across releases, the gates and the settled decisions. Consolidated 2026-10-11 from `3.1.0-roadmap.md`, `3.0.9-product-plan.md`, `platform-roadmap.md`, `macos-design-plan.md` and `mac-parity-audit.md`, which were then deleted. Read them in git history (before the deleting commit) if a detail is missing here. Open work refreshed 2026-12-15 against 3.1.10/3.1.11; status and First session on 2026-12-28 against 3.1.13.
 
 **Legend.** **[owner]** needs the owner's hands (signed build, device, App Store Connect, a decision). **[rig]** needs an llmrig round first (N ≥ 10, rubric written before running). **[unverified]** comes from earlier notes.
 
 ---
 
-## Where it stands (2026-12-15)
+## Where it stands (2026-12-28)
 
 | | Status |
 |---|---|
-| iOS 3.1.11 (57) / Mac 1.1.11 (57) | Live (owner, 2026-12-15). Merged to `main` (PR #61, 4715dd8). Website Free list now names the Quick Write widget (d354920, deployed 2026-12-15). |
-| 3.1.12 | Branch `3.1.12` (bump 5c4d954, build 58). A small release: the rewritten App Store listing (all 10 languages plus en-US, Health & Fitness category, screenshots leading with the reflection) and bug fixes. Import from other journals (Day One, Apple Journal) is planned for 3.1.13. Xcode Cloud "CI" watches `3.1.12` only (2026-12-15). |
+| iOS 3.1.13 (64) / Mac 1.1.13 (64) | iOS live (App Store, released 2026-12-17). Merged to `main` (ed1d018, 2026-12-28). Free gets one reflection a week, a trial opens Ask at 3 entries, Entries shows the way to the first reflection. |
+| iOS 3.1.14 (65) / Mac 1.1.14 (65) | Submitted 2026-12-30 from 862ecbff, released automatically on approval. The first reflection no longer stops when you leave Insights, the paywall fix under First session, and import from Day One. Mac goes from 1.1.12 to 1.1.14 (1.1.13 was never released). |
+| 3.1.15 | Next: import from Apple Journal, Journey and Daylio (local branch `3.1.15-import-apps`). |
 | Paid tiers | On since 3.1.8 (15 Nov 2026). Tier from RevenueCat only. |
 | Owner check due | First real Sunday-evening weekly digest (13 Dec 2026): look at it. |
 | Downloads | Unknown. Pull App Analytics before growth spend. |
@@ -30,11 +31,11 @@ Shipped in 3.1.10/3.1.11 and removed from this list: collection icon/colour pick
 
 ### First session (found 2026-12-15, a read of the Free first-run path)
 Fixed in 3.1.12: the first reflection waited for the reminder time (8 PM by default); nothing started after the Gemma download finished; the first-reflection notice came a day late.
+Fixed in 3.1.13: a Free user's reflection stays on the Today card for its Monday–Sunday week (and Free gets one a week), so the paywall can still follow it; Entries counts down to the first reflection, offers the model download and shows the reflection; a first generation that throws offers Try Again.
+In 3.1.14: leaving Insights while the first reflection was being written cancelled it ("didn't finish"; reproduced on the Mac 2 of 2, fixed 3 of 3; on the iPhone simulator 2 of 3 without the fix, 0 of 3 with it). Also in 3.1.14 (`FirstReflectionPaywall`): the paywall also follows a first reflection read on Entries (5 s on screen), and on Insights it waits for another sheet, a pushed page or a tab change instead of being lost.
 Still open:
-- A Free user's one reflection leaves the Today card once it is no longer current (they wrote the next day): the card shows the Core lock, the reflection is only in the past list, and the first-reflection paywall never shows because the card never reaches loaded.
-- The first-reflection paywall is presented only from Insights. Someone who never opens that tab never sees it. A tab badge or an in-app notice needs a mockup first.
-- On a phone without Apple Intelligence (most iPhones), nothing outside the Insights tab says the AI model must be downloaded: someone who writes three entries and stays on Write or Entries gets no reflection and no hint. Belongs in 3.1.13 beside import.
-- A first generation that throws leaves no Try Again on the card; it is retried once per visit to Insights and on app-active.
+- `FirstReflectionUITests` covers the paywall on Entries and Insights, once per device, one opened by hand, and waiting for an open entry (iPad, an opened Duo), search typing, an Undo toast, What's New, and leaving and returning. App Lock is covered by the waiting rule's unit tests only. An entry open beside the list has no close button on iPad, an opened Duo and the Mac, so the paywall then usually follows on Insights (the Mac's Today), or on Entries once a save or a delete closes the reader.
+- Still no paywall for someone who neither opens Insights nor stays on Entries for 5 s within 3 days of the first reflection.
 - **Fixed in 3.1.12 (59): the model download was about 80 times slower than the connection.** iOS ran the background session's transfer at about 0.15 MB/s over the internet on an iPhone 14 Pro (two runs from models.mirrornotes.org, one from another server; about 90 minutes for Gemma), while an ordinary session on the same phone and Wi-Fi got 11 to 13 MB/s. The download now uses an ordinary session while the app is on screen and moves to the background session, with its resume data, when the app leaves. Checked on the 14 Pro against the real server: full download about 65 s; leave and return; pause and resume; finish in the background; ended in the background and reopened. The owner saw the slow download by hand on an iPhone 13 (2026-12-15). Build 60 adds: the screen stays awake during an on-screen download (hands-off run on the 14 Pro finished in under 100 s; an automated run may not auto-lock, so repeat by hand), and a network drop carries on in the background session instead of stopping at Try Again (not tested: needs airplane mode by hand). Not checked: the fix in a TestFlight build on a second phone, mobile data, the Mac (unchanged, never measured).
 - Left open from the 3.1.12 review (2026-12-15), both unconfirmed: a network drop at the moment the download moves between its two sessions may restart it from zero (about a minute at the new speed); a reinstall whose entries sync before its old reflections can get one more first reflection at once.
 - `EntryFiltersUITests.testClassicCombinedFilters` still fails at the pinned switch on the iPhone 17e simulator. "Pinned only" works when tapped alone in a one-switch test (2026-12-15), so the failure is in the test's long sequence, not in the filter.
@@ -56,7 +57,7 @@ Still open:
 - Export: open the exported package in Obsidian and Notion and document fidelity limits. No compatibility claims before that.
 - Website Core list still says "Home screen widgets" (Quick Write is now Free): reword or keep.
 - Portfolio integration (MirrorNotes + TinyAct + Timer): 5 decisions open (doc outside the repo: `mirror-workspace/.claude/portfolio-integration.md`).
-- 3.1.13: import from other journals. First check, with the existing archive import on the dev bundle, that entries with old dates unlock and feed the first reflection.
+- Import from other journals. Day One's JSON export is in 3.1.14: checked against a third-party importer's sample export and through the real folder picker (iPhone simulator); the import unlocked the first reflection, which quoted the entry written that day. A reflection made only from old imported entries is covered by a unit test, not yet seen in the app. Limits: the export must be unzipped first; bold, italic and highlights become plain words; videos, PDFs, locations, weather and entries dated after today are left out (the preview says so). Undoing an import now shows its result (the message never appeared before). Apple Journal, Journey and Daylio (CSV) readers are planned for 3.1.15 (owner, 2026-12-30); a re-import must keep Day One's ids and digests, pinned in `DayOneImportTests`. Diarium and Diaro: no sample export yet.
 
 ### Stretch
 - Source citations for Ask, digest and report (audit existing source metadata first; quotes must match the source).

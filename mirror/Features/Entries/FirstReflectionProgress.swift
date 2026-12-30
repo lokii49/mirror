@@ -54,12 +54,16 @@ struct FirstReflectionProgressSection: View {
     let topInset: CGFloat
     /// iPhone/iPad's List wants a Section row; the Mac's column takes the card alone.
     var inList = true
+    /// An entry is open beside the list (iPad, an opened iPhone Duo, the Mac): someone is reading
+    /// it, so the paywall waits until it is closed. On iPhone the reader covers this card instead.
+    var readerOpen = false
 
     @Query private var insights: [Insight]
     @Query private var collections: [JournalCollection]
     @State private var scope = InsightEntriesMemo()
     @AppStorage(FirstReflectionProgress.readySeenKey) private var readySeen = false
     @AppStorage(FirstReflectionProgress.downloadLaterKey) private var downloadLater = false
+    @AppStorage(FirstReflectionPaywall.shownKey) private var paywallShown = false
     @State private var manager = ModelDownloadManager.shared
 
     private var realReflections: [Insight] {
@@ -85,6 +89,11 @@ struct FirstReflectionProgressSection: View {
             downloadActive: active, readySeen: readySeen, now: Date())
     }
 
+    private func paywallIsDue(_ stage: FirstReflectionProgress.Stage) -> Bool {
+        !readerOpen && FirstReflectionPaywall.isDue(reflectionShown: stage == .ready, alreadyShown: paywallShown,
+                                                    isSubscribed: SubscriptionService.shared.isSubscribed)
+    }
+
     var body: some View {
         let reflections = realReflections
         if let stage = stage(reflections) {
@@ -93,6 +102,15 @@ struct FirstReflectionProgressSection: View {
                 reflectionText: stage == .ready ? reflections.min(by: { $0.generatedAt < $1.generatedAt })?.content : nil,
                 downloadState: manager.state,
                 onLater: { downloadLater = true })
+                // The reflection can be read right here, so the paywall that follows it can't wait
+                // for Insights to be opened. Cancelled when the card leaves the screen ("Read it"
+                // goes to Insights, which shows the paywall itself) or an entry opens beside it.
+                .task(id: paywallIsDue(stage)) {
+                    guard paywallIsDue(stage) else { return }
+                    await FirstReflectionPaywall.present(
+                        after: FirstReflectionPaywall.entriesDelay,
+                        show: FirstReflectionPaywall.requestFromRoot, withdraw: FirstReflectionPaywall.withdrawRequest)
+                }
             if inList {
                 Section {
                     card
