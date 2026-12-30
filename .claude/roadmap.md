@@ -11,7 +11,8 @@
 | | Status |
 |---|---|
 | iOS 3.1.13 (64) / Mac 1.1.13 (64) | iOS live (App Store, released 2026-12-17). Merged to `main` (ed1d018, 2026-12-28). Free gets one reflection a week, a trial opens Ask at 3 entries, Entries shows the way to the first reflection. |
-| 3.1.14 | Branch `3.1.14` (2026-12-28, from `main` after 3.1.13; bumped to 65, Mac 1.1.14 (65)). First in: the paywall fix under First session, tested on the 14 Pro. Import from Day One (`DayOneImport`, Settings › Your Data) added 2026-12-28 on the owner's request. |
+| iOS 3.1.14 (65) / Mac 1.1.14 (65) | Submitted 2026-12-30 from 862ecbff, released automatically on approval. The first reflection no longer stops when you leave Insights, the paywall fix under First session, and import from Day One. Mac goes from 1.1.12 to 1.1.14 (1.1.13 was never released). |
+| 3.1.15 | Next: import from Apple Journal, Journey and Daylio (local branch `3.1.15-import-apps`). |
 | Paid tiers | On since 3.1.8 (15 Nov 2026). Tier from RevenueCat only. |
 | Owner check due | First real Sunday-evening weekly digest (13 Dec 2026): look at it. |
 | Downloads | Unknown. Pull App Analytics before growth spend. |
