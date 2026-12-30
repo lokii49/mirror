@@ -227,6 +227,17 @@ struct DayOneImportTests {
         #expect(result.skipped.missingMedia == 2)
     }
 
+    /// Stored entries are matched by id and digest when an export is imported again. If a later
+    /// version changes either for the same export, everything is offered again "as a copy".
+    @Test func idsAndDigestsStayTheSameAcrossVersions() throws {
+        let folder = try export(["Journal": [
+            entry("A", "# Walk\\.\n\n- [x] boots\n    - socks\n\nLong **way** home", ["tags": ["Long Walk"], "isPinned": true]),
+        ]])
+        let result = try #require(DayOneImport.read(from: folder).entries.first)
+        #expect(result.id.uuidString == "AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA")
+        #expect(result.digest == "ed6d36b8b8c7fb3c2ccd2cfce6cceed2bffd2dfad27f7e802f1094bc05deef2a")
+    }
+
     @Test func futureEntriesAreLeftOutAndCounted() throws {
         let now = Date(timeIntervalSince1970: 1_700_000_000)
         let folder = try export(["Journal": [entry("1", "Plan", date: "2031-03-05T09:00:00Z"), entry("2", "Past")]])

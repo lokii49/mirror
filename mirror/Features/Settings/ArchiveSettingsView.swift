@@ -402,14 +402,20 @@ struct ArchiveSettingsView: View {
         guard let batch = lastImportBatch else { return }
         lastImportBatch = nil
         undoableMessage = nil
-        if let result = try? ArchiveTransfer.undoImport(batch, context: modelContext) {
-            if batch.digests.isEmpty, batch.hasOrganization {
-                archiveMessage = String(localized: "Removed the imported collections and saved views.")
-                return
-            }
-            archiveMessage = result.kept > 0
-                ? String(localized: "Removed \(result.removed) imported entries. \(result.kept) edited since the import were kept.")
-                : String(localized: "Removed \(result.removed) imported entries.")
+        guard let result = try? ArchiveTransfer.undoImport(batch, context: modelContext) else { return }
+        let done: String
+        if batch.digests.isEmpty, batch.hasOrganization {
+            done = String(localized: "Removed the imported collections and saved views.")
+        } else if result.kept > 0 {
+            done = String(localized: "Removed \(result.removed) imported entries. \(result.kept) edited since the import were kept.")
+        } else {
+            done = String(localized: "Removed \(result.removed) imported entries.")
+        }
+        // Undo is a button of the alert that shows this message: closing it clears the message, so
+        // the result has to wait until it has gone (it never showed before 3.1.14).
+        Task {
+            try? await Task.sleep(for: .milliseconds(500))
+            archiveMessage = done
         }
     }
 
